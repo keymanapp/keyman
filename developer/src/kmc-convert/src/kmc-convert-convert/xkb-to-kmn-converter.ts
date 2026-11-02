@@ -208,7 +208,6 @@ export class XkbToKmnConverter {
       this.callbacks.reportMessage(ConverterMessages.Error_UnableToConvert({ inputFilename: inputFilename }));
       return null;
     }
-
     // TODO-kmc-convert remove writeToFile
     kmnFileWriter.writeToFile(processedData);
 
@@ -556,8 +555,11 @@ export class XkbToKmnConverter {
    * @returns string containing list of characters
    */
   private replaceNamesWithCharacter(symbolsList: string): string {
-    const symbolsArray = symbolsList.split(',');
     let replacedSymbolsList: string = '';
+    // SPLIT BY ,  THEN remove ws in each element and filter out empty elements
+    const symbolsArray = symbolsList.split(',')
+      .map(s => s.trim())
+      .filter(s => s.length > 0);
 
     for (let i = 0; i < symbolsArray.length; i++) {
       replacedSymbolsList += this.keysymNameToChar(symbolsArray[i]) + ',';
@@ -612,12 +614,15 @@ export class XkbToKmnConverter {
     // and xkb_symbols (=definition ofoutput symbols)
     const regexp_block_all = /(xkb_types.*)(xkb_symbols.*)/gm;
 
+    // TODO-kmc-convert we might not need all capturing groups
     // capturing group for key names (e.g '<AB01>')
     const regexp_key = /(<[A-Z0-9]{4}>)/gm;
 
+    // TODO-kmc-convert we might not need all capturing groups
     // capturing groups for group and LEVEL (e.g. group1 and 'LOCAL_EIGHT_LEVEL')
     const regexp_typ = /type\[(group([1234]))\]="([^"]*)"/gm;
 
+    // TODO-kmc-convert we might not need all capturing groups
     // capturing groups for group and symbols (e.g. Group1 and 'a,A')
     const regexp_sym = /symbols\[(Group([1234]))\]=\[([^\]]*)\]/gm;
 
@@ -628,7 +633,7 @@ export class XkbToKmnConverter {
 
     // in the symbols block: split each key definition into a seperate line
     // e.g. 'key <AE02>{type[group2]="FOUR_LEVEL",symbols[Group2]=[2,quotedbl,at,oneeighth]};'
-    const lineArray = block_symbols.split('key');
+    const lineArray = block_symbols?.split('key')??[''];
 
     for (let i = 1; i < lineArray.length; i++) {
 
@@ -644,6 +649,11 @@ export class XkbToKmnConverter {
       // if a definition is available lengths are always >=1; if not: skip
       if ((array_key.length === 0) || (array_sym.length === 0))
         continue;
+
+      // TODO kmc-convert 
+      // validate only after real parsed data exists i.e. 
+      //  - nr of level = level count in LEVEL definition e.g. 'FOUR_LEVEL_ALPHABETIC'.count=== 4;
+      //  - nr of level = nr output
 
       // if not all types are defined explicitly -> add a type generated from output data and add
       if (array_typ.length !== array_sym.length) {

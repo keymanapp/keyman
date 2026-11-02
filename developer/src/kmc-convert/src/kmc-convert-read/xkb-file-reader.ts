@@ -50,23 +50,29 @@ export class XkbFileReader {
    */
   public validate(data: string, inputFilename: string): boolean {
 
-    // TODO-kmc-convert more validations
-    // TODO-kmc-convert check nr(modi)= nr(output) -> should go into validate
-
+    // is it not empty?
     if (!data) {
       this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({ errorText: inputFilename }));
-      //console.log('first validate', data);
       return false;
     }
 
-    //key<AE01>{[1,exclam,onesuperior,exclamdown]};
-    //XkbFileReader.regex_cleaned_data.lastIndex = 0;
+    // does itstart with xkb_symbols
+    if (!/xkb_symbols\s*"/.test(data)) {
+      this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({ errorText: inputFilename }));
+      return false;
+    }
+
+    // check if structure is like key<AE01>{[1,exclam,onesuperior,exclamdown]};
     if (!XkbFileReader.regex_cleaned_data.exec(data)) {
       this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({ errorText: inputFilename }));
-      //console.log('second validate', data);
       return false;
     }
 
+    // Basic closing structure check
+    if (!/};\s*$/.test(data.trim())) {
+      this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({ errorText: inputFilename }));
+      return false;
+    }
     /*  const matches = [...data.matchAll(XkbFileReader.regex_def_univ)];
      for (let i = 0; i < matches.length; i++) {
        const converter = new XkbToKmnConverter(this.callbacks, {} as CompilerOptions);
