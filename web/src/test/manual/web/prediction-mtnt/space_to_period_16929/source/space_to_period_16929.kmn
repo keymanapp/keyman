@@ -1,0 +1,16 @@
+c keyboard generated from template at 2026-11-06
+c with name "space_to_period_16929"
+store(&NAME) 'space_to_period_16929'
+store(&COPYRIGHT) '© space_to_period_16929'
+store(&VERSION) '10.0'
+store(&KEYBOARDVERSION) '1.0'
+store(&TARGETS) 'windows macosx linux web iphone ipad androidphone androidtablet mobile desktop tablet'
+store(&VISUALKEYBOARD) 'space_to_period_16929.kvks'
+store(&LAYOUTFILE) 'space_to_period_16929.keyman-touch-layout'
+
+begin Unicode > use(main)
+
+group(main) using keys
+
+' ' + [K_SPACE] > '. '
++ [K_SPACE] > ' '
