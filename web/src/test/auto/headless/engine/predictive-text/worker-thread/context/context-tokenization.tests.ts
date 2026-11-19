@@ -133,8 +133,7 @@ describe('ContextTokenization', function() {
       assert.isOk(tokenization.transitionEdits);
       assert.deepEqual(tokenization.transitionEdits, {
         addedNewTokens: false,
-        removedOldTokens: false,
-        editedTokenCount: 1
+        removedOldTokens: false
       });
       assert.equal(tokenization.tail.exampleInput, 'day');
       assert.isFalse(tokenization.tail.isWhitespace);
@@ -1889,7 +1888,7 @@ describe('ContextTokenization', function() {
       assert.deepEqual(results.alignment.merges, []);
       assert.deepEqual(results.alignment.splits, []);
       assert.deepEqual(results.alignment.unmappedEdits, []);
-      assert.equal(results.alignment.removedTokenCount, 0);
+      assert.equal(results.alignment.removedTokenCount, 2);
     });
 
     it('properly aligns tokenization of transforms that match-replace existing tokens (1)', () => {
@@ -2002,7 +2001,7 @@ describe('ContextTokenization', function() {
       assert.deepEqual(results.alignment.merges, []);
       assert.deepEqual(results.alignment.splits, []);
       assert.deepEqual(results.alignment.unmappedEdits, []);
-      assert.equal(results.alignment.removedTokenCount, 0);
+      assert.equal(results.alignment.removedTokenCount, 2);
     });
 
     it('returns the standard edge window for empty transform inputs', () => {
