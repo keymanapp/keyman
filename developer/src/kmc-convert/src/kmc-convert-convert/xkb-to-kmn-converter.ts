@@ -126,7 +126,7 @@ export interface Data_xkb {
  */
 export class Rule {
   constructor(
-    public readonly ruleType: string,               /* C0, C1, C2, C3, or C4 */
+    public readonly ruleType: string,               /* C0, C1, C2 or C3 */
 
     public readonly modifierPrevDeadkey: string,    /* first key used by C3 rules*/
     public readonly prevDeadkey: string,
@@ -138,9 +138,9 @@ export class Rule {
     public idDeadkey: number,
     public uniqueDeadkey: number,
 
-    public readonly modifierKey: string,            /* third key used by C0,C1,C2,C3,C4 rules*/
+    public readonly modifierKey: string,            /* third key used by C0,C1,C2,C3 rules*/
     public readonly key: string,
-    public readonly output: Uint8Array,             /* output used by C0,C1,C2,C3,C4 rules*/
+    public readonly output: Uint8Array,             /* output used by C0,C1,C2,C3 rules*/
   ) { }
 }
 
@@ -181,17 +181,9 @@ export class XkbToKmnConverter {
       this.callbacks.reportMessage(ConverterMessages.Error_UnableToReadFile({ inputFilename: inputFilename }));
       return null;
     }
-    // remove whitespace
-    const cleaned_data = xkb_data
-      .replace(/\s+/g, '');
-
-    if (!cleaned_data) {
-      this.callbacks.reportMessage(ConverterMessages.Error_UnableToReadFile({ inputFilename: inputFilename }));
-      return null;
-    }
 
     try {
-      if (!XkbReader.validate(cleaned_data, inputFilename)) {
+      if (!XkbReader.validate(xkb_data, inputFilename)) {
         return null;
       }
     } catch (e: any) {
@@ -200,7 +192,7 @@ export class XkbToKmnConverter {
     }
 
     // careful: group=0 => 'Group1',  group=1 => 'Group2',...
-    const processedData = await this.convert(cleaned_data, inputFilename, outputFilename, 0);
+    const processedData = await this.convert(xkb_data, inputFilename, outputFilename, 0);
     const kmnFileWriter = new KmnFileWriter(this.callbacks, this.options);
 
     // TODO-kmc-convert: needed or already checked in convert?
@@ -343,21 +335,28 @@ export class XkbToKmnConverter {
 
   /** create an object which reads the LEVEL definition (e.g. for TWO_LEVEL) and returns an object with
    * shiftstates per level ( e.g. level2 is achieved by pressing Shift or Lock ['Shift', 'Lock'])
-   * @param types_definition the complete type definition block read from the XKB file
+   * @param type_definitions the complete type definition block read from the XKB file
    * @param level_name the name of a level e.g. TWO_LEVEL
    * @returns an object containing an array of [level, modifier combination] for a specific level_name
    * e.g. [level1, [Base]],  [level2, ['Shift', 'Lock'], [level5, ['Lock', 'Shift+Lock+Control']]
    */
-  private getModifier_object(types_definition: string, level_name: string): KeyType | null {
+  private getModifierObject(type_definitions: string, level_name: string): KeyType | null {
 
-    const level1 = [];
-    const level2 = [];
-    const level3 = [];
-    const level4 = [];
-    const level5 = [];
-    const level6 = [];
-    const level7 = [];
-    const level8 = [];
+    if (type_definitions === undefined || type_definitions === null || type_definitions === '') {
+      return null;
+    }
+    if (level_name === undefined || level_name === null || level_name === '') {
+      return null;
+    }
+
+    const level1: string[] = [];
+    const level2: string[] = [];
+    const level3: string[] = [];
+    const level4: string[] = [];
+    const level5: string[] = [];
+    const level6: string[] = [];
+    const level7: string[] = [];
+    const level8: string[] = [];
 
     const modifierObject: KeyType = { modifierList: '', maps: [] };
 
@@ -366,7 +365,7 @@ export class XkbToKmnConverter {
     const escapedLevelName = level_name.replace(/[+]/g, '\\$&');
 
     const regex_variant = new RegExp(`"(${escapedLevelName})"\\{([^}]*)\\}`);
-    const input = regex_variant.exec(types_definition);
+    const input = regex_variant.exec(type_definitions);
 
     // TODO-kmc-convert: regex at 1 place public static
     // get data into array while splitting at '='
@@ -421,24 +420,26 @@ export class XkbToKmnConverter {
           default: break;
         }
       }
+
+      // fill into out object e.g. { modifierCombination: ['SHIFT', 'SHIFT RALT'], levelName: 'level5' }
+      modifierObject.maps.push(
+        { modifierCombination: [...level1], levelName: 'level1' },
+        { modifierCombination: [...level2], levelName: 'level2' },
+        { modifierCombination: [...level3], levelName: 'level3' },
+        { modifierCombination: [...level4], levelName: 'level4' },
+        { modifierCombination: [...level5], levelName: 'level5' },
+        { modifierCombination: [...level6], levelName: 'level6' },
+        { modifierCombination: [...level7], levelName: 'level7' },
+        { modifierCombination: [...level8], levelName: 'level8' });
+
+      return modifierObject;
     }
     else
       return null;
 
-    // fill into out object e.g. { modifierCombination: ['SHIFT', 'SHIFT RALT'], levelName: 'level5' }
-    modifierObject.maps.push({ modifierCombination: [...level1], levelName: 'level1' });
-    modifierObject.maps.push({ modifierCombination: [...level2], levelName: 'level2' });
-    modifierObject.maps.push({ modifierCombination: [...level3], levelName: 'level3' });
-    modifierObject.maps.push({ modifierCombination: [...level4], levelName: 'level4' });
-    modifierObject.maps.push({ modifierCombination: [...level5], levelName: 'level5' });
-    modifierObject.maps.push({ modifierCombination: [...level6], levelName: 'level6' });
-    modifierObject.maps.push({ modifierCombination: [...level7], levelName: 'level7' });
-    modifierObject.maps.push({ modifierCombination: [...level8], levelName: 'level8' });
-
-    return modifierObject;
   }
 
-  // ------------------------- TODO-kmc-convert check use of caps -----------
+  // ------------------------- TODO-kmc-convert ToDo kmc-convert see issue #17033 check use of caps -----------
   // as in kl-kmn there is a need to check if caps is used in the file. 
   // if so a rule without modifier will use NCAPS
   // see checkIfCapsIsUsed and isAcceptableKeymanModifier
@@ -449,16 +450,15 @@ export class XkbToKmnConverter {
    * @returns the modifier in Keyman format
    */
   private convertModifier(mod_XKB: string): string {
+    /* TODO-kmc-convert XKB what about undefiined and null as input
+        // ------------------------- TODO-kmc-convert ToDo kmc-convert see issue #17034 check LevelThree -----------
+        // in XKB layout files there is a block     xkb_compatibility "(unnamed)" {...}
+        // which defines LevelThree and LevelFive. Implement this. 
+        // LevelThree is not always RALT.
+        // And what about LevelFive ???
 
-    // ------------------------- TODO-kmc-convert check LevelThree -----------
-    // in XKB layout files there is a block     xkb_compatibility "(unnamed)" {...}
-    // which defines LevelThree and LevelFive. Implement this. 
-    // LevelThree is not always RALT.
-    // And what about LevelFive ???   
-
-
-    /* TODO-kmc-convert XKB uses Alt_R and Alt_L but no ALT what to do in Keyman?*/
-    // TODO-kmc-convert NCAPS <-> '' does not yet work
+        /* TODO-kmc-convert ToDo kmc-convert see issue #17033 XKB uses Alt_R and Alt_L but no ALT what to do in Keyman?*/
+    // TODO-kmc-convert see issue #17033 NCAPS <-> '' does not yet work
     return mod_XKB
       .replaceAll('+', ' ')
       .replaceAll('Shift_L', 'LSHIFT')
@@ -468,7 +468,7 @@ export class XkbToKmnConverter {
       .replaceAll('Control_R', 'RCTRL')
       .replaceAll('Control', 'CTRL')
       .replaceAll('Lock', 'CAPS')
-      //.replaceAll('Base', 'NCAPS') //TODO-kmc-convert which of the 2?
+      //.replaceAll('Base', 'NCAPS') //TODO-kmc-convert see issue #17033 which of the 2?
       .replaceAll('Base', '')
       .replaceAll('LevelThree', 'RALT')
       .replaceAll('Alt_R', 'RALT')
@@ -581,6 +581,11 @@ export class XkbToKmnConverter {
 
     // first add missing elements into array_type so every level has matching symbol line
     for (let i = 0; i < array_sym.length; i++) {
+      // ToDo kmc-convert see issue #17032
+      // For now we assume that the group number is always equal to the index + 1 and
+      // that they are in the same order (type[groupN] corresponds to symbols[GroupN] and to name[groupN])
+      // This may not be true in all cases, so we need to check if this assumption 
+      // holds for all xkb files we want to convert.      
       const idStr = (i + 1).toString();
       if (!array_type.some((subArray: RegExpExecArray) => subArray[2] === idStr)) {
         array_type.splice(i, 0, ['', 'group' + idStr, idStr, ''] as unknown as RegExpExecArray);
@@ -633,7 +638,7 @@ export class XkbToKmnConverter {
 
     // in the symbols block: split each key definition into a seperate line
     // e.g. 'key <AE02>{type[group2]="FOUR_LEVEL",symbols[Group2]=[2,quotedbl,at,oneeighth]};'
-    const lineArray = block_symbols?.split('key')??[''];
+    const lineArray = block_symbols?.split('key') ?? [''];
 
     for (let i = 1; i < lineArray.length; i++) {
 
@@ -641,7 +646,7 @@ export class XkbToKmnConverter {
       // array_key e.g. '<AE01>'
       const array_key = [...lineArray[i].matchAll(regexp_key)];
       // array_typ e.g. 'FOUR_LEVEL'
-      const array_typ = [...lineArray[i].matchAll(regexp_typ)];
+      let array_typ = [...lineArray[i].matchAll(regexp_typ)];
       // array_sym e.g.' 1,exclam,onesuperior,exclamdown'
       const array_sym = [...lineArray[i].matchAll(regexp_sym)];
 
@@ -660,6 +665,7 @@ export class XkbToKmnConverter {
         const completedType = this.completeType(array_key, array_typ, array_sym);
         if (!completedType)
           continue;
+         array_typ = completedType;
       }
 
       //e.g. '2,at' -> '2,@'
@@ -675,7 +681,7 @@ export class XkbToKmnConverter {
       const level_type = array_typ[group]?.[3] ?? '';
 
       // get modifiers of this keytype e.g. 'Base','Shift' from TWO_LEVEL
-      const modi_Data = this.getModifier_object(block_types, level_type ?? '');
+      const modi_Data = this.getModifierObject(block_types, level_type ?? '');
 
       // get output e.g. '1,exclam'
       const output_elements = array_sym[group]?.[3]?.split(',') ?? ['', '', '', ''];
@@ -806,7 +812,7 @@ export class XkbToKmnConverter {
     getLayouts: this.getLayouts.bind(this),
     convert: this.convert.bind(this),
     createRuleData: this.createRuleData.bind(this),
-    getModifier_object: this.getModifier_object.bind(this),
+    getModifierObject: this.getModifierObject.bind(this),
     convertModifier: this.convertModifier.bind(this),
     findLevel: this.findLevel.bind(this),
     replaceNamesWithCharacter: this.replaceNamesWithCharacter.bind(this),

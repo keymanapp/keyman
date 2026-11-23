@@ -40,6 +40,9 @@ export class XkbFileReader {
   //<AC09>DEFAULT_LEVEL,l,L,lstroke,Lstroke;
   public static regex_cleaned_data = /((<[a-zA-Z0-9_-]+>)([A-Z_]*,)([a-zA-Z0-9_,]*);)*};/;
 
+  //<AC01>{type[group1]="FOUR_LEVEL_ALPHABETIC",type[group2]="ALPHABETIC",symbols[Group1]=[a,A,ae,AE],symbols[Group3]=[q,Q]};
+  public static regex_complete = /(<[a-zA-Z0-9_-]+>)\{(type\[group[1-4]\]="([A-Z_]+)",)*((symbols)\[Group[1-4]\]=\[[^\[\]]+\],*)+\};/;
+
   /**
    * Checks if data is valid: it is only valid if first line has 'xkb_symbols "..." {' and if there is a
    * key definition like 'key <AE10>' followed by '{ [..,..,..] }' for each line of the key definition and
@@ -56,14 +59,14 @@ export class XkbFileReader {
       return false;
     }
 
-    // does itstart with xkb_symbols
+    // does it start with xkb_symbols
     if (!/xkb_symbols\s*"/.test(data)) {
       this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({ errorText: inputFilename }));
       return false;
     }
 
-    // check if structure is like key<AE01>{[1,exclam,onesuperior,exclamdown]};
-    if (!XkbFileReader.regex_cleaned_data.exec(data)) {
+    // check if structure is like <AC01>{type[group1]="FOUR_LEVEL_ALPHABETIC",type[group2]="ALPHABETIC",symbols[Group1]=[a,A,ae,AE],symbols[Group3]=[q,Q]};
+    if (!XkbFileReader.regex_complete.exec(data)) {
       this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({ errorText: inputFilename }));
       return false;
     }
@@ -89,21 +92,27 @@ export class XkbFileReader {
   }
 
   /**
-   * recursive read all layout/variants that are needed for a variant
-   * @param inputFilename 
-   * @param inputFilename_withVariant 
-   * @param dataCollection 
-   * @returns 
+   * read the binary data and decode to string
+   * @param binaryData data of a xkb file that had been loaded into an Uint8Array<ArrayBufferLike>
+   * @returns a string with the decoded data or null if an error occurred
    */
-
-
   public read(binaryData: Uint8Array,): string | null {
 
     try {
       // read data + decode to string
       const data = new TextDecoder().decode(binaryData);
-      //console.log("              I read file ", inputFilename);
-      return data;
+
+      //remove comments /*..*/ then // then whitespace
+      const cleaned_data = data.
+        replaceAll(/\/\*[\s\S]*?\*\//g, '').
+        replace(/\/\/.*/gm, '').
+        replace(/\s+/g, '');
+
+      if (!cleaned_data) {
+        this.callbacks.reportMessage(ConverterMessages.Error_UnableToParse());
+        return null;
+      }
+      return cleaned_data;
     }
 
     catch (err) {

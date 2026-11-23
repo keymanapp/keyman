@@ -55,7 +55,7 @@ export interface ActionStateOutput {
  */
 export class Rule {
   constructor(
-    public readonly ruleType: string,             /* C0, C1, C2, C3, or C4 */
+    public readonly ruleType: string,             /* C0, C1, C2 or C3 */
 
     public readonly modifierPrevDeadkey: string,  /* first key used by C3 rules*/
     public readonly prevDeadkey: string,
@@ -67,9 +67,9 @@ export class Rule {
     public idDeadkey: number,
     public uniqueDeadkey: number,
 
-    public readonly modifierKey: string,          /* third key used by C0,C1,C2,C3,C4 rules*/
+    public readonly modifierKey: string,          /* third key used by C0,C1,C2,C3 rules*/
     public readonly key: string,
-    public readonly output: Uint8Array,           /* output used by C0,C1,C2,C3,C4 rules*/
+    public readonly output: Uint8Array,           /* output used by C0,C1,C2,C3 rules*/
   ) { }
 
 }
