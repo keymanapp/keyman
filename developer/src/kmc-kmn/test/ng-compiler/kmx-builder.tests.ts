@@ -14,11 +14,10 @@ import { existsSync } from 'node:fs';
 import { baselineKeyboardNames, PATH_TO_BASELINE} from './keyboard-names.js';
 import { readFile } from './token-buffer.tests.js';
 import { TokenBuffer } from '../../src/ng-compiler/token-buffer.js';
-import { stringToTokenBuffer } from './kmn-analyzer.tests.js';
 import { LineRule, Parser } from '../../src/ng-compiler/kmn-analyzer.js';
 import { DwFileVersion, DwFlags, DwSystemID } from '../../src/ng-compiler/kmx-constants.js';
 import { Rule } from '../../src/ng-compiler/recursive-descent.js';
-
+import { stringToTokenBuffer } from '../../src/ng-compiler/token-buffer.js';
 
 let tokenBuffer: TokenBuffer = null;
 let root: ASTNode            = null;

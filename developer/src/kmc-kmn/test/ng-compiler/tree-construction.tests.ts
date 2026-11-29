@@ -12,10 +12,10 @@ import { ASTNode, tokenBoundsSlice } from '../../src/ng-compiler/tree-constructi
 import { NodeType } from '../../src/ng-compiler/node-type.js';
 import { Token } from '../../src/ng-compiler/lexer.js';
 import { TokenType } from '../../src/ng-compiler/token-type.js';
-import { stringToTokenBuffer } from './kmn-analyzer.tests.js';
 import { TokenBuffer } from '../../src/ng-compiler/token-buffer.js';
 import { Rule } from '../../src/ng-compiler/recursive-descent.js';
 import { LineRule } from '../../src/ng-compiler/kmn-analyzer.js';
+import { stringToTokenBuffer } from '../../src/ng-compiler/token-buffer.js';
 
 let root: ASTNode            = null;
 let bitmap: ASTNode          = null;

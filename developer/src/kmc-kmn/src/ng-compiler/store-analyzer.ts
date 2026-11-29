@@ -15,8 +15,8 @@ import { SingleChildRule, SingleChildRuleWithASTRebuild, SequenceRule, TokenRule
 import { NodeType } from "./node-type.js";
 import { ASTRebuild, FirstNode, GivenNode, NewNodeOrTree, StackedPair } from "./ast-rebuild.js";
 import { ASTNode } from "./tree-construction.js";
-import { TokenBuffer } from "./token-buffer.js";
-import { Lexer, Token } from "./lexer.js";
+import { stringToTokenBuffer } from "./token-buffer.js";
+import { Token } from "./lexer.js";
 
 /**
  * (BNF) systemStoreAssign: systemStore text*
@@ -44,9 +44,7 @@ export class SystemStoreAssignRebuild extends ASTRebuild {
       if (firstNode.nodeType === NodeType.HOTKEY && firstNode.hasSoleChildOfType(NodeType.STRING)) {
         const stringNode  = firstNode.getSoleChildOfType(NodeType.STRING);
         const value       = stringNode.getText().slice(1, -1);
-        const lexer       = new Lexer(value);
-        const tokens      = lexer.parse();
-        const tokenBuffer = new TokenBuffer(tokens);
+        const tokenBuffer = stringToTokenBuffer(value)
         const virtualKey  = new VirtualKeyRule();
         const root        = new ASTNode();
         if (virtualKey.parse(tokenBuffer, root)) {

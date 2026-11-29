@@ -13,12 +13,11 @@ import { assert } from 'chai';
 import { NodeType } from "../../src/ng-compiler/node-type.js";
 import { ASTNode } from '../../src/ng-compiler/tree-construction.js';
 import { Rule } from '../../src/ng-compiler/recursive-descent.js';
-import { stringToTokenBuffer } from './kmn-analyzer.tests.js';
 import { CapsLockHeaderRule, DeadkeyNameRule, HeaderAssignRule, HeaderNameRule, NormalStoreNameRule } from '../../src/ng-compiler/store-analyzer.js';
 import { NormalStoreAssignRule, NormalStoreRule, ResetStoreRule, SetNormalStoreRule, SetSystemStoreRule } from '../../src/ng-compiler/store-analyzer.js';
 import { StoreNameRule, SystemStoreAssignRule, SystemStoreNameForSetRule } from '../../src/ng-compiler/store-analyzer.js';
 import { SystemStoreNameRule, SystemStoreRule } from '../../src/ng-compiler/store-analyzer.js';
-import { TokenBuffer } from './token-buffer.js';
+import { stringToTokenBuffer, TokenBuffer } from '../../src/ng-compiler/token-buffer.js';
 
 let tokenBuffer: TokenBuffer = null;
 let root: ASTNode = null;

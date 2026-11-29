@@ -9,7 +9,6 @@
 import 'mocha';
 import { assert } from 'chai';
 import { Rule } from '../../src/ng-compiler/recursive-descent.js';
-import { Lexer, Token } from '../../src/ng-compiler/lexer.js';
 import { TokenBuffer } from '../../src/ng-compiler/token-buffer.js';
 import { BeginStatementRule, CompileTargetRule, ContentRule, EntryPointRule, GroupNameRule, KeystrokeElementRule, Parser } from '../../src/ng-compiler/kmn-analyzer.js';
 import { GroupQualifierRule, GroupStatementRule, InputBlockRule, InputContextRule, InputElementRule } from '../../src/ng-compiler/kmn-analyzer.js';
@@ -22,6 +21,7 @@ import { ASTNode } from '../../src/ng-compiler/tree-construction.js';
 import { existsSync } from 'node:fs';
 import { baselineKeyboardNames, PATH_TO_BASELINE, PATH_TO_REPOSITORY, repositoryKeyboardNames } from './keyboard-names.js';
 import { readFile } from './token-buffer.tests.js';
+import { stringToTokenBuffer } from '../../src/ng-compiler/token-buffer.js';
 
 let tokenBuffer: TokenBuffer = null;
 let root: ASTNode            = null;
@@ -1720,9 +1720,3 @@ describe("KMN Analyser Tests", () => {
     }
   });
 });
-
-export function stringToTokenBuffer(buffer: string): TokenBuffer {
-  const lexer = new Lexer(buffer);
-  const tokens: Token[] = lexer.parse();
-  return new TokenBuffer(tokens);
-}
