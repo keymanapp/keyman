@@ -65,6 +65,26 @@ describe("KmxBuilder Tests", () => {
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_SHIFTFREESCAPS && cs.dpString === '"1"' && cs.dpName === '&shiftfreescaps')));
       });
+      it("can handle a SHIFTFREESCAPS store (invalid value)", () => {
+        tokenBuffer = stringToTokenBuffer('store(&shiftfreescaps) "2"');
+        const lineRule = new LineRule();
+        assert.isTrue(lineRule.parse(tokenBuffer, root));
+        const builder = new KmxBuilder(root);
+        builder['buildHeader']();
+        assert.equal(builder['model'].dwFlags, 0x0);
+        assert.isTrue(builder['model'].compStore.some(
+          (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_SHIFTFREESCAPS && cs.dpString === '"2"' && cs.dpName === '&shiftfreescaps')));
+      });
+      it("can handle a SHIFTFREESCAPS store (no value)", () => {
+        tokenBuffer = stringToTokenBuffer('store(&shiftfreescaps)');
+        const lineRule = new LineRule();
+        assert.isTrue(lineRule.parse(tokenBuffer, root));
+        const builder = new KmxBuilder(root);
+        builder['buildHeader']();
+        assert.equal(builder['model'].dwFlags, 0x0);
+        assert.isTrue(builder['model'].compStore.some(
+          (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_SHIFTFREESCAPS && cs.dpString === '' && cs.dpName === '&shiftfreescaps')));
+      });
       it("can handle a CAPSONONLY store", () => {
         tokenBuffer = stringToTokenBuffer('store(&capsononly) "1"');
         const lineRule = new LineRule();
@@ -75,6 +95,26 @@ describe("KmxBuilder Tests", () => {
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_CAPSONONLY && cs.dpString === '"1"' && cs.dpName === '&capsononly')));
       });
+      it("can handle a CAPSONONLY store (invalid value)", () => {
+        tokenBuffer = stringToTokenBuffer('store(&capsononly) "2"');
+        const lineRule = new LineRule();
+        assert.isTrue(lineRule.parse(tokenBuffer, root));
+        const builder = new KmxBuilder(root);
+        builder['buildHeader']();
+        assert.equal(builder['model'].dwFlags, 0x0);
+        assert.isTrue(builder['model'].compStore.some(
+          (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_CAPSONONLY && cs.dpString === '"2"' && cs.dpName === '&capsononly')));
+      });
+      it("can handle a CAPSONONLY store (no value)", () => {
+        tokenBuffer = stringToTokenBuffer('store(&capsononly)');
+        const lineRule = new LineRule();
+        assert.isTrue(lineRule.parse(tokenBuffer, root));
+        const builder = new KmxBuilder(root);
+        builder['buildHeader']();
+        assert.equal(builder['model'].dwFlags, 0x0);
+        assert.isTrue(builder['model'].compStore.some(
+          (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_CAPSONONLY && cs.dpString === '' && cs.dpName === '&capsononly')));
+      });
       it("can handle a CAPSALWAYSOFF store", () => {
         tokenBuffer = stringToTokenBuffer('store(&capsalwaysoff) "1"');
         const lineRule = new LineRule();
@@ -84,6 +124,26 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwFlags, DwFlags.KF_CAPSALWAYSOFF);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_CAPSALWAYSOFF && cs.dpString === '"1"' && cs.dpName === '&capsalwaysoff')));
+      });
+      it("can handle a CAPSALWAYSOFF store (invalid value)", () => {
+        tokenBuffer = stringToTokenBuffer('store(&capsalwaysoff) "2"');
+        const lineRule = new LineRule();
+        assert.isTrue(lineRule.parse(tokenBuffer, root));
+        const builder = new KmxBuilder(root);
+        builder['buildHeader']();
+        assert.equal(builder['model'].dwFlags, 0x0);
+        assert.isTrue(builder['model'].compStore.some(
+          (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_CAPSALWAYSOFF && cs.dpString === '"2"' && cs.dpName === '&capsalwaysoff')));
+      });
+      it("can handle a CAPSALWAYSOFF store (no value)", () => {
+        tokenBuffer = stringToTokenBuffer('store(&capsalwaysoff)');
+        const lineRule = new LineRule();
+        assert.isTrue(lineRule.parse(tokenBuffer, root));
+        const builder = new KmxBuilder(root);
+        builder['buildHeader']();
+        assert.equal(builder['model'].dwFlags, 0x0);
+        assert.isTrue(builder['model'].compStore.some(
+          (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_CAPSALWAYSOFF && cs.dpString === '' && cs.dpName === '&capsalwaysoff')));
       });
       it("can handle a HOTKEY store (keycode)", () => {
         tokenBuffer = stringToTokenBuffer('store(&hotkey) [K_A]');
