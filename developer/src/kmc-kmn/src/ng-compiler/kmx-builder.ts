@@ -94,16 +94,19 @@ export class KmxBuilder {
       if (virtualKeyNode) {
         const keyCodeName   = virtualKeyNode.getTextOfType(NodeType.KEY_CODE);
         this.model.dwHotKey = this.getVKeyCode(keyCodeName);
-        const modifierNodes = virtualKeyNode.getChildrenOfType(NodeType.MODIFIER);
-        const modifiers     = modifierNodes.map((node) => node.getText());
-        if (modifiers.some((modifier) => ['ALT', 'LALT', 'RALT'].includes(modifier))) {
-          this.model.dwHotKey |= DwHotKey.HK_ALT;
-        }
-        if (modifiers.some((modifier) => ['CTRL', 'LCTRL', 'RCTRL'].includes(modifier))) {
-          this.model.dwHotKey |= DwHotKey.HK_CTRL;
-        }
-        if (modifiers.includes('SHIFT')) {
-          this.model.dwHotKey |= DwHotKey.HK_SHIFT;
+        //TODO-NG-COMPILER: error for invalid key code
+        if (this.model.dwHotKey !== VKEY_NAME_MAP.get(VKeyName.K_$00)) {
+          const modifierNodes = virtualKeyNode.getChildrenOfType(NodeType.MODIFIER);
+          const modifiers     = modifierNodes.map((node) => node.getText());
+          if (modifiers.some((modifier) => ['ALT', 'LALT', 'RALT'].includes(modifier))) {
+            this.model.dwHotKey |= DwHotKey.HK_ALT;
+          }
+          if (modifiers.some((modifier) => ['CTRL', 'LCTRL', 'RCTRL'].includes(modifier))) {
+            this.model.dwHotKey |= DwHotKey.HK_CTRL;
+          }
+          if (modifiers.includes('SHIFT')) {
+            this.model.dwHotKey |= DwHotKey.HK_SHIFT;
+          }
         }
       }
       this.model.compStore.push(new CompStore(DwSystemID.TSS_HOTKEY, source, hotKeyName));

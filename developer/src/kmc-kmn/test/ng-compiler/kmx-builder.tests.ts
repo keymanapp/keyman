@@ -155,6 +155,16 @@ describe("KmxBuilder Tests", () => {
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '' && cs.dpName === '&hotkey')));
       });
+      it("can handle a HOTKEY store (invalid key)", () => {
+        tokenBuffer = stringToTokenBuffer('store(&hotkey) [K_XXX]');
+        const lineRule = new LineRule();
+        assert.isTrue(lineRule.parse(tokenBuffer, root));
+        const builder = new KmxBuilder(root);
+        builder['buildHeader']();
+        assert.equal(builder['model'].dwHotKey, 0x0);
+        assert.isTrue(builder['model'].compStore.some(
+          (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '[K_XXX]' && cs.dpName === '&hotkey')));
+      });
     });
     it("can provide in-memory model for baseline keyboards", function() {
       if (!existsSync(PATH_TO_BASELINE)) {
