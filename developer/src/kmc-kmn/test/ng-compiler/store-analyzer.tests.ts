@@ -109,6 +109,63 @@ describe("KMN Store Analyser Tests", () => {
       assert.isNotNull(hotkeyNode);
       assert.isNotNull(hotkeyNode.getSoleChildOfType(NodeType.VIRTUAL_KEY));
     });
+    it("can parse correctly (hotkey, virtual key wrapped in double-quoted string)", () => {
+      tokenBuffer = stringToTokenBuffer('store(&hotkey) "[K_A]"');
+      const systemStoreAssign: Rule = new SystemStoreAssignRule();
+      assert.isTrue(systemStoreAssign.parse(tokenBuffer, root));
+      const hotkeyNode = root.getSoleChildOfType(NodeType.HOTKEY)
+      assert.isNotNull(hotkeyNode);
+      const virtualKeyNode = hotkeyNode.getSoleChildOfType(NodeType.VIRTUAL_KEY);
+      assert.isNotNull(virtualKeyNode);
+      const keyCodeNode = virtualKeyNode.getSoleChildOfType(NodeType.KEY_CODE)
+      assert.isNotNull(keyCodeNode);
+      assert.deepEqual(keyCodeNode.token.text, 'K_A');
+      assert.equal(keyCodeNode.token.charNum, 18);
+      const stringNode = hotkeyNode.getSoleChildOfType(NodeType.STRING);
+      assert.isNotNull(stringNode);
+      assert.deepEqual(stringNode.token.text, '"[K_A]"');
+      assert.equal(stringNode.token.charNum, 16);
+    });
+    it("can parse correctly (hotkey, virtual key wrapped in single-quoted string)", () => {
+      tokenBuffer = stringToTokenBuffer("store(&hotkey) '[K_A]'");
+      const systemStoreAssign: Rule = new SystemStoreAssignRule();
+      assert.isTrue(systemStoreAssign.parse(tokenBuffer, root));
+      const hotkeyNode = root.getSoleChildOfType(NodeType.HOTKEY)
+      assert.isNotNull(hotkeyNode);
+      const virtualKeyNode = hotkeyNode.getSoleChildOfType(NodeType.VIRTUAL_KEY);
+      assert.isNotNull(virtualKeyNode);
+      const keyCodeNode = virtualKeyNode.getSoleChildOfType(NodeType.KEY_CODE)
+      assert.isNotNull(keyCodeNode);
+      assert.deepEqual(keyCodeNode.token.text, 'K_A');
+      assert.equal(keyCodeNode.token.charNum, 18);
+      const stringNode = hotkeyNode.getSoleChildOfType(NodeType.STRING);
+      assert.isNotNull(stringNode);
+      assert.deepEqual(stringNode.token.text, "'[K_A]'");
+      assert.equal(stringNode.token.charNum, 16);
+    });
+    it("can parse correctly (hotkey, virtual key with modifiers wrapped in a string)", () => {
+      tokenBuffer = stringToTokenBuffer("store(&hotkey) '[CTRL ALT K_A]'");
+      const systemStoreAssign: Rule = new SystemStoreAssignRule();
+      assert.isTrue(systemStoreAssign.parse(tokenBuffer, root));
+      const hotkeyNode = root.getSoleChildOfType(NodeType.HOTKEY)
+      assert.isNotNull(hotkeyNode);
+      const virtualKeyNode = hotkeyNode.getSoleChildOfType(NodeType.VIRTUAL_KEY);
+      assert.isNotNull(virtualKeyNode);
+      const keyCodeNode = virtualKeyNode.getSoleChildOfType(NodeType.KEY_CODE)
+      assert.isNotNull(keyCodeNode);
+      assert.deepEqual(keyCodeNode.token.text, 'K_A');
+      assert.equal(keyCodeNode.token.charNum, 27);
+      const modifierNodes = virtualKeyNode.getChildrenOfType(NodeType.MODIFIER);
+      assert.equal(modifierNodes.length, 2);
+      assert.deepEqual(modifierNodes[0].token.text, 'CTRL')
+      assert.equal(modifierNodes[0].token.charNum, 18);
+      assert.deepEqual(modifierNodes[1].token.text, 'ALT')
+      assert.equal(modifierNodes[1].token.charNum, 23);
+      const stringNode = hotkeyNode.getSoleChildOfType(NodeType.STRING);
+      assert.isNotNull(stringNode);
+      assert.deepEqual(stringNode.token.text, "'[CTRL ALT K_A]'");
+      assert.equal(stringNode.token.charNum, 16);
+    });
     it("can parse correctly (no text)", () => {
       tokenBuffer = stringToTokenBuffer('store(&bitmap)');
       const systemStoreAssign: Rule = new SystemStoreAssignRule();
