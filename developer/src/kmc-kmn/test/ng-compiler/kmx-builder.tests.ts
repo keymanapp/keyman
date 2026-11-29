@@ -16,7 +16,6 @@ import { readFile } from './token-buffer.tests.js';
 import { TokenBuffer } from '../../src/ng-compiler/token-buffer.js';
 import { LineRule, Parser } from '../../src/ng-compiler/kmn-analyzer.js';
 import { DwFileVersion, DwFlags, DwSystemID } from '../../src/ng-compiler/kmx-constants.js';
-import { Rule } from '../../src/ng-compiler/recursive-descent.js';
 import { stringToTokenBuffer } from '../../src/ng-compiler/token-buffer.js';
 
 let tokenBuffer: TokenBuffer = null;
@@ -43,7 +42,7 @@ describe("KmxBuilder Tests", () => {
       });
       it("can handle a VERSION store", () => {
         tokenBuffer = stringToTokenBuffer('store(&version) \'6.0\'');
-        const lineRule: Rule = new LineRule();
+        const lineRule = new LineRule();
         assert.isTrue(lineRule.parse(tokenBuffer, root));
         const builder = new KmxBuilder(root);
         builder['buildHeader']();
@@ -58,7 +57,7 @@ describe("KmxBuilder Tests", () => {
       });
       it("can handle a SHIFTFREESCAPS store", () => {
         tokenBuffer = stringToTokenBuffer('store(&shiftfreescaps) "1"');
-        const lineRule: Rule = new LineRule();
+        const lineRule = new LineRule();
         assert.isTrue(lineRule.parse(tokenBuffer, root));
         const builder = new KmxBuilder(root);
         builder['buildHeader']();
@@ -68,7 +67,7 @@ describe("KmxBuilder Tests", () => {
       });
       it("can handle a CAPSONONLY store", () => {
         tokenBuffer = stringToTokenBuffer('store(&capsononly) "1"');
-        const lineRule: Rule = new LineRule();
+        const lineRule = new LineRule();
         assert.isTrue(lineRule.parse(tokenBuffer, root));
         const builder = new KmxBuilder(root);
         builder['buildHeader']();
@@ -78,7 +77,7 @@ describe("KmxBuilder Tests", () => {
       });
       it("can handle a CAPSALWAYSOFF store", () => {
         tokenBuffer = stringToTokenBuffer('store(&capsalwaysoff) "1"');
-        const lineRule: Rule = new LineRule();
+        const lineRule = new LineRule();
         assert.isTrue(lineRule.parse(tokenBuffer, root));
         const builder = new KmxBuilder(root);
         builder['buildHeader']();
@@ -88,7 +87,7 @@ describe("KmxBuilder Tests", () => {
       });
       it("can handle a HOTKEY store (keycode)", () => {
         tokenBuffer = stringToTokenBuffer('store(&hotkey) [K_A]');
-        const lineRule: Rule = new LineRule();
+        const lineRule = new LineRule();
         assert.isTrue(lineRule.parse(tokenBuffer, root));
         const builder = new KmxBuilder(root);
         builder['buildHeader']();
@@ -98,7 +97,7 @@ describe("KmxBuilder Tests", () => {
       });
       it("can handle a HOTKEY store (ALT and keycode)", () => {
         tokenBuffer = stringToTokenBuffer('store(&hotkey) [ALT K_A]');
-        const lineRule: Rule = new LineRule();
+        const lineRule = new LineRule();
         assert.isTrue(lineRule.parse(tokenBuffer, root));
         const builder = new KmxBuilder(root);
         builder['buildHeader']();
@@ -108,7 +107,7 @@ describe("KmxBuilder Tests", () => {
       });
       it("can handle a HOTKEY store (CTRL and keycode)", () => {
         tokenBuffer = stringToTokenBuffer('store(&hotkey) [CTRL K_A]');
-        const lineRule: Rule = new LineRule();
+        const lineRule = new LineRule();
         assert.isTrue(lineRule.parse(tokenBuffer, root));
         const builder = new KmxBuilder(root);
         builder['buildHeader']();
@@ -118,13 +117,43 @@ describe("KmxBuilder Tests", () => {
       });
       it("can handle a HOTKEY store (SHIFT and keycode)", () => {
         tokenBuffer = stringToTokenBuffer('store(&hotkey) [SHIFT K_A]');
-        const lineRule: Rule = new LineRule();
+        const lineRule = new LineRule();
         assert.isTrue(lineRule.parse(tokenBuffer, root));
         const builder = new KmxBuilder(root);
         builder['buildHeader']();
         assert.equal(builder['model'].dwHotKey, 0x40041); // K_A|DwHotKey.HK_SHIFT
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '[SHIFT K_A]' && cs.dpName === '&hotkey')));
+      });
+      it("can handle a HOTKEY store (string wrapped virtual key)", () => {
+        tokenBuffer = stringToTokenBuffer('store(&hotkey) "[K_A]"');
+        const lineRule = new LineRule();
+        assert.isTrue(lineRule.parse(tokenBuffer, root));
+        const builder = new KmxBuilder(root);
+        builder['buildHeader']();
+        assert.equal(builder['model'].dwHotKey, 0x41); // K_A
+        assert.isTrue(builder['model'].compStore.some(
+          (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '"[K_A]"' && cs.dpName === '&hotkey')));
+      });
+      it("can handle a HOTKEY store (empty string)", () => {
+        tokenBuffer = stringToTokenBuffer('store(&hotkey) ""');
+        const lineRule = new LineRule();
+        assert.isTrue(lineRule.parse(tokenBuffer, root));
+        const builder = new KmxBuilder(root);
+        builder['buildHeader']();
+        assert.equal(builder['model'].dwHotKey, 0x0);
+        assert.isTrue(builder['model'].compStore.some(
+          (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '""' && cs.dpName === '&hotkey')));
+      });
+      it("can handle a HOTKEY store (no value)", () => {
+        tokenBuffer = stringToTokenBuffer('store(&hotkey)');
+        const lineRule = new LineRule();
+        assert.isTrue(lineRule.parse(tokenBuffer, root));
+        const builder = new KmxBuilder(root);
+        builder['buildHeader']();
+        assert.equal(builder['model'].dwHotKey, 0x0);
+        assert.isTrue(builder['model'].compStore.some(
+          (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '' && cs.dpName === '&hotkey')));
       });
     });
     it("can provide in-memory model for baseline keyboards", function() {

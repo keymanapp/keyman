@@ -89,7 +89,7 @@ export class KmxBuilder {
     const hotKeyNode = this.root.getDescendents(NodeType.HOTKEY)[0];
     if (hotKeyNode) {
       const hotKeyName     = hotKeyNode.getText() ?? '';
-      const source         = hotKeyNode.getTextOfType(NodeType.SOURCE);
+      const source         = hotKeyNode.getTextOfType(NodeType.SOURCE) ?? '';
       const virtualKeyNode = hotKeyNode.getSoleChildOfType(NodeType.VIRTUAL_KEY);
       if (virtualKeyNode) {
         const keyCodeName   = virtualKeyNode.getTextOfType(NodeType.KEY_CODE);
