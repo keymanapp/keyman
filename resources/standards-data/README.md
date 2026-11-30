@@ -68,7 +68,7 @@ Unversioned data:
 
 ### unicode-character-database
 
-* Source: <https://www.unicode.org/Public/17.0.0/ucd/>
+* Source: <https://www.unicode.org/Public/18.0.0/ucd/>
 * Update:
 
   ```bash
