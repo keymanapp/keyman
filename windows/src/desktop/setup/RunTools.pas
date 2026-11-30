@@ -96,13 +96,6 @@ type
     procedure WaitFor(hProcess: THandle; var Waiting, Cancelled: Boolean);  // I3349
     procedure WriteToLog(const msg: string);
     procedure RunVersion11To13Upgrade(const KMShellPath: WideString);
-    (**
-      * On native ARM64 Windows, this restores the machine-wide TIP registration 
-      * for kmtiparm64x.dll if they key is absent. This is needed 
-      * when upgrading from Keyman 18 or earlier, which did not support ARM64.
-      * It can run after each successful MSI installation because it leaves an 
-      * existing registration unchanged.
-      *)
     procedure RegisterKMTIPArm64XIfAbsent;
     procedure ApplyWow64SystemProfilePatch;
   public
@@ -936,6 +929,13 @@ begin
   TUtilExecute.WaitForProcess('"'+KMShellPath+'" -upgradekeyboards=13,admin', ExtractFilePath(KMShellPath), SW_SHOWNORMAL, WaitFor);  // I3349
 end;
 
+(**
+  * On native ARM64 Windows, this restores the machine-wide TIP registration 
+  * for kmtiparm64x.dll if the key is absent. This is needed 
+  * when upgrading from Keyman 18 or earlier, which did not support ARM64.
+  * It can run after each successful MSI installation because it leaves an 
+  * existing registration unchanged. See #16944
+  *)
 procedure TRunTools.RegisterKMTIPArm64XIfAbsent;
 var
   engineRootPath: string;
