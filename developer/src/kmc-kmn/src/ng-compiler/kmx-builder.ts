@@ -85,6 +85,8 @@ export class KmxBuilder {
       }
       this.model.compStore.push(new CompStore(DwSystemID.TSS_CAPSALWAYSOFF, capsAlwaysOffString, capsAlwaysOffName));
     }
+    //TODO-NG-COMPILER: determine KF_AUTOMATICVERSION
+    //TODO-NG-COMPILER: determine KF_KMXPLUS
 
     // dwHotKey
     //TODO-NG-COMPILER: include code to handle HOTKEY_HEADER
@@ -153,17 +155,39 @@ export class KmxModel {
   dpGroupArray: number;
   StartGroup_ANSI    = 0xFFFFFFFF; // deprecated
   StartGroup_Unicode = 0xFFFFFFFF;
-  dwFlags  = 0x0;
-  dwHotKey = 0x0;
-  dpBitmapOffset: number;
-  dwBitmapSize: number;
+  dwFlags            = 0x0;
+  dwHotKey           = 0x0;
+  dpBitmapOffset     = 0x0;
+  dwBitmapSize       = 0x0;
   compStore: CompStore[] = [];
+  compGroup: CompGroup[] = [];
 }
 
 export class CompStore {
   constructor(
     public readonly dwSystemID: DwSystemID,
     public readonly dpString: string,
-    public readonly dpName=''
+    public readonly dpName = ''
   ) {}
+}
+
+export class CompGroup {
+  constructor(
+    public readonly dpName = '',
+    public readonly dpKeyArray: CompKey[] = [],
+    public readonly dpMatch    = '',
+    public readonly dpNoMatch  = '',
+    public readonly cxKeyArray = 0x0,
+    public readonly fUsingKeys = 0x0
+  ) {}
+}
+
+export class CompKey {
+    constructor(
+      public readonly key        = 0x0,
+      public readonly line       = 0x0,
+      public readonly shiftFlags = 0x0,
+      public readonly dpOutput   = '',
+      public readonly dpContext  = ''
+    ) {}
 }
