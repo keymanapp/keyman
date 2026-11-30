@@ -1,4 +1,4 @@
-# Keyman for macOS configuration notes
+# Keyman for Mac configuration notes
 
 WARNING: these are old configuration notes. See [macos.md](../macos.md) for current steps.
 

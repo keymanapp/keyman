@@ -9,7 +9,7 @@ THIS_SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
 . "$KEYMAN_ROOT/resources/build/mac/mac.inc.sh"
 . "$KEYMAN_ROOT/resources/build/build-help.inc.sh"
 
-builder_describe "Builds Keyman for macOS." \
+builder_describe "Builds Keyman for Mac." \
   "@/core:mac" \
   "@/resources/tools/check-markdown  test:help" \
   "clean" \

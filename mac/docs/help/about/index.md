@@ -1,5 +1,5 @@
 ---
-title: About Keyman for macOS
+title: About Keyman for Mac
 ---
 
 * [Welcome to Keyman](welcome)

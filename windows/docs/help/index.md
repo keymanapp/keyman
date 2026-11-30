@@ -48,5 +48,5 @@ frequently asked questions, tutorials, and videos.
 * [Knowledge Base](https://help.keyman.com/kb)
 * [Keyman Developer Help](https://help.keyman.com/developer)
 * [KeymanWeb Help](https://help.keyman.com/products/web)
-* [Keyman for macOS Help](https://help.keyman.com/products/mac)
+* [Keyman for Mac Help](https://help.keyman.com/products/mac)
 * [Keyman for Linux Help](https://help.keyman.com/products/linux)

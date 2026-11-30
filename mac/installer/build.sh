@@ -145,7 +145,7 @@ function build_distribution_xml(){
 cat <<EOF > "${OUTPUT__DISTRIBUTION_XML}"
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-    <title>Keyman for macOS</title>
+    <title>Keyman for Mac</title>
     <options customize="never" require-scripts="false" hostArchitectures="x86_64,arm64"/>
     <welcome file="welcome.rtf" />
     <license file="license.rtf" mime-type="text/rtf"/>
