@@ -17,7 +17,7 @@ The following libraries can also be built:
 The following projects **cannot** be built on Windows:
 
 * Keyman for Linux
-* Keyman for macOS
+* Keyman for Mac
 * Keyman for iOS
 
 ## System Requirements

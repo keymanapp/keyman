@@ -1,5 +1,5 @@
 ---
-title: Does Keyman for macOS include a virtual on-screen keyboard?
+title: Does Keyman for Mac include a virtual on-screen keyboard?
 ---
 
 Yes, Keyman includes an on-screen keyboard. Most Keyman keyboards include

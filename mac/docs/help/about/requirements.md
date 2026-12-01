@@ -1,5 +1,5 @@
 ---
-title: System Requirements - Keyman for macOS Help
+title: System Requirements - Keyman for Mac Help
 ---
 
 ## Supported Mac Operating Systems
@@ -16,5 +16,5 @@ Keyman should also work on future releases of macOS, even if they are not yet li
 
 ## Resource Requirements
 
-Keyman for macOS has minimal resource requirements. Any computer running
-macOS 13 or later should be able to run Keyman for macOS without trouble.
+Keyman for Mac has minimal resource requirements. Any computer running
+macOS 13 or later should be able to run Keyman for Mac without trouble.

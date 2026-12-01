@@ -1,14 +1,14 @@
 ---
-title: Welcome to Keyman for macOS
+title: Welcome to Keyman for Mac
 ---
 
-Thank you for installing Keyman for macOS. Whether you're a new or returning user, 
+Thank you for installing Keyman for Mac. Whether you're a new or returning user, 
 we believe you will appreciate the significant enhancements in this latest
-version of Keyman for macOS.
+version of Keyman for Mac.
 
-## What is Keyman for for macOS?
+## What is Keyman for Mac?
 
-Keyman for macOS brings an extensive library of keyboards for over 1,000 
+Keyman for Mac brings an extensive library of keyboards for over 1,000 
 languages to macOS. You can even create your own custom keyboards with 
 [Keyman Developer](https://keyman.com/developer) (a Windows product).
 

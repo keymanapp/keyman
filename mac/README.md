@@ -1,11 +1,11 @@
-# Keyman for macOS
+# Keyman for Mac
 
 ## Prerequisites
 See [build configuration](../docs/build/index.md) for details on how to configure your build environment.
 
-## Keyman for macOS Development
+## Keyman for Mac Development
 
-Keyman for macOS can be built from a command line (preferred) or Xcode.
+Keyman for Mac can be built from a command line (preferred) or Xcode.
 
 ### Setting up your code signing and notarization environment.
 
@@ -62,7 +62,7 @@ your build environment.
 
 ### Compiling from Command Line
 
-To build Keyman for macOS, do the following:
+To build Keyman for Mac, do the following:
 
 1. Open a Terminal window.
 2. Build using `mac/build.sh clean configure build`
@@ -91,7 +91,7 @@ it's fine to click Deny.
      to **~/Library/Input Methods**
 
 2. If running for the first time, follow the installation instructions at
-   [Install Keyman for macOS].
+   [Install Keyman for Mac].
 
 You can also use `mac/build.sh build install [--quick]` to do a single-step
 build, notarize, and deploy (see above for faster options).
@@ -135,7 +135,7 @@ Then run this command to fix the build environment:
 
 `sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer`
 
-[Install Keyman for macOS]: https://help.keyman.com/products/mac/current-version/start/install-keyman
+[Install Keyman for Mac]: https://help.keyman.com/products/mac/current-version/start/install-keyman
 
 ### New Mac Config App
 
