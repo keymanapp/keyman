@@ -1,5 +1,11 @@
 # Keyman Version History
 
+## 19.0.327 beta 2026-12-01
+
+* maint(ios): meet Xcode 27 UIScene-use requirements and push iOS deployment target to 15.0 (#16715)
+* docs(developer): add extra fields for .keyman-touch-layout docs (#17026)
+* change(mac): app name change to Keyman for Mac (#17029)
+
 ## 19.0.326 beta 2026-11-23
 
 * fix(linux): return DBus error if ordered output is not available (#16978)
