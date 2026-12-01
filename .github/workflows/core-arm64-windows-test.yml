@@ -71,7 +71,7 @@ jobs:
     - uses: actions/setup-node@v6
       with:
         # This needs to be kept in sync with minimum-versions.sh
-        node-version: '20.19'
+        node-version: '26.14.0'
         # As of Dec 2025, ngrok not yet supported on ARM Windows,
         # google-closure-compiler (and others?) does not support arm64 yet, so
         # use the x64 version of node. This is needed to avoid `npm ci` failure,

@@ -104,86 +104,128 @@ function getFlowId() {
  * @api public
  */
 
-function Teamcity(runner, options) {
-	options = options || {};
-	const reporterOptions = options.reporterOptions || {};
-	let flowIdOpt, useStdError, recordHookFailures, actualVsExpected, ignoreHookWithName, displayIgnoredAsIgnored;
-	(reporterOptions.flowId) ? flowIdOpt = reporterOptions.flowId : flowIdOpt = process.env['MOCHA_TEAMCITY_FLOWID'] || processPID;
-	(reporterOptions.useStdError) ? useStdError = reporterOptions.useStdError : useStdError = process.env['USE_STD_ERROR'];
-	(reporterOptions.recordHookFailures) ? recordHookFailures = reporterOptions.recordHookFailures : recordHookFailures = process.env['RECORD_HOOK_FAILURES'];
-	(reporterOptions.actualVsExpected) ? actualVsExpected = reporterOptions.actualVsExpected : actualVsExpected = process.env['ACTUAL_VS_EXPECTED'];
-	(reporterOptions.ignoreHookWithName) ? ignoreHookWithName = reporterOptions.ignoreHookWithName : ignoreHookWithName = process.env['IGNORE_HOOK_WITH_NAME'];
-	(reporterOptions.displayIgnoredAsIgnored)
-		? displayIgnoredAsIgnored = reporterOptions.displayIgnoredAsIgnored
-		: displayIgnoredAsIgnored = process.env['DISPLAY_IGNORED_AS_IGNORED'];
-	(useStdError) ? useStdError = (useStdError.toLowerCase() === 'true') : useStdError = false;
-	(recordHookFailures) ? recordHookFailures = (recordHookFailures.toLowerCase() === 'true') : recordHookFailures = false;
-	(displayIgnoredAsIgnored) ? displayIgnoredAsIgnored = (displayIgnoredAsIgnored.toLowerCase() === 'true') : displayIgnoredAsIgnored = false;
-	(ignoreHookWithName) ? ignoreHookWithName : null;
-	actualVsExpected ? actualVsExpected = (actualVsExpected.toLowerCase() === 'true') : actualVsExpected = false;
-	Base.call(this, runner);
-	let stats = this.stats;
-	const topLevelSuite = reporterOptions.topLevelSuite || process.env['MOCHA_TEAMCITY_TOP_LEVEL_SUITE'];
-	const parentFlowId = reporterOptions.parentFlowId || process.env['MOCHA_TEAMCITY_PARENT_FLOW_ID'];
-	if (parentFlowId) {
-		flowIds.push(parentFlowId);
-	} else {
-		flowIds.push(flowIdOpt);
-	}
-	const hasParentFlowId = !!parentFlowId;
+class Teamcity extends Base {
+	constructor(runner, options) {
+		options = options || {};
+		const reporterOptions = options.reporterOptions || {};
+		let flowIdOpt, useStdError, recordHookFailures, actualVsExpected, ignoreHookWithName, displayIgnoredAsIgnored;
+		(reporterOptions.flowId) ? flowIdOpt = reporterOptions.flowId : flowIdOpt = process.env['MOCHA_TEAMCITY_FLOWID'] || processPID;
+		(reporterOptions.useStdError) ? useStdError = reporterOptions.useStdError : useStdError = process.env['USE_STD_ERROR'];
+		(reporterOptions.recordHookFailures) ? recordHookFailures = reporterOptions.recordHookFailures : recordHookFailures = process.env['RECORD_HOOK_FAILURES'];
+		(reporterOptions.actualVsExpected) ? actualVsExpected = reporterOptions.actualVsExpected : actualVsExpected = process.env['ACTUAL_VS_EXPECTED'];
+		(reporterOptions.ignoreHookWithName) ? ignoreHookWithName = reporterOptions.ignoreHookWithName : ignoreHookWithName = process.env['IGNORE_HOOK_WITH_NAME'];
+		(reporterOptions.displayIgnoredAsIgnored)
+			? displayIgnoredAsIgnored = reporterOptions.displayIgnoredAsIgnored
+			: displayIgnoredAsIgnored = process.env['DISPLAY_IGNORED_AS_IGNORED'];
+		(useStdError) ? useStdError = (useStdError.toLowerCase() === 'true') : useStdError = false;
+		(recordHookFailures) ? recordHookFailures = (recordHookFailures.toLowerCase() === 'true') : recordHookFailures = false;
+		(displayIgnoredAsIgnored) ? displayIgnoredAsIgnored = (displayIgnoredAsIgnored.toLowerCase() === 'true') : displayIgnoredAsIgnored = false;
+		(ignoreHookWithName) ? ignoreHookWithName : null;
+		actualVsExpected ? actualVsExpected = (actualVsExpected.toLowerCase() === 'true') : actualVsExpected = false;
+		super(runner);
+		let stats = this.stats;
+		const topLevelSuite = reporterOptions.topLevelSuite || process.env['MOCHA_TEAMCITY_TOP_LEVEL_SUITE'];
+		const parentFlowId = reporterOptions.parentFlowId || process.env['MOCHA_TEAMCITY_PARENT_FLOW_ID'];
+		if (parentFlowId) {
+			flowIds.push(parentFlowId);
+		} else {
+			flowIds.push(flowIdOpt);
+		}
+		const hasParentFlowId = !!parentFlowId;
 
-	const ignoredTests = {};
-	const testState = { pending: 0 };
+		const ignoredTests = {};
+		const testState = { pending: 0 };
 
-	log('Initializing Mocha TeamCity Reporter');
+		log('Initializing Mocha TeamCity Reporter');
 
-	runner.on(EVENT_SUITE_BEGIN, function (suite) {
-		handleFlow(true, hasParentFlowId);
-		if (suite.root) {
-			if (topLevelSuite) {
-				log(formatString(SUITE_START, topLevelSuite));
+		runner.on(EVENT_SUITE_BEGIN, function (suite) {
+			handleFlow(true, hasParentFlowId);
+			if (suite.root) {
+				if (topLevelSuite) {
+					log(formatString(SUITE_START, topLevelSuite));
+				}
+				return;
 			}
-			return;
-		}
-		suite.startDate = new Date();
-		log(formatString(SUITE_START, suite.title));
-	});
+			suite.startDate = new Date();
+			log(formatString(SUITE_START, suite.title));
+		});
 
-	runner.on(EVENT_TEST_BEGIN, function (test) {
-		if (displayIgnoredAsIgnored && ignoredTests[`${test.title}-${getFlowId()}`] === testState.pending) {
-			return;
-		}
-		handleFlow(true, hasParentFlowId);
-		log(formatString(TEST_START, test.title));
-	});
+		runner.on(EVENT_TEST_BEGIN, function (test) {
+			if (displayIgnoredAsIgnored && ignoredTests[`${test.title}-${getFlowId()}`] === testState.pending) {
+				return;
+			}
+			handleFlow(true, hasParentFlowId);
+			log(formatString(TEST_START, test.title));
+		});
 
-	runner.on(EVENT_TEST_FAIL, function (test, err) {
-		let isHook = false;
-		if (test.title.includes(`"before all" hook`) ||
-			test.title.includes(`"before each" hook`) ||
-			test.title.includes(`"after all" hook`) ||
-			test.title.includes(`"after each" hook`)
-		) {
-			isHook = true;
-		}
+		runner.on(EVENT_TEST_FAIL, function (test, err) {
+			let isHook = false;
+			if (test.title.includes(`"before all" hook`) ||
+				test.title.includes(`"before each" hook`) ||
+				test.title.includes(`"after all" hook`) ||
+				test.title.includes(`"after each" hook`)
+			) {
+				isHook = true;
+			}
 
-		if(actualVsExpected && (err.actual && err.expected)){
-			if (useStdError) {
-				logError(formatString(TEST_FAILED_COMPARISON,
-					test.title, err.message, err.stack, err.actual, err.expected));
+			if(actualVsExpected && (err.actual && err.expected)){
+				if (useStdError) {
+					logError(formatString(TEST_FAILED_COMPARISON,
+						test.title, err.message, err.stack, err.actual, err.expected));
+				} else {
+					log(formatString(TEST_FAILED_COMPARISON, test.title, err.message, err.stack, err.actual, err.expected));
+				}
+			} else{
+				if (useStdError) {
+					logError(formatString(TEST_FAILED, test.title, err.message, err.stack));
+				} else {
+					log(formatString(TEST_FAILED, test.title, err.message, err.stack));
+				}
+			}
+			// Log testFinished for failed hook (hook end event is not fired for failed hook)
+			if (recordHookFailures && !ignoreHookWithName || recordHookFailures && ignoreHookWithName && !test.title.includes(ignoreHookWithName)) {
+				if (isHook) {
+					if(isNil(test.duration)){
+						log(formatString(TEST_END_NO_DURATION, test.title));
+					} else {
+						log(formatString(TEST_END, test.title, test.duration.toString()));
+					}
+					handleFlow(false, hasParentFlowId);
+				}
+			}
+		});
+
+		runner.on(EVENT_TEST_PENDING, function (test) {
+			log(formatString(TEST_IGNORED, test.title, test.title));
+			if (displayIgnoredAsIgnored) {
+				ignoredTests[`${test.title}-${getFlowId()}`] = testState.pending;
 			} else {
-				log(formatString(TEST_FAILED_COMPARISON, test.title, err.message, err.stack, err.actual, err.expected));
+				handleFlow(true, hasParentFlowId)
 			}
-		} else{
-			if (useStdError) {
-				logError(formatString(TEST_FAILED, test.title, err.message, err.stack));
+		});
+
+		runner.on(EVENT_TEST_END, function (test) {
+			if (displayIgnoredAsIgnored && ignoredTests[`${test.title}-${getFlowId()}`] === testState.pending) {
+				delete ignoredTests[`${test.title}-${getFlowId()}`];
+				return;
+			}
+			if(isNil(test.duration)){
+				log(formatString(TEST_END_NO_DURATION, test.title));
 			} else {
-				log(formatString(TEST_FAILED, test.title, err.message, err.stack));
+				log(formatString(TEST_END, test.title, test.duration.toString()));
 			}
-		}
-		// Log testFinished for failed hook (hook end event is not fired for failed hook)
-		if (recordHookFailures && !ignoreHookWithName || recordHookFailures && ignoreHookWithName && !test.title.includes(ignoreHookWithName)) {
-			if (isHook) {
+			handleFlow(false, hasParentFlowId);
+		});
+
+		runner.on(EVENT_HOOK_BEGIN, function (test) {
+			if (recordHookFailures && !ignoreHookWithName || recordHookFailures && ignoreHookWithName && !test.title.includes(ignoreHookWithName)) {
+				handleFlow(true, hasParentFlowId);
+				log(formatString(TEST_START, test.title));
+			}
+		});
+
+		runner.on(EVENT_HOOK_END, function (test) {
+			if (recordHookFailures && !ignoreHookWithName || recordHookFailures && ignoreHookWithName && !test.title.includes(ignoreHookWithName)) {
 				if(isNil(test.duration)){
 					log(formatString(TEST_END_NO_DURATION, test.title));
 				} else {
@@ -191,66 +233,26 @@ function Teamcity(runner, options) {
 				}
 				handleFlow(false, hasParentFlowId);
 			}
-		}
-	});
+		});
 
-	runner.on(EVENT_TEST_PENDING, function (test) {
-		log(formatString(TEST_IGNORED, test.title, test.title));
-		if (displayIgnoredAsIgnored) {
-			ignoredTests[`${test.title}-${getFlowId()}`] = testState.pending;
-		} else {
-			handleFlow(true, hasParentFlowId)
-		}
-	});
-
-	runner.on(EVENT_TEST_END, function (test) {
-		if (displayIgnoredAsIgnored && ignoredTests[`${test.title}-${getFlowId()}`] === testState.pending) {
-			delete ignoredTests[`${test.title}-${getFlowId()}`];
-			return;
-		}
-		if(isNil(test.duration)){
-			log(formatString(TEST_END_NO_DURATION, test.title));
-		} else {
-			log(formatString(TEST_END, test.title, test.duration.toString()));
-		}
-		handleFlow(false, hasParentFlowId);
-	});
-
-	runner.on(EVENT_HOOK_BEGIN, function (test) {
-		if (recordHookFailures && !ignoreHookWithName || recordHookFailures && ignoreHookWithName && !test.title.includes(ignoreHookWithName)) {
-			handleFlow(true, hasParentFlowId);
-			log(formatString(TEST_START, test.title));
-		}
-	});
-
-	runner.on(EVENT_HOOK_END, function (test) {
-		if (recordHookFailures && !ignoreHookWithName || recordHookFailures && ignoreHookWithName && !test.title.includes(ignoreHookWithName)) {
-			if(isNil(test.duration)){
-				log(formatString(TEST_END_NO_DURATION, test.title));
-			} else {
-				log(formatString(TEST_END, test.title, test.duration.toString()));
+		runner.on(EVENT_SUITE_END, function (suite) {
+			if (!suite.root) {
+				log(formatString(SUITE_END, suite.title, new Date() - suite.startDate));
 			}
 			handleFlow(false, hasParentFlowId);
-		}
-	});
+		});
 
-	runner.on(EVENT_SUITE_END, function (suite) {
-		if (!suite.root) {
-			log(formatString(SUITE_END, suite.title, new Date() - suite.startDate));
-		}
-		handleFlow(false, hasParentFlowId);
-	});
-
-	runner.on(EVENT_RUN_END, function () {
-		let duration;
-		(typeof stats === 'undefined') ? duration = null : duration = stats.duration;
-		if (topLevelSuite) {
-			isNil(duration)
-				? log(formatString(SUITE_END_NO_DURATION, topLevelSuite))
-				: log(formatString(SUITE_END, topLevelSuite, duration));
-			handleFlow(false, hasParentFlowId);
-		}
-	});
+		runner.on(EVENT_RUN_END, function () {
+			let duration;
+			(typeof stats === 'undefined') ? duration = null : duration = stats.duration;
+			if (topLevelSuite) {
+				isNil(duration)
+					? log(formatString(SUITE_END_NO_DURATION, topLevelSuite))
+					: log(formatString(SUITE_END, topLevelSuite, duration));
+				handleFlow(false, hasParentFlowId);
+			}
+		});
+	}
 }
 
 

@@ -52,6 +52,7 @@ function do_clean() {
 
 function do_publish() {
   builder_if_release_build_level verify-program-signatures
+  download-node-installer
   verify-node-installer-version
 
   "$KEYMAN_ROOT/common/windows/cef-checkout.sh"
@@ -84,6 +85,9 @@ function do_publish() {
 }
 
 function do_test() {
+  if [[ ! -f "${DEVELOPER_ROOT}/src/inst/node/dist/node.exe" ]]; then
+    download-node-installer
+  fi
   verify-node-installer-version
 }
 
@@ -109,6 +113,15 @@ function verify-installer-signatures() {
   builder_heading verify-installer-signatures
 
   verify-all-executable-signatures-in-folder "$DEVELOPER_ROOT/release/${KEYMAN_VERSION}"
+}
+
+function download-node-installer() {
+  local REQUIRED_NODE_VERSION
+  REQUIRED_NODE_VERSION=$("$JQ" -r .engines.node < "$KEYMAN_ROOT/package.json")
+  util_curl_download_file_with_retry "https://downloads.keyman.com/windows/deps/node/${REQUIRED_NODE_VERSION}/node.exe" "${DEVELOPER_ROOT}/src/inst/node/dist/node.exe"
+  util_curl_download_file_with_retry "https://downloads.keyman.com/windows/deps/node/${REQUIRED_NODE_VERSION}/README.md" "${DEVELOPER_ROOT}/src/inst/node/dist/README.md"
+  util_curl_download_file_with_retry "https://downloads.keyman.com/windows/deps/node/${REQUIRED_NODE_VERSION}/CHANGELOG.md" "${DEVELOPER_ROOT}/src/inst/node/dist/CHANGELOG.md"
+  util_curl_download_file_with_retry "https://downloads.keyman.com/windows/deps/node/${REQUIRED_NODE_VERSION}/LICENSE" "${DEVELOPER_ROOT}/src/inst/node/dist/LICENSE"
 }
 
 function verify-node-installer-version() {
