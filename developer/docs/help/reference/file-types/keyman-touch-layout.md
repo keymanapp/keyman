@@ -64,7 +64,7 @@ font-family: SpecialOSK;
 For each visual key, the appearance and behaviour is determined by a number of
 properties:
 
-### Key code
+### `id`
 
 Each key must be given an identifying key code which is unique to the key layer.
 Key codes by and large correspond to the virtual key codes used when creating a
@@ -97,7 +97,7 @@ Character Keys"). Typically, you would use only the "common" virtual key
 
 - `U_####[_####]` is used as a shortcut for a key that will output those
   Unicode values, if no rule matches it. This is similar to the overloaded
-  behaviour for `K_` ids. Thus `####` must be valid Unicode characters. 
+  behaviour for `K_` ids. Thus `####` must be valid Unicode characters.
   The square bracket characters `[` and `]` indicate an optional portion of the sequence
   and are not to be included in the shortcut. E.g.
   `U_0259` would generate a schwa if no rule matches. It is still valid to
@@ -177,7 +177,7 @@ the key.
   </tbody>
 </table>
 
-### Key text
+### `text`
 
 The key text is simply the character (or characters) that you want to appear on
 the key cap. This will usually be the same as the characters generated when the
@@ -401,7 +401,6 @@ for now the following special labels are recognized:
       <td class="special-osk">&#xE0A2;</td>
       <td>Horizontal Tabulation</td>
     </tr>
-
   </tbody>
 </table>
 
@@ -525,7 +524,7 @@ with legacy desktop layouts, and not recommended for general use:
   </tbody>
 </table>
 
-### Key type
+### `sp` (Key type)
 
 The general appearance of each key is determined by the key type, which is
 selected (in Keyman Developer) from a drop-down list. While generally behavior
@@ -578,21 +577,21 @@ is not impacted by the key type, Spacer keys cannot be selected.
 The colour, shading and borders of each key type is actually set by a style
 sheet which can be customized by the page developer.
 
-### font-family
+### `font` (font family)
 
 If a different font is required for a particular key text, the `font-family`
 name can be specified. The font used to display icons for the special keys (as
 mentioned above) does not need to be specified, as it will be automatically
 applied to a key that uses any of the special key text labels.
 
-### font-size
+### `fontsize`
 
 If a particular key cap text requires a different font size from the default for
 the layout, it should be specified in em units. This can be helpful if a the key
 text is either an unusually large character or, alternatively, a word or string
 of several characters that would not normally fit on the key.
 
-### width
+### `width`
 
 The layout is scaled to fit the widest row of keys in the device width, assuming
 a default key width of 100 units. Keys that are to be wider or narrower than the
@@ -604,22 +603,43 @@ wanted, a "spacer" key can be inserted to leave a visible space instead. As
 shown in the above layouts, where the spacer key appears on the designer screen
 as a narrow key, but will not be visible in actual use.
 
-### pad
+### `pad`
 
 Padding to the left of each key can be adjusted, and specified as a percentage
 of the default key width. If not specified, a standard padding of 5% of the key
 width is used between adjacent keys.
 
-### layer
+### `layer`
 
 To simplify correspondence with desktop keyboards and avoid the need for using a
 separate keyboard mapping program, touch layout keys can specify a desktop
-keyboard layer that the keystroke should be interpreted as coming from. Layer
-names of `shift`, `ctrl`, `alt`, `ctrlshift`, `altshift`, `ctrlalt` and
-`ctrlaltshift` can be used to simulate use of the appropriate modifier keys when
-processing rules.
+keyboard modifier that the keystroke should be interpreted as coming from. The
+following modifier names can be used to simulate use of the appropriate modifier
+keys when processing rules:
 
-### nextlayer
+id | Modifier
+---|----------
+`shift`   |   either Shift
+`ctrl`   |   either Ctrl
+`alt`   |   either Alt
+`shift-ctrl`   |   Shift + Ctrl
+`shift-alt`   |   Shift + Alt
+`ctrl-alt`   |   Ctrl + Alt
+`shift-ctrl-alt`   |   Shift + Ctrl + Alt
+`leftctrl`   |   Left Ctrl
+`rightctrl`   |   Right Ctrl
+`leftalt`   |   Left Alt
+`leftctrl-leftalt`   |   Left Ctrl + Left Alt
+`rightalt`   |   Right Alt
+`rightctrl-rightalt`   |   Right Ctrl + Right Alt
+`leftctrl-shift`   |   Shift + Left Ctrl
+`rightctrl-shift`   |   Shift + Right Ctrl
+`leftalt-shift`   |   Shift + Left Alt
+`rightalt-shift`   |   Shift + Right Alt
+`leftctrl-leftalt-shift`   |   Shift + Left Ctrl + Left Alt
+`rightctrl-rightalt-shift`   |   Shift + Right Ctrl + Right Alt
+
+### `nextlayer`
 
 The virtual keys `K_SHIFT`, `K_CONTROL`, `K_MENU`, etc. are normally used to
 switch to another key layer, which is implied by the key code. The left and
@@ -650,7 +670,13 @@ takes precedence over setting layer via the
 [`layer`](/developer/language/reference/layer) store (as the **Next Layer**
 control is applied once the rule has finished processing).
 
-### subkey
+### `hint`
+
+If present, a small hint, often shown at top right of key cap.
+
+Introduced in Keyman 16.0.
+
+### `sk` (Longpress subkeys)
 
 Arrays of longpress 'subkeys' or pop-up keys can be defined for any key, and
 will appear momentarily after the key is touched if not immediately released.
@@ -672,6 +698,56 @@ The GFF Amharic keyboard, like many others, is mnemonic, so it is useful to also
 display the standard key cap letter that would appear on the key of a desktop
 keyboard. This is enabled globally in the On-Screen layout editor and applies to
 both the On-Screen keyboard and touch layouts.
+
+### `multitap`
+
+If present, defines an array of keys that may be selected sequentially when
+tapping multiple times on the key, an array of `sk` objects (same as for `sk`
+element). Multitaps may not be used on layer switch keys, special keys such as
+the globe key, or the Spacebar. Beware of mixing multitaps with layer switching,
+as this can lead to a confusing user experience.
+
+Introduced in Keyman 16.0.
+
+### `flick`
+
+If present, defines an object with a set of properties that define flick keys
+for given directions. There may be up to eight properties, with the following
+reserved names. It is not recommended to use more than 4 directions on one key,
+as it can be difficult to select the correct flick if there are too many
+options.
+
+The following properties may be used, corresponding with a given direction from
+the center of the key. Each property must reference an sk object:
+
+Property Name   |   Direction
+----------------|---------------
+`n`   |   North
+`s`   |   South
+`e`   |   East
+`w`   |   West
+`ne`   |   North-East
+`nw`   |   North-West
+`se`   |   South-East
+`sw`   |   South-West
+
+The flick direction starts at the center of the key, and continues in the direction shown in this diagram:
+
+```plain
+nw       n       ne
+  \      |      /
+     ---------
+    |         |
+    |         |
+w - |         | - e
+    |         |
+    |         |
+     ---------
+  /      |      \
+sw       s       se
+```
+
+Introduced in Keyman 16.0.
 
 ## JSON Schema
 
