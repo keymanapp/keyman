@@ -77,8 +77,7 @@ function run_tests() {
   echo ""
 
   if [[ $# -gt 0 ]]; then
-    #shellcheck disable=SC2206
-    TESTFILES=($@)
+    TESTFILES=("$@")
   else
     pushd "${TESTDIR}" > /dev/null || exit
     TESTFILES=(*.kmx)
@@ -96,11 +95,15 @@ function run_tests() {
   fi
 
   # Note: -k and --tap are consumed by the GLib testing framework
-  #shellcheck disable=SC2068 # we want to split array elements!
-  #shellcheck disable=SC2086
-  ${REMOTE_DEBUG:-} "${G_TEST_BUILDDIR:-../../build/$(arch)/${CONFIG}/tests}/ibus-keyman-tests" ${ARG_K-} ${ARG_TAP-} \
-    ${ARG_VERBOSE-} ${ARG_DEBUG-} ${ARG_SURROUNDING_TEXT-} ${ARG_NO_SURROUNDING_TEXT-} \
-    --directory "${TESTDIR}" "${DISPLAY_SERVER}" ${TESTFILES[@]:-} || true
+  TEST_ARGS=()
+  [[ -n "${ARG_K:-}" ]] && TEST_ARGS+=("${ARG_K}")
+  [[ -n "${ARG_TAP:-}" ]] && TEST_ARGS+=("${ARG_TAP}")
+  [[ -n "${ARG_VERBOSE:-}" ]] && TEST_ARGS+=("${ARG_VERBOSE}")
+  [[ -n "${ARG_DEBUG:-}" ]] && TEST_ARGS+=("${ARG_DEBUG}")
+  [[ -n "${ARG_SURROUNDING_TEXT:-}" ]] && TEST_ARGS+=("${ARG_SURROUNDING_TEXT}")
+  [[ -n "${ARG_NO_SURROUNDING_TEXT:-}" ]] && TEST_ARGS+=("${ARG_NO_SURROUNDING_TEXT}")
+  ${REMOTE_DEBUG:-} "${G_TEST_BUILDDIR:-../../build/$(arch)/${CONFIG}/tests}/ibus-keyman-tests" "${TEST_ARGS[@]}" \
+    --directory "${TESTDIR}" "${DISPLAY_SERVER}" "${TESTFILES[@]}" || true
   echo "# Finished tests."
 
   cleanup "${CLEANUP_FILE}" "${DISPLAY_SERVER:-}"
@@ -108,8 +111,7 @@ function run_tests() {
 
 USE_WAYLAND=1
 USE_X11=1
-# shellcheck disable=SC2206
-ALL_ARGS=($@)
+ALL_ARGS=("$@")
 
 while (( $# )); do
   case $1 in
@@ -164,11 +166,9 @@ if [[ "${USE_WAYLAND}" == "1" ]] && [[ "${USE_X11}" == "1" ]]; then
   if [[ -z "${REMOTE_DEBUG:-}" ]]
   then
     # Restart script to first run Wayland tests
-    # shellcheck disable=SC2068
-    "$0" --no-x11 ${ALL_ARGS[@]}
+    "$0" --no-x11 "${ALL_ARGS[@]}"
     # and now X11 tests
-    # shellcheck disable=SC2068
-    "$0" --no-wayland ${ALL_ARGS[@]}
+    "$0" --no-wayland "${ALL_ARGS[@]}"
     exit 0
   else
     echo "# Wayland and X11 cannot be run simultaneously with remote debugging. Please choose only one of them, use --no-wayland or --no-x11."
@@ -181,11 +181,9 @@ echo > "${PID_FILE}"
 trap local_cleanup EXIT SIGINT
 
 if [[ "${USE_WAYLAND}" == "1" ]]; then
-  # shellcheck disable=SC2068
-  run_tests --wayland $@
+  run_tests --wayland "$@"
 fi
 
 if [[ "${USE_X11}" == "1" ]]; then
-  # shellcheck disable=SC2068
-  run_tests --x11 $@
+  run_tests --x11 "$@"
 fi
