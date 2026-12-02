@@ -156,7 +156,7 @@ export class KmxBuilder {
   private buildGroups(debug: boolean=true) {
     this.root.getChildrenOfType(NodeType.GROUP).forEach(groupNode => {
       const groupName = groupNode.getTextOfType(NodeType.GROUPNAME);
-      //TODO-NG-COMPILER: check for duplicate names
+      //TODO-NG-COMPILER: check for duplicate group names
       this.model.groupNames.set(groupName, this.groupIndex);
       if (debug) {
         this.model.compStore.push(new CompStore(

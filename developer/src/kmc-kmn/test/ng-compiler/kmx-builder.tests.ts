@@ -238,6 +238,20 @@ describe("KmxBuilder Tests", () => {
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '[K_XXX]' && cs.dpName === '&hotkey')));
       });
     });
+    describe("KmxBuilder.buildGroups", () => {
+      beforeEach(() => {
+        root = new ASTNode();
+      });
+      it.skip("can handle a single group", () => {
+        tokenBuffer   = stringToTokenBuffer('group(one)');
+        const parser  = new Parser(tokenBuffer);
+        root          = parser.parse();
+        const builder = new KmxBuilder(root);
+        builder['buildGroups']();
+        assert.equal(builder['model'].cxGroupArray, 1);
+        assert.equal(builder['model'].groupNames.get('one'), 0)
+      });
+    });
     it("can provide in-memory model for baseline keyboards", function() {
       if (!existsSync(PATH_TO_BASELINE)) {
         this.skip();
