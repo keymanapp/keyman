@@ -755,13 +755,13 @@ if(!keyman) {
     const ui = keyman.ui = new ToggleUI();
 
     // CTRL-K_SLASH:  toggles to and from default keyboard
-    keyman.addHotKey(191, 0x20, ui.switchSingleKbd);
+    keyman.addHotKey(191, 0x20, ui.switchSingleKbd); // ModifierKeyConstants.K_CTRLFLAG
 
     // SHIFT-CTRL-K_SLASH:  cycles among available keyboards in sequence
-    keyman.addHotKey(191, 0x30, ui.switchNextKbd);
+    keyman.addHotKey(191, 0x30, ui.switchNextKbd); // ModifierKeyConstants.K_CTRLFLAG | ModifierKeyConstants.K_SHIFTFLAG
 
     // ALT-K_SLASH:  Hides the OSK
-    keyman.addHotKey(191, 0x40, ui.switchOsk);
+    keyman.addHotKey(191, 0x40, ui.switchOsk); // ModifierKeyConstants.K_ALTFLAG
 
     // // Initialize after KMW is fully initialized
     // keyman['addEventListener']('loaduserinterface', ui.initialize);
