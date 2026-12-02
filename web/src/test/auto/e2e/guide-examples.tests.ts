@@ -86,8 +86,8 @@ test.describe('Control-by-control example from the guide', function () {
     await page.getByPlaceholder('id = address').click();
 
     // Verify OSK is not shown
-    await expect(await page.evaluate(() => keyman.osk.isEnabled())).toBeTruthy();
-    await expect(await page.evaluate(() => keyman.osk.isVisible())).toBeFalsy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isEnabled()), "osk isEnabled").toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeFalsy();
     await expect(page.getByRole('img', { name: 'Use Web Keyboard' })).not.toBeVisible();
     await expect(page.getByRole('img', { name: 'Show On Screen Keyboard' })).not.toBeVisible();
   });
@@ -99,29 +99,22 @@ test.describe('Control-by-control example from the guide', function () {
 
     // Verify the control is in system-keyboard mode: the OSK stays hidden,
     // while the toggle UI remains available for switching keyboards.
-    await expect(await page.evaluate(() => keyman.osk.isEnabled())).toBeTruthy();
-    await expect(await page.evaluate(() => keyman.osk.isVisible())).toBeFalsy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isEnabled()), "osk isEnabled").toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeFalsy();
     await expect(page.getByRole('img', { name: 'Use Web Keyboard' })).toBeVisible();
     await expect(page.getByRole('img', { name: 'Show On Screen Keyboard' }).isHidden()).toBeTruthy();
 
     await expect(await getSelectedKeyboardMenuText(page)).toBe('(System keyboard)');
   });
 
-  test.fixme('message body field shows Lao keyboard', async ({ page } : { page: Page }) => {
-    // This is running inconsistently in Chromium -- sometimes giving the following:
-                // Error: expect(received).toBeTruthy()
-                //
-                // Received: false
-            // Can't find test node for ,chromium,guide-examples.tests.ts,Control-by-control example from the guide,message body field shows Lao keyboard
-            // Can't find test node for ,chromium,guide-examples.tests.ts,Control-by-control example from the guide,message body field shows Lao keyboard
-
+  test('message body field shows Lao keyboard', async ({ page } : { page: Page }) => {
     // Setup
     await beforeEach(page);
     await page.getByPlaceholder('id = text').click();
 
     // Verify OSK is shown
-    await expect(await page.evaluate(() => keyman.osk.isEnabled())).toBeTruthy();
-    await expect(await page.evaluate(() => keyman.osk.isVisible())).toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isEnabled()), "osk isEnabled").toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeTruthy();
     await expect(page.getByRole('img', { name: 'Use Web Keyboard' })).toBeVisible();
     await expect(page.getByRole('img', { name: 'Show On Screen Keyboard' })).toBeVisible();
 
@@ -146,8 +139,8 @@ test.describe('Full manual control example from the guide', function () {
 
     // Verify 'English' selected (which has the value '') and no OSK showing
     await expect(page.getByLabel('Keyboard')).toHaveValue('');
-    await expect(await page.evaluate(() => keyman.osk.isEnabled())).toBeTruthy();
-    await expect(await page.evaluate(() => keyman.osk.isVisible())).not.toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isEnabled()), "osk isEnabled").toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeFalsy();
   });
 
   test('Selecting English keyboard shows no OSK', async ({ page } : { page: Page }) => {
@@ -176,8 +169,8 @@ test.describe('Full manual control example from the guide', function () {
     await keyboardchangePromise;
 
     // Verify no OSK showing
-    await expect(await page.evaluate(() => keyman.osk.isEnabled())).toBeTruthy();
-    await expect(await page.evaluate(() => keyman.osk.isVisible())).not.toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isEnabled()), "osk isEnabled").toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeFalsy();
   });
 
   test('Selecting Devanagari keyboard shows Devanagari OSK', async ({ page } : { page: Page }) => {
@@ -194,8 +187,8 @@ test.describe('Full manual control example from the guide', function () {
     await keyboardchangePromise;
 
     // Verify Devanagari OSK showing
-    await expect(await page.evaluate(() => keyman.osk.isEnabled())).toBeTruthy();
-    await expect(await page.evaluate(() => keyman.osk.isVisible())).toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isEnabled()), "osk isEnabled").toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeTruthy();
     await expect(page.locator('#keymanweb_title_bar')).toContainText('Devanagari (INSCRIPT)');
   });
 
@@ -213,8 +206,8 @@ test.describe('Full manual control example from the guide', function () {
     await keyboardchangePromise;
 
     // Verify Hebrew OSK showing
-    await expect(await page.evaluate(() => keyman.osk.isEnabled())).toBeTruthy();
-    await expect(await page.evaluate(() => keyman.osk.isVisible())).toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isEnabled()), "osk isEnabled").toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeTruthy();
     await expect(page.locator('#keymanweb_title_bar')).toContainText('Hebrew');
   });
 });
@@ -233,8 +226,8 @@ test.describe('Manual control example from the guide', function () {
     await page.getByTestId('multilingual').click();
 
     // Verify no OSK showing
-    await expect(await page.evaluate(() => keyman.osk.isEnabled())).not.toBeTruthy();
-    await expect(await page.evaluate(() => keyman.osk.isVisible())).not.toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isEnabled()), "osk isEnabled").not.toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").not.toBeTruthy();
   });
 
   test('Shows Lao OSK after clicking button', async ({ page } : { page: Page }) => {
@@ -244,8 +237,8 @@ test.describe('Manual control example from the guide', function () {
     await page.getByTestId('multilingual').click();
 
     // Verify Lao OSK showing
-    await expect(await page.evaluate(() => keyman.osk.isEnabled())).toBeTruthy();
-    await expect(await page.evaluate(() => keyman.osk.isVisible())).toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isEnabled()), "osk isEnabled").toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeTruthy();
     await expect(page.locator('#keymanweb_title_bar')).toContainText('Lao');
   });
 
@@ -258,8 +251,8 @@ test.describe('Manual control example from the guide', function () {
 
     // Verify Lao OSK showing
     await page.getByTestId('multilingual').click();
-    await expect(await page.evaluate(() => keyman.osk.isEnabled())).toBeTruthy();
-    await expect(await page.evaluate(() => keyman.osk.isVisible())).toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isEnabled()), "osk isEnabled").toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeTruthy();
     await expect(page.locator('#keymanweb_title_bar')).toContainText('Lao');
 
     // Click button again to hide OSK
@@ -267,8 +260,8 @@ test.describe('Manual control example from the guide', function () {
 
     // Verify Lao OSK not showing
     await page.getByTestId('multilingual').click();
-    await expect(await page.evaluate(() => keyman.osk.isEnabled())).not.toBeTruthy();
-    await expect(await page.evaluate(() => keyman.osk.isVisible())).not.toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isEnabled()), "osk isEnabled").not.toBeTruthy();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").not.toBeTruthy();
 
   });
 });
