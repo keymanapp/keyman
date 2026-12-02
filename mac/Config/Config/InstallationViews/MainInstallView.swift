@@ -79,7 +79,10 @@ struct MainInstallView: View {
         chooseCurrentPage()
       })
       case .completed: CompletedInstallView(namespace: animation)
-      case .enableInputMethod: EnableInputMethodView(namespace: animation, onContinue: chooseCurrentPage)
+      case .enableInputMethod: EnableInputMethodView(namespace: animation, onContinue: {
+        installation.executeCurrentInstallationTask()
+        chooseCurrentPage()
+      })
       case .allowSecurityPermission: GrantAccessibiltyPermissionView(namespace: animation, onContinue: chooseCurrentPage)
       case .rerunInstaller: RerunInstallerView(namespace: animation)
       case .restartMac: RestartMacView(namespace: animation)

@@ -79,6 +79,7 @@ public class InputMethodUtil {
   /**
    * returns true if the specified bundleId is enabled
    */
+  @MainActor
   public func isKeymanInputMethodEnabled() -> Bool {
     return self.isInputMethodEnabled(bundleId: InputMethodUtil.keymanBundleId)
   }
@@ -87,6 +88,7 @@ public class InputMethodUtil {
    * attempts to register the Keyman input method and returns true if successful
    * a newly installed input method must be registered before enabling
    */
+  @MainActor
   public func registerKeymanInputMethod() -> Bool {
     return self.registerInputMethod(bundleId: InputMethodUtil.keymanBundleId)
   }
@@ -94,6 +96,7 @@ public class InputMethodUtil {
   /**
    * attempts to enable the Keyman input method and returns true if successful
    */
+  @MainActor
   public func enableKeymanInputMethod() -> Bool {
     return self.enableInputMethod(bundleId: InputMethodUtil.keymanBundleId)
   }
@@ -101,6 +104,7 @@ public class InputMethodUtil {
   /**
    * attempts to select the Keyman input method and returns true if successful
    */
+  @MainActor
   public func selectKeymanInputMethod() -> Bool {
     return self.selectInputSource(inputSourceId: InputMethodUtil.keymanBundleId)
   }
@@ -108,6 +112,7 @@ public class InputMethodUtil {
   /**
    * attempts to disable the Keyman input method and returns true if successful
    */
+  @MainActor
   public func disableKeymanInputMethod() -> Bool {
     return self.disableInputMethod(bundleId: InputMethodUtil.keymanBundleId)
   }
@@ -431,6 +436,7 @@ public class InputMethodUtil {
   /**
    * returns the TISInputSource for the specified bundleId
    */
+  @MainActor
   func getKeymanInputSource() -> TISInputSource? {
     return self.getInputSource(bundleId: InputMethodUtil.keymanBundleId)
   }
@@ -438,9 +444,10 @@ public class InputMethodUtil {
   /**
    * returns the TISInputSource for the specified bundleId
    */
+  @MainActor
   func getInputSource(bundleId: String) -> TISInputSource? {
     let properties: [String: Any] = [
-      kTISPropertyInputSourceID as String: bundleId
+      kTISPropertyBundleID as String: bundleId
     ]
     let inputSourceList = TISCreateInputSourceList(properties as CFDictionary, true)
     guard let sources = inputSourceList?.takeRetainedValue() as? [TISInputSource],
@@ -456,35 +463,35 @@ public class InputMethodUtil {
   /**
    * returns true if the input method with the specified bundleId is enabled
    */
+  @MainActor
   func isInputMethodEnabled(bundleId: String) -> Bool {
-    var enabled = false
-    
-    if let inputSource = self.getInputSource(bundleId: bundleId) {
-      let enabledValue = TISGetInputSourceProperty(inputSource, kTISPropertyInputSourceIsEnabled)
-      if let cfType = enabledValue {
-        // Bridge the CFTypeRef to an Unmanaged<AnyObject> and then to a Swift String
-        if let inputMethodEnabled = Unmanaged<AnyObject>.fromOpaque(cfType).takeUnretainedValue() as? Bool {
-          enabled = inputMethodEnabled
-          Logger.setup.info("isInputMethodEnabled: \(enabled)")
-          LogUtil.infoBreadcrumb("isInputMethodEnabled: \(enabled)", category: .setup)
-        } else {
+      guard let inputSource = self.getInputSource(bundleId: bundleId) else {
+          Logger.setup.error("Failed to get input source for bundleId: \(bundleId, privacy: .public)")
+          LogUtil.errorBreadcrumb("Failed to get input source for bundleId: \(bundleId)", category: .setup)
+          return false
+      }
+
+      guard let enabledValue = TISGetInputSourceProperty(inputSource, kTISPropertyInputSourceIsEnabled) else {
+          Logger.setup.error("Failed to get enabled property for bundleId: \(bundleId, privacy: .public)")
+          return false
+      }
+
+      guard let enabled = Unmanaged<AnyObject>.fromOpaque(enabledValue).takeUnretainedValue() as? Bool else {
           Logger.setup.error("Could not read retrieved enabled property for bundleId: \(bundleId, privacy: .public)")
           LogUtil.errorBreadcrumb("Could not read retrieved enabled property for bundleId: \(bundleId)", category: .setup)
-        }
-      } else {
-        Logger.setup.error("Failed to get enabled property for bundleId: \(bundleId, privacy: .public)")
+          return false
       }
-    } else {
-      Logger.setup.error("Failed to get input source for bundleId: \(bundleId, privacy: .public)")
-      LogUtil.errorBreadcrumb("Failed to get input source for bundleId: \(bundleId)", category: .setup)
-    }
-    return enabled
+
+      Logger.setup.info("isInputMethodEnabled: \(enabled)")
+      LogUtil.infoBreadcrumb("isInputMethodEnabled: \(enabled)", category: .setup)
+      return enabled
   }
   
   /**
    * register the newly installed input method with the specified bundleId
    * this will allow a `TISInputSourceRef` to be obtained to access the input source
    */
+  @MainActor
   func registerInputMethod(bundleId: String) -> Bool {
     var success = false
     
@@ -511,6 +518,7 @@ public class InputMethodUtil {
   /**
    * attempts to enable the input method with the specified bundleId, returns true if successful
    */
+  @MainActor
   func enableInputMethod(bundleId: String) -> Bool {
     var success = false
     if let inputSource = self.getInputSource(bundleId: bundleId) {
@@ -526,21 +534,56 @@ public class InputMethodUtil {
     return success
   }
   
+  @MainActor
+  public func registerAndEnableKeymanInputMethod() -> Bool {
+    let bundleId = InputMethodUtil.keymanBundleId
+    
+    // disable input method before enabling it, in case the state is stale in macOS
+    Logger.setup.debug("registerAndEnableKeymanInputMethod, disable input method before enabling")
+    if self.disableInputMethod(bundleId: bundleId) {
+      // wait for 100 milliseconds
+      RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.1))
+    } else {
+      Logger.setup.error("registerAndEnableKeymanInputMethod, attempt to disable input method failed")
+    }
+    
+    guard let inputMethodUrl = pathUtil.buildInputMethodPathUrl(fileName: self.keymanInputMethodApplicationName) else {
+      Logger.setup.error("registerAndEnableKeymanInputMethod, failed to create input method url for Keyman input method")
+      LogUtil.errorBreadcrumb("registerInputMethod, failed to create input method url for Keyman input method", category: .setup)
+      return false
+    }
+    
+    // register input method
+    let regStatus = TISRegisterInputSource(inputMethodUrl as CFURL)
+    if regStatus != noErr {
+      Logger.setup.warning("TISRegisterInputSource returned status: \(regStatus)")
+    }
+    
+    return self.enableInputMethod(bundleId: bundleId)
+  }
+
   /**
    * attempts to disable the input method with the specified bundleId, returns true if successful
    */
+  @MainActor
   func disableInputMethod(bundleId: String) -> Bool {
     var success = false
-    if let inputSource = self.getInputSource(bundleId: bundleId) {
-      let result = TISDisableInputSource(inputSource)
-      success = result == noErr
-      if (success) {
-        Logger.setup.log("disableInputMethod for bundle ID '\(bundleId, privacy: .public)': success")
-      } else {
-        Logger.setup.error("disableInputMethod for bundle ID '\(bundleId, privacy: .public)' failed, result = \(result)")
-        LogUtil.errorBreadcrumb("disableInputMethod for bundle ID '\(bundleId)' failed, result = \(result)", category: .setup)
-      }
+    
+    guard let inputSource = self.getInputSource(bundleId: bundleId) else {
+      Logger.setup.error("Failed to get input source for bundleId: \(bundleId, privacy: .public)")
+      LogUtil.errorBreadcrumb("Failed to get input source for bundleId: \(bundleId)", category: .setup)
+      return false
     }
+    
+    let result = TISDisableInputSource(inputSource)
+    success = result == noErr
+    if (success) {
+      Logger.setup.log("disableInputMethod for bundle ID '\(bundleId, privacy: .public)': success")
+    } else {
+      Logger.setup.error("disableInputMethod for bundle ID '\(bundleId, privacy: .public)' failed, result = \(result)")
+      LogUtil.errorBreadcrumb("disableInputMethod for bundle ID '\(bundleId)' failed, result = \(result)", category: .setup)
+    }
+    
     return success
   }
   
@@ -565,6 +608,7 @@ public class InputMethodUtil {
   /**
    * select the input source with the specified input source id and return true if successful
    */
+  @MainActor
   public func selectInputSource(inputSourceId: String) -> Bool {
     let properties: [String: Any] = [
       kTISPropertyInputSourceID as String: inputSourceId

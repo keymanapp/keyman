@@ -156,7 +156,8 @@ public class InstallationContainer : ObservableObject {
       self,
       selector: #selector(self.handleInputSourcesChanged(_:)),
       name: notificationName,
-      object: nil // Observe notifications from any sender
+      object: nil, // Observe notifications from any sender
+      suspensionBehavior: .deliverImmediately
     )
   }
 
@@ -374,7 +375,7 @@ public class InstallationContainer : ObservableObject {
     case .enableInputMethod:
       completedTask = self.enableKeymanInputMethod()
     case .confirmEnabled:
-      completedTask = true
+      completedTask = self.isKeymanInputMethodEnabled()
     case .requestAccess:
       completedTask = self.requestAccessibility()
     case .confirmAccess:
@@ -535,7 +536,7 @@ public class InstallationContainer : ObservableObject {
     let enabled = inputMethodUtil.isKeymanInputMethodEnabled()
     let running = inputMethodUtil.isKeymanInputMethodRunning()
 
-    Logger.app.debug("Keyman status, version: \(version, privacy: .private), enabled: \(enabled), running: \(running), permissionGranted: \(permissionString)")
+    Logger.app.debug("Keyman status, version: \(version, privacy: .public), enabled: \(enabled, privacy: .public), running: \(running, privacy: .public), permissionGranted: \(permissionString, privacy: .public)")
   }
 
   /**
@@ -570,10 +571,11 @@ public class InstallationContainer : ObservableObject {
    * register it first, just to be safe
    */
   public func enableKeymanInputMethod() -> Bool {
-    var success = self.inputMethodUtil.registerKeymanInputMethod()
-    if success {
-      success = self.inputMethodUtil.enableKeymanInputMethod()
-    }
+//    var success = self.inputMethodUtil.registerKeymanInputMethod()
+//    if success {
+//      success = self.inputMethodUtil.enableKeymanInputMethod()
+//    }
+    let success = self.inputMethodUtil.registerAndEnableKeymanInputMethod()
     
     Logger.app.debug("enableKeymanInputMethod suceeded: \(success)")
     return success
