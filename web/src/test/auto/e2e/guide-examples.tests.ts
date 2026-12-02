@@ -107,7 +107,14 @@ test.describe('Control-by-control example from the guide', function () {
     await expect(await getSelectedKeyboardMenuText(page)).toBe('(System keyboard)');
   });
 
-  test('message body field shows Lao keyboard', async ({ page } : { page: Page }) => {
+  test.fixme('message body field shows Lao keyboard', async ({ page } : { page: Page }) => {
+    // This is running inconsistently in Chromium -- sometimes giving the following:
+                // Error: expect(received).toBeTruthy()
+                //
+                // Received: false
+            // Can't find test node for ,chromium,guide-examples.tests.ts,Control-by-control example from the guide,message body field shows Lao keyboard
+            // Can't find test node for ,chromium,guide-examples.tests.ts,Control-by-control example from the guide,message body field shows Lao keyboard
+
     // Setup
     await beforeEach(page);
     await page.getByPlaceholder('id = text').click();
