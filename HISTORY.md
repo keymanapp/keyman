@@ -1,5 +1,12 @@
 # Keyman Version History
 
+## 19.0.328 beta 2026-12-02
+
+* maint(web): always install playwright when configuring web (#17031)
+* chore(common): Update to Unicode 18.0 (#17028)
+* fix(windows): reset modifier state when reinstalling low level keyboard hook (#17008)
+* fix(mac): simplified installation success message (#17042)
+
 ## 19.0.327 beta 2026-12-01
 
 * maint(ios): meet Xcode 27 UIScene-use requirements and push iOS deployment target to 15.0 (#16715)
