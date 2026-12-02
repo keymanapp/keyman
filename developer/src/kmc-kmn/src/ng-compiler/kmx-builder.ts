@@ -32,7 +32,7 @@ export class KmxBuilder {
   /**
    * Uses the AST to build an in-memory model of a KMN file.
    */
-  public build(debug=true): KmxModel {
+  public build(debug: boolean=true): KmxModel {
     // TODO-NG-COMPILER: errors for invalid AST structure
     // add deprecated COMP_STOREs that are always present
     this.model.compStore.push(new CompStore(DwSystemID.TSS_CUSTOMKEYMANEDITION, '0'));
@@ -43,6 +43,8 @@ export class KmxBuilder {
     //TODO-NG-COMPILER: determine KF_KMXPLUS
 
     this.buildStores();
+
+    this.buildGroups(debug);
 
     //TODO-NG-COMPILER: handle missing begin
     //TODO-NG-COMPILER: handle ANSI, NEWCONTEXT and POSTKEYSTROKE
@@ -138,9 +140,26 @@ export class KmxBuilder {
 
     return VKEY_NAME_MAP.get(normalisedName as VKeyName);
   }
+
+  private buildGroups(debug: boolean=true) {
+    let groupIndex = 0;
+    this.root.getChildrenOfType(NodeType.GROUP).forEach(groupNode => {
+      const groupName = groupNode.getTextOfType(NodeType.GROUPNAME);
+      //TODO-NG-COMPILER: check for duplicate names
+      this.model.groupIndex.set(groupName, groupIndex);
+      if (debug) {
+        this.model.compStore.push(new CompStore(
+          DwSystemID.TSS_DEBUG_LINE,
+          `${groupNode.token.lineNum}`,
+          `G{groupIndex} {groupName}`
+        ));
+      }
+      groupIndex += 1;
+    });
+    //TODO-NG-COMPILER: process production rules
+    this.model.cxGroupArray = this.model.compStore.length;
+  }
 }
-
-
 
 /*
  * KmxModel is an in-memory model of a KMX file.
@@ -164,6 +183,7 @@ export class KmxModel {
   dwBitmapSize       = 0x0;
   compStore: CompStore[] = [];
   compGroup: CompGroup[] = [];
+  groupIndex = new Map<string, number>
 }
 
 export class CompStore {
