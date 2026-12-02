@@ -13,6 +13,13 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # This test is here for safety, to prevent us accidentally approving and
+    # merging pull requests which don't meet our automatic merge requirements.
+    #
+    # Important: this test does not provide security; security is provided by
+    # GitHub as secrets are not available to forks. A PR from a fork can delete
+    # this test and the action will run, but without a valid GH_TOKEN it won't
+    # succeed.
     if: ${{ github.repository == 'keymanapp/keyman' && github.actor == 'keyman-server' && startsWith(github.head_ref, 'auto/') }}
     steps:
     - name: auto approve PR from keyman-server
