@@ -19,6 +19,8 @@ import { VKeyName } from './kmx-constants.js'
 export class KmxBuilder {
   /** the KmxModel to be built */
   private readonly model = new KmxModel();
+  private storeIndex     = 0;
+  private groupIndex     = 0;
 
   /**
    * Construct a KmxBuilder
@@ -37,6 +39,7 @@ export class KmxBuilder {
     // add deprecated COMP_STOREs that are always present
     this.model.compStore.push(new CompStore(DwSystemID.TSS_CUSTOMKEYMANEDITION, '0'));
     this.model.compStore.push(new CompStore(DwSystemID.TSS_CUSTOMKEYMANEDITIONNAME, 'Keyman'));
+    this.storeIndex += 2;
 
     //TODO-NG-COMPILER: consider including deprecated variables: dwCheckSum, KeyboardID, IsRegistered, version, StartGroup_ANSI
     //TODO-NG-COMPILER: determine KF_AUTOMATICVERSION
@@ -66,6 +69,8 @@ export class KmxBuilder {
         const versionString      = storeNode.getTextOfType(NodeType.STRING);
         this.model.dwFileVersion = this.versionToDwFileVersion(versionString);
         this.model.compStore.push(new CompStore(DwSystemID.TSS_VERSION, versionString, versionName));
+        this.model.storeNames.set(versionName, this.storeIndex);
+        this.storeIndex += 1;
       } else if (storeNode.nodeType === NodeType.SHIFTFREESCAPS) {
         //TODO-NG-COMPILER: include code to handle SHIFTFREESCAPS_HEADER, CAPSONONLY_HEADER and CAPSALWAYSOFF_HEADER
         const shiftFreesCapsName   = storeNode.getText();
@@ -83,6 +88,8 @@ export class KmxBuilder {
           this.model.dwFlags |= DwFlags.KF_CAPSONONLY;
         }
         this.model.compStore.push(new CompStore(DwSystemID.TSS_CAPSONONLY, capsOnOnlyString, capsOnOnlyName));
+        this.model.storeNames.set(capsOnOnlyName, this.storeIndex);
+        this.storeIndex += 1;
       } else if (storeNode.nodeType === NodeType.CAPSALWAYSOFF) {
         const capsAlwaysOffName   = storeNode.getText();
         const capsAlwaysOffString = storeNode.getTextOfType(NodeType.STRING);
@@ -91,6 +98,8 @@ export class KmxBuilder {
           this.model.dwFlags |= DwFlags.KF_CAPSALWAYSOFF;
         }
         this.model.compStore.push(new CompStore(DwSystemID.TSS_CAPSALWAYSOFF, capsAlwaysOffString, capsAlwaysOffName));
+        this.model.storeNames.set(capsAlwaysOffName, this.storeIndex);
+        this.storeIndex += 1;
       } else if (storeNode.nodeType === NodeType.HOTKEY) {
         //TODO-NG-COMPILER: include code to handle HOTKEY_HEADER
         //TODO-NG-COMPILER: code to handle anything but a single virtual key argument
@@ -116,9 +125,12 @@ export class KmxBuilder {
           }
         }
         this.model.compStore.push(new CompStore(DwSystemID.TSS_HOTKEY, source, hotKeyName));
+        this.model.storeNames.set(hotKeyName, this.storeIndex);
+        this.storeIndex += 1;
       }
       //TODO-NG-COMPILER: all the other system stores and normal stores
     });
+    this.model.cxStoreArray = this.model.compStore.length;
   }
 
   private stripQuoteMarks(text: string): string {
@@ -142,11 +154,10 @@ export class KmxBuilder {
   }
 
   private buildGroups(debug: boolean=true) {
-    let groupIndex = 0;
     this.root.getChildrenOfType(NodeType.GROUP).forEach(groupNode => {
       const groupName = groupNode.getTextOfType(NodeType.GROUPNAME);
       //TODO-NG-COMPILER: check for duplicate names
-      this.model.groupIndex.set(groupName, groupIndex);
+      this.model.groupNames.set(groupName, this.groupIndex);
       if (debug) {
         this.model.compStore.push(new CompStore(
           DwSystemID.TSS_DEBUG_LINE,
@@ -154,10 +165,10 @@ export class KmxBuilder {
           `G{groupIndex} {groupName}`
         ));
       }
-      groupIndex += 1;
+      this.groupIndex += 1;
     });
     //TODO-NG-COMPILER: process production rules
-    this.model.cxGroupArray = this.model.compStore.length;
+    this.model.cxGroupArray = this.model.compGroup.length;
   }
 }
 
@@ -183,7 +194,8 @@ export class KmxModel {
   dwBitmapSize       = 0x0;
   compStore: CompStore[] = [];
   compGroup: CompGroup[] = [];
-  groupIndex = new Map<string, number>
+  storeNames = new Map<string, number>;
+  groupNames = new Map<string, number>;
 }
 
 export class CompStore {
