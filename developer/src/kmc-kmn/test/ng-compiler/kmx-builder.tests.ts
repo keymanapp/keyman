@@ -448,8 +448,8 @@ describe("KmxModel Tests", () => {
       const builder = new KmxBuilder(root);
       const model   = builder.build();
       assert.equal(model.dwCheckSum,      0x0);
-      assert.equal(model.KeyboardID,      0x0);
-      assert.equal(model.IsRegistered,    0x1);
+      assert.equal(model.keyboardID,      0x0);
+      assert.equal(model.isRegistered,    0x1);
       assert.equal(model.version,         0x0);
       assert.equal(model.startGroup_ANSI, 0xFFFFFFFF);
     });

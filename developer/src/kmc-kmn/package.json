@@ -28,7 +28,8 @@
   "dependencies": {
     "@keymanapp/common-types": "*",
     "@keymanapp/keyman-version": "*",
-    "@keymanapp/developer-utils": "*"
+    "@keymanapp/developer-utils": "*",
+    "restructure": "^3.0.1"
   },
   "devDependencies": {
     "@keymanapp/developer-test-helpers": "*",

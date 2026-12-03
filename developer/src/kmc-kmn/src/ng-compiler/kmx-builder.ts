@@ -10,6 +10,7 @@ import { ASTNode } from './tree-construction.js';
 import { DwFileVersion, DwSystemID, DW_FILE_VERSION_MAP, KMX_FILEID_COMPILED, DwFlags, DwHotKey, VKEY_NAME_MAP } from './kmx-constants.js';
 import { NodeType } from './node-type.js';
 import { VKeyName } from './kmx-constants.js'
+import * as r from 'restructure';
 
 /**
  * The Next Generation Semantic Model Builder for the Keyman Keyboard Language.
@@ -241,8 +242,8 @@ export class KmxModel {
   dwIdentifier = KMX_FILEID_COMPILED;
   dwFileVersion: DwFileVersion;
   dwCheckSum   = 0x0; // deprecated
-  KeyboardID   = 0x0; // deprecated
-  IsRegistered = 0x1; // deprecated
+  keyboardID   = 0x0; // deprecated
+  isRegistered = 0x1; // deprecated
   version      = 0x0; // deprecated
   cxStoreArray: number;
   cxGroupArray: number;
@@ -288,4 +289,29 @@ export class CompKey {
       public readonly dpOutput   = '',
       public readonly dpContext  = '',
     ) {}
+}
+
+export class KmxFile {
+  public KVK_HEADER: any;
+
+  constructor() {
+    this.KVK_HEADER = new r.Struct({
+      dwIdentifier:       r.uint32le,
+      dwFileVersion:      r.uint32le,
+      dwCheckSum:         r.uint32le,
+      keyboardID:         r.uint32le,
+      isRegistered:       r.uint32le,
+      version:            r.uint32le,
+      cxStoreArray:       r.uint32le,
+      cxGroupArray:       r.uint32le,
+      dpStoreArray:       r.uint32le,
+      dpGroupArray:       r.uint32le,
+      startGroup_ANSI:    r.uint32le,
+      startGroup_Unicode: r.uint32le,
+      dwFlags:            r.uint32le,
+      dwHotKey:           r.uint32le,
+      dpBitmapOffset:     r.uint32le,
+      dwBitmapSize:       r.uint32le
+    });
+  }
 }
