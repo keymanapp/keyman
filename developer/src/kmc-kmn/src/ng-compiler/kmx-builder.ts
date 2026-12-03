@@ -49,14 +49,11 @@ export class KmxBuilder {
 
     this.buildGroups(debug);
 
-    //TODO-NG-COMPILER: handle missing begin
-    //TODO-NG-COMPILER: handle ANSI, NEWCONTEXT and POSTKEYSTROKE
-    //TODO-NG-COMPILER: handle indexing of groups
-    this.model.startGroup_Unicode = 0;
-    // if (debug) {
-    //   const beginNode = this.root.getSoleChildOfType(NodeType.BEGIN);
-    //   this.model.compStore.push(new CompStore(DwSystemID.TSS_DEBUG_LINE, `${beginNode.token.lineNum}`, 'BUnicode'));
-    // }
+    this.buildBegins(debug);
+
+    if (debug) { // additional debug stores may have been added
+      this.model.cxStoreArray = this.model.compStore.length;
+    }
 
     return this.model;
   }
@@ -190,6 +187,39 @@ export class KmxBuilder {
       }
     });
     this.model.cxGroupArray = this.model.compGroup.length;
+  }
+
+  private buildBegins(debug: boolean=true) {
+    //TODO-NG-COMPILER: error if missing or dublicate begin
+    this.root.getChildrenOfType(NodeType.BEGIN).forEach(beginNode => {
+      //TODO-NG-COMPILER: error if group name missing
+      const groupName  = beginNode.getSoleChildOfType(NodeType.USE).getTextOfType(NodeType.GROUPNAME);
+      //TODO-NG-COMPILER: error if unknown group name
+      const groupIndex = this.model.groupNames.get(groupName);
+      if (beginNode.hasChildrenOfType(NodeType.UNICODE)) {
+        this.model.startGroup_Unicode = groupIndex;
+        if (debug) {
+          this.model.compStore.push(new CompStore(
+            DwSystemID.TSS_DEBUG_LINE,
+            `${beginNode.token.lineNum}`,
+            'BUnicode'));
+        }
+      } else if (beginNode.hasChildrenOfType(NodeType.NEWCONTEXT)) {
+        //TODO-NG-COMPILER: is group index stringified?
+        this.model.compStore.push(new CompStore(DwSystemID.TSS_BEGIN_NEWCONTEXT, '', `{groupIndex}`));
+      } else if (beginNode.hasChildrenOfType(NodeType.POSTKEYSTROKE)) {
+        //TODO-NG-COMPILER: is group index stringified?
+        this.model.compStore.push(new CompStore(DwSystemID.TSS_BEGIN_POSTKEYSTROKE, '', `{groupIndex}`));
+      } else { //ANSI
+        this.model.startGroup_ANSI = groupIndex;
+        if (debug) {
+          this.model.compStore.push(new CompStore(
+            DwSystemID.TSS_DEBUG_LINE,
+            `${beginNode.token.lineNum}`,
+            'BANSI'));
+        }
+      }
+    });
   }
 }
 
