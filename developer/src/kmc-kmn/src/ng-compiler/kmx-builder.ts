@@ -292,10 +292,10 @@ export class CompKey {
 }
 
 export class KmxFile {
-  public KVK_HEADER: any;
+  public KMX_HEADER: any;
 
   constructor() {
-    this.KVK_HEADER = new r.Struct({
+    this.KMX_HEADER = new r.Struct({
       dwIdentifier:       r.uint32le,
       dwFileVersion:      r.uint32le,
       dwCheckSum:         r.uint32le,
