@@ -1,5 +1,9 @@
 # Keyman Version History
 
+## 19.0.329 beta 2026-12-03
+
+* maint: add comment to GHA for clarification (#17048)
+
 ## 19.0.328 beta 2026-12-02
 
 * maint(web): always install playwright when configuring web (#17031)
