@@ -80,6 +80,8 @@ export class KmxBuilder {
           this.model.dwFlags |= DwFlags.KF_SHIFTFREESCAPS;
         }
         this.model.compStore.push(new CompStore(DwSystemID.TSS_SHIFTFREESCAPS, shiftFreesCapsString, shiftFreesCapsName));
+        this.model.storeNames.set(shiftFreesCapsName, this.storeIndex);
+        this.storeIndex += 1;
       } else if (storeNode.nodeType === NodeType.CAPSONONLY) {
         const capsOnOnlyName   = storeNode.getText();
         const capsOnOnlyString = storeNode.getTextOfType(NodeType.STRING);

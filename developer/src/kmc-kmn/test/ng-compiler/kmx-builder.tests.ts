@@ -58,6 +58,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwFileVersion, DwFileVersion.VERSION_60);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_VERSION && cs.dpString === "'6.0'" && cs.dpName === '&version')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&version'), 0)
       });
       it("can handle no caps locks stores", () => {
         tokenBuffer   = stringToTokenBuffer('');
@@ -66,6 +68,7 @@ describe("KmxBuilder Tests", () => {
         const builder = new KmxBuilder(root);
         builder['buildStores']();
         assert.equal(builder['model'].dwFlags, 0x0);
+        assert.equal(builder['model'].cxStoreArray, 0);
       });
       it("can handle a SHIFTFREESCAPS store", () => {
         tokenBuffer   = stringToTokenBuffer('store(&shiftfreescaps) "1"');
@@ -76,6 +79,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwFlags, DwFlags.KF_SHIFTFREESCAPS);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_SHIFTFREESCAPS && cs.dpString === '"1"' && cs.dpName === '&shiftfreescaps')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&shiftfreescaps'), 0)
       });
       it("can handle a SHIFTFREESCAPS store (invalid value)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&shiftfreescaps) "2"');
@@ -86,6 +91,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwFlags, 0x0);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_SHIFTFREESCAPS && cs.dpString === '"2"' && cs.dpName === '&shiftfreescaps')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&shiftfreescaps'), 0)
       });
       it("can handle a SHIFTFREESCAPS store (no value)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&shiftfreescaps)');
@@ -96,6 +103,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwFlags, 0x0);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_SHIFTFREESCAPS && cs.dpString === '' && cs.dpName === '&shiftfreescaps')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&shiftfreescaps'), 0)
       });
       it("can handle a CAPSONONLY store", () => {
         tokenBuffer   = stringToTokenBuffer('store(&capsononly) "1"');
@@ -106,6 +115,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwFlags, DwFlags.KF_CAPSONONLY);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_CAPSONONLY && cs.dpString === '"1"' && cs.dpName === '&capsononly')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&capsononly'), 0)
       });
       it("can handle a CAPSONONLY store (invalid value)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&capsononly) "2"');
@@ -116,6 +127,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwFlags, 0x0);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_CAPSONONLY && cs.dpString === '"2"' && cs.dpName === '&capsononly')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&capsononly'), 0)
       });
       it("can handle a CAPSONONLY store (no value)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&capsononly)');
@@ -126,6 +139,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwFlags, 0x0);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_CAPSONONLY && cs.dpString === '' && cs.dpName === '&capsononly')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&capsononly'), 0)
       });
       it("can handle a CAPSALWAYSOFF store", () => {
         tokenBuffer   = stringToTokenBuffer('store(&capsalwaysoff) "1"');
@@ -136,6 +151,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwFlags, DwFlags.KF_CAPSALWAYSOFF);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_CAPSALWAYSOFF && cs.dpString === '"1"' && cs.dpName === '&capsalwaysoff')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&capsalwaysoff'), 0)
       });
       it("can handle a CAPSALWAYSOFF store (invalid value)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&capsalwaysoff) "2"');
@@ -146,6 +163,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwFlags, 0x0);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_CAPSALWAYSOFF && cs.dpString === '"2"' && cs.dpName === '&capsalwaysoff')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&capsalwaysoff'), 0)
       });
       it("can handle a CAPSALWAYSOFF store (no value)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&capsalwaysoff)');
@@ -156,6 +175,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwFlags, 0x0);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_CAPSALWAYSOFF && cs.dpString === '' && cs.dpName === '&capsalwaysoff')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&capsalwaysoff'), 0)
       });
       it("can handle a HOTKEY store (keycode)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&hotkey) [K_A]');
@@ -166,6 +187,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwHotKey, 0x41);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '[K_A]' && cs.dpName === '&hotkey')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&hotkey'), 0)
       });
       it("can handle a HOTKEY store (ALT and keycode)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&hotkey) [ALT K_A]');
@@ -176,6 +199,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwHotKey, 0x10041); // K_A|DwHotKey.HK_ALT
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '[ALT K_A]' && cs.dpName === '&hotkey')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&hotkey'), 0)
       });
       it("can handle a HOTKEY store (CTRL and keycode)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&hotkey) [CTRL K_A]');
@@ -186,6 +211,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwHotKey, 0x20041); // K_A|DwHotKey.HK_CTRL
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '[CTRL K_A]' && cs.dpName === '&hotkey')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&hotkey'), 0)
       });
       it("can handle a HOTKEY store (SHIFT and keycode)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&hotkey) [SHIFT K_A]');
@@ -196,6 +223,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwHotKey, 0x40041); // K_A|DwHotKey.HK_SHIFT
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '[SHIFT K_A]' && cs.dpName === '&hotkey')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&hotkey'), 0)
       });
       it("can handle a HOTKEY store (string wrapped virtual key)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&hotkey) "[K_A]"');
@@ -206,6 +235,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwHotKey, 0x41); // K_A
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '"[K_A]"' && cs.dpName === '&hotkey')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&hotkey'), 0)
       });
       it("can handle a HOTKEY store (empty string)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&hotkey) ""');
@@ -216,6 +247,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwHotKey, 0x0);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '""' && cs.dpName === '&hotkey')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&hotkey'), 0)
       });
       it("can handle a HOTKEY store (no value)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&hotkey)');
@@ -226,6 +259,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwHotKey, 0x0);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '' && cs.dpName === '&hotkey')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&hotkey'), 0)
       });
       it("can handle a HOTKEY store (invalid key)", () => {
         tokenBuffer   = stringToTokenBuffer('store(&hotkey) [K_XXX]');
@@ -236,6 +271,8 @@ describe("KmxBuilder Tests", () => {
         assert.equal(builder['model'].dwHotKey, 0x0);
         assert.isTrue(builder['model'].compStore.some(
           (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_HOTKEY && cs.dpString === '[K_XXX]' && cs.dpName === '&hotkey')));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&hotkey'), 0)
       });
     });
     describe("KmxBuilder.buildGroups", () => {
