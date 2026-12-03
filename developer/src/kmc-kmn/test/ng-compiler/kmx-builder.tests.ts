@@ -280,7 +280,7 @@ describe("KmxBuilder Tests", () => {
       beforeEach(() => {
         root = new ASTNode();
       });
-      it("can handle a single group", () => {
+      it("can handle a single empty group", () => {
         tokenBuffer   = stringToTokenBuffer('group(one)');
         const parser  = new Parser(tokenBuffer);
         root          = parser.parse();
@@ -297,6 +297,62 @@ describe("KmxBuilder Tests", () => {
           )));
         assert.equal(builder['model'].cxGroupArray, 1);
         assert.equal(builder['model'].groupNames.get('one'), 0)
+      });
+      it("can handle a single empty group (using keys)", () => {
+        tokenBuffer   = stringToTokenBuffer('group(one) using keys');
+        const parser  = new Parser(tokenBuffer);
+        root          = parser.parse();
+        const builder = new KmxBuilder(root);
+        builder['buildGroups']();
+        assert.isTrue(builder['model'].compGroup.some(
+          (cg: CompGroup) => (
+            cg.dpName            === 'one' &&
+            cg.dpKeyArray.length === 0 &&
+            cg.dpMatch           === '' &&
+            cg.dpNoMatch         === '' &&
+            cg.cxKeyArray        === 0x0 &&
+            cg.fUsingKeys        === 0x1
+          )));
+        assert.equal(builder['model'].cxGroupArray, 1);
+        assert.equal(builder['model'].groupNames.get('one'), 0)
+      });
+      it("can handle three empty groups", () => {
+        tokenBuffer   = stringToTokenBuffer('group(one)\ngroup(two)\ngroup(three)');
+        const parser  = new Parser(tokenBuffer);
+        root          = parser.parse();
+        const builder = new KmxBuilder(root);
+        builder['buildGroups']();
+        assert.isTrue(builder['model'].compGroup.some(
+          (cg: CompGroup) => (
+            cg.dpName            === 'one' &&
+            cg.dpKeyArray.length === 0 &&
+            cg.dpMatch           === '' &&
+            cg.dpNoMatch         === '' &&
+            cg.cxKeyArray        === 0x0 &&
+            cg.fUsingKeys        === 0x0
+          )));
+        assert.isTrue(builder['model'].compGroup.some(
+          (cg: CompGroup) => (
+            cg.dpName            === 'two' &&
+            cg.dpKeyArray.length === 0 &&
+            cg.dpMatch           === '' &&
+            cg.dpNoMatch         === '' &&
+            cg.cxKeyArray        === 0x0 &&
+            cg.fUsingKeys        === 0x0
+          )));
+        assert.isTrue(builder['model'].compGroup.some(
+          (cg: CompGroup) => (
+            cg.dpName            === 'three' &&
+            cg.dpKeyArray.length === 0 &&
+            cg.dpMatch           === '' &&
+            cg.dpNoMatch         === '' &&
+            cg.cxKeyArray        === 0x0 &&
+            cg.fUsingKeys        === 0x0
+          )));
+        assert.equal(builder['model'].cxGroupArray, 3);
+        assert.equal(builder['model'].groupNames.get('one'),   0)
+        assert.equal(builder['model'].groupNames.get('two'),   1)
+        assert.equal(builder['model'].groupNames.get('three'), 2)
       });
     });
     it("can provide in-memory model for baseline keyboards", function() {
