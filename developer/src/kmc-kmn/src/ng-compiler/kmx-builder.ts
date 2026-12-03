@@ -60,7 +60,16 @@ export class KmxBuilder {
 
   private buildStores() {
     this.root.getSoleChildOfType(NodeType.STORES).getChildren().forEach(storeNode => {
-      if (storeNode.nodeType === NodeType.VERSION) {
+      if (storeNode.nodeType === NodeType.NAME) {
+        const nameName   = storeNode.getText();
+        const nameString = storeNode.getTextOfType(NodeType.STRING);
+        this.model.compStore.push(new CompStore(DwSystemID.TSS_NAME, nameName, nameString));
+        //TODO-NG-COMPILER: error for duplicate store name
+        if (!this.model.storeNames.has(nameName)) {
+          this.model.storeNames.set(nameName, this.storeIndex);
+          this.storeIndex += 1;
+        }
+      } else if (storeNode.nodeType === NodeType.VERSION) {
         // TODO-NG-COMPILER: error for invalid or missing version
         const versionName        = storeNode.getText();
         const versionString      = storeNode.getTextOfType(NodeType.STRING);

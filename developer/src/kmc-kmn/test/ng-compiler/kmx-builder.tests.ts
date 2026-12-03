@@ -50,6 +50,17 @@ describe("KmxBuilder Tests", () => {
       beforeEach(() => {
         root = new ASTNode();
       });
+      it("can handle a NAME store", () => {
+        tokenBuffer   = stringToTokenBuffer('store(&name) \'my keyboard\'');
+        const parser  = new Parser(tokenBuffer);
+        root          = parser.parse();
+        const builder = new KmxBuilder(root);
+        builder['buildStores']();
+        assert.isTrue(builder['model'].compStore.some(
+          (cs: CompStore) => (cs.dwSystemID === DwSystemID.TSS_NAME && cs.dpName === '&name' && cs.dpString === "'my keyboard'")));
+        assert.equal(builder['model'].cxStoreArray, 1);
+        assert.equal(builder['model'].storeNames.get('&name'), 0);
+      });
       it("can handle a VERSION store", () => {
         tokenBuffer   = stringToTokenBuffer('store(&version) \'6.0\'');
         const parser  = new Parser(tokenBuffer);
@@ -420,7 +431,8 @@ describe("KmxBuilder Tests", () => {
         const parser  = new Parser(tokenBuffer);
         root          = parser.parse();
         const builder = new KmxBuilder(root);
-        assert.isNotNull(builder.build(), `${name}.kmn`);
+        const model   = builder.build()
+        assert.isNotNull(model, `${name}.kmn`);
       });
     });
   });
