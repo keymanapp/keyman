@@ -37,8 +37,8 @@ export class KmxBuilder {
   public build(debug: boolean=true): KmxModel {
     // TODO-NG-COMPILER: errors for invalid AST structure
     // add deprecated COMP_STOREs that are always present
-    this.model.compStore.push(new CompStore(DwSystemID.TSS_CUSTOMKEYMANEDITION, '0'));
-    this.model.compStore.push(new CompStore(DwSystemID.TSS_CUSTOMKEYMANEDITIONNAME, 'Keyman'));
+    this.model.compStore.push(new CompStore(DwSystemID.TSS_CUSTOMKEYMANEDITION, '', '0'));
+    this.model.compStore.push(new CompStore(DwSystemID.TSS_CUSTOMKEYMANEDITIONNAME, '', 'Keyman'));
     this.storeIndex += 2;
 
     //TODO-NG-COMPILER: consider including deprecated variables: dwCheckSum, KeyboardID, IsRegistered, version, StartGroup_ANSI
@@ -68,7 +68,7 @@ export class KmxBuilder {
         const versionName        = storeNode.getText();
         const versionString      = storeNode.getTextOfType(NodeType.STRING);
         this.model.dwFileVersion = this.versionToDwFileVersion(versionString);
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_VERSION, versionString, versionName));
+        this.model.compStore.push(new CompStore(DwSystemID.TSS_VERSION, versionName, versionString));
         this.model.storeNames.set(versionName, this.storeIndex);
         this.storeIndex += 1;
       } else if (storeNode.nodeType === NodeType.SHIFTFREESCAPS) {
@@ -79,7 +79,7 @@ export class KmxBuilder {
         if (this.stripQuoteMarks(shiftFreesCapsString) === '1') {
           this.model.dwFlags |= DwFlags.KF_SHIFTFREESCAPS;
         }
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_SHIFTFREESCAPS, shiftFreesCapsString, shiftFreesCapsName));
+        this.model.compStore.push(new CompStore(DwSystemID.TSS_SHIFTFREESCAPS, shiftFreesCapsName, shiftFreesCapsString));
         this.model.storeNames.set(shiftFreesCapsName, this.storeIndex);
         this.storeIndex += 1;
       } else if (storeNode.nodeType === NodeType.CAPSONONLY) {
@@ -89,7 +89,7 @@ export class KmxBuilder {
         if (this.stripQuoteMarks(capsOnOnlyString) === '1') {
           this.model.dwFlags |= DwFlags.KF_CAPSONONLY;
         }
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_CAPSONONLY, capsOnOnlyString, capsOnOnlyName));
+        this.model.compStore.push(new CompStore(DwSystemID.TSS_CAPSONONLY, capsOnOnlyName, capsOnOnlyString));
         this.model.storeNames.set(capsOnOnlyName, this.storeIndex);
         this.storeIndex += 1;
       } else if (storeNode.nodeType === NodeType.CAPSALWAYSOFF) {
@@ -99,7 +99,7 @@ export class KmxBuilder {
         if (this.stripQuoteMarks(capsAlwaysOffString) === '1') {
           this.model.dwFlags |= DwFlags.KF_CAPSALWAYSOFF;
         }
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_CAPSALWAYSOFF, capsAlwaysOffString, capsAlwaysOffName));
+        this.model.compStore.push(new CompStore(DwSystemID.TSS_CAPSALWAYSOFF, capsAlwaysOffName, capsAlwaysOffString));
         this.model.storeNames.set(capsAlwaysOffName, this.storeIndex);
         this.storeIndex += 1;
       } else if (storeNode.nodeType === NodeType.HOTKEY) {
@@ -126,7 +126,7 @@ export class KmxBuilder {
             }
           }
         }
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_HOTKEY, source, hotKeyName));
+        this.model.compStore.push(new CompStore(DwSystemID.TSS_HOTKEY, hotKeyName, source));
         this.model.storeNames.set(hotKeyName, this.storeIndex);
         this.storeIndex += 1;
       }
@@ -157,7 +157,10 @@ export class KmxBuilder {
 
   private buildGroups(debug: boolean=true) {
     this.root.getChildrenOfType(NodeType.GROUP).forEach(groupNode => {
-      const groupName = groupNode.getTextOfType(NodeType.GROUPNAME);
+      const groupName  = groupNode.getTextOfType(NodeType.GROUPNAME);
+      const fUsingKeys = groupNode.getSoleChildOfType(NodeType.USING_KEYS) ? 0x1 : 0x0;
+      //TODO-NG-COMPILER: process production rules
+      this.model.compGroup.push(new CompGroup(groupName, [], '', '', 0x0, fUsingKeys));
       //TODO-NG-COMPILER: check for duplicate group names
       this.model.groupNames.set(groupName, this.groupIndex);
       if (debug) {
@@ -169,7 +172,6 @@ export class KmxBuilder {
       }
       this.groupIndex += 1;
     });
-    //TODO-NG-COMPILER: process production rules
     this.model.cxGroupArray = this.model.compGroup.length;
   }
 }
@@ -202,20 +204,21 @@ export class KmxModel {
 
 export class CompStore {
   constructor(
-    public readonly dwSystemID: DwSystemID,
-    public readonly dpString: string,
-    public readonly dpName = ''
+    public readonly dwSystemID = DwSystemID.TSS_NONE,
+    public readonly dpName     = '',
+    public readonly dpString   = '',
+
   ) {}
 }
 
 export class CompGroup {
   constructor(
-    public readonly dpName = '',
+    public readonly dpName     = '',
     public readonly dpKeyArray: CompKey[] = [],
     public readonly dpMatch    = '',
     public readonly dpNoMatch  = '',
     public readonly cxKeyArray = 0x0,
-    public readonly fUsingKeys = 0x0
+    public readonly fUsingKeys = 0x0,
   ) {}
 }
 
@@ -225,6 +228,6 @@ export class CompKey {
       public readonly line       = 0x0,
       public readonly shiftFlags = 0x0,
       public readonly dpOutput   = '',
-      public readonly dpContext  = ''
+      public readonly dpContext  = '',
     ) {}
 }
