@@ -179,8 +179,8 @@ export class KmxBuilder {
         if (debug) {
           this.model.compStore.push(new CompStore(
             DwSystemID.TSS_DEBUG_LINE,
+            `G${this.groupIndex} ${groupName}`,
             `${groupNode.token.lineNum}`,
-            `G{groupIndex} {groupName}`
           ));
         }
         this.groupIndex += 1;
@@ -201,22 +201,24 @@ export class KmxBuilder {
         if (debug) {
           this.model.compStore.push(new CompStore(
             DwSystemID.TSS_DEBUG_LINE,
+            'BUnicode',
             `${beginNode.token.lineNum}`,
-            'BUnicode'));
+          ));
         }
       } else if (beginNode.hasChildrenOfType(NodeType.NEWCONTEXT)) {
         //TODO-NG-COMPILER: is group index stringified?
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_BEGIN_NEWCONTEXT, '', `{groupIndex}`));
+        this.model.compStore.push(new CompStore(DwSystemID.TSS_BEGIN_NEWCONTEXT, '', `${groupIndex}`));
       } else if (beginNode.hasChildrenOfType(NodeType.POSTKEYSTROKE)) {
         //TODO-NG-COMPILER: is group index stringified?
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_BEGIN_POSTKEYSTROKE, '', `{groupIndex}`));
+        this.model.compStore.push(new CompStore(DwSystemID.TSS_BEGIN_POSTKEYSTROKE, '', `${groupIndex}`));
       } else { //ANSI
         this.model.startGroup_ANSI = groupIndex;
         if (debug) {
           this.model.compStore.push(new CompStore(
             DwSystemID.TSS_DEBUG_LINE,
+            'BANSI',
             `${beginNode.token.lineNum}`,
-            'BANSI'));
+          ));
         }
       }
     });
