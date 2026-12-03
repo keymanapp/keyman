@@ -69,8 +69,11 @@ export class KmxBuilder {
         const versionString      = storeNode.getTextOfType(NodeType.STRING);
         this.model.dwFileVersion = this.versionToDwFileVersion(versionString);
         this.model.compStore.push(new CompStore(DwSystemID.TSS_VERSION, versionName, versionString));
-        this.model.storeNames.set(versionName, this.storeIndex);
-        this.storeIndex += 1;
+        //TODO-NG-COMPILER: error for duplicate store name
+        if (!this.model.storeNames.has(versionName)) {
+          this.model.storeNames.set(versionName, this.storeIndex);
+          this.storeIndex += 1;
+        }
       } else if (storeNode.nodeType === NodeType.SHIFTFREESCAPS) {
         //TODO-NG-COMPILER: include code to handle SHIFTFREESCAPS_HEADER, CAPSONONLY_HEADER and CAPSALWAYSOFF_HEADER
         const shiftFreesCapsName   = storeNode.getText();
@@ -80,8 +83,11 @@ export class KmxBuilder {
           this.model.dwFlags |= DwFlags.KF_SHIFTFREESCAPS;
         }
         this.model.compStore.push(new CompStore(DwSystemID.TSS_SHIFTFREESCAPS, shiftFreesCapsName, shiftFreesCapsString));
-        this.model.storeNames.set(shiftFreesCapsName, this.storeIndex);
-        this.storeIndex += 1;
+        //TODO-NG-COMPILER: error for duplicate store name
+        if (!this.model.storeNames.has(shiftFreesCapsName)) {
+          this.model.storeNames.set(shiftFreesCapsName, this.storeIndex);
+          this.storeIndex += 1;
+        }
       } else if (storeNode.nodeType === NodeType.CAPSONONLY) {
         const capsOnOnlyName   = storeNode.getText();
         const capsOnOnlyString = storeNode.getTextOfType(NodeType.STRING);
@@ -90,8 +96,11 @@ export class KmxBuilder {
           this.model.dwFlags |= DwFlags.KF_CAPSONONLY;
         }
         this.model.compStore.push(new CompStore(DwSystemID.TSS_CAPSONONLY, capsOnOnlyName, capsOnOnlyString));
-        this.model.storeNames.set(capsOnOnlyName, this.storeIndex);
-        this.storeIndex += 1;
+        //TODO-NG-COMPILER: error for duplicate store name
+        if (!this.model.storeNames.has(capsOnOnlyName)) {
+          this.model.storeNames.set(capsOnOnlyName, this.storeIndex);
+          this.storeIndex += 1;
+        }
       } else if (storeNode.nodeType === NodeType.CAPSALWAYSOFF) {
         const capsAlwaysOffName   = storeNode.getText();
         const capsAlwaysOffString = storeNode.getTextOfType(NodeType.STRING);
@@ -100,8 +109,11 @@ export class KmxBuilder {
           this.model.dwFlags |= DwFlags.KF_CAPSALWAYSOFF;
         }
         this.model.compStore.push(new CompStore(DwSystemID.TSS_CAPSALWAYSOFF, capsAlwaysOffName, capsAlwaysOffString));
-        this.model.storeNames.set(capsAlwaysOffName, this.storeIndex);
-        this.storeIndex += 1;
+        //TODO-NG-COMPILER: error for duplicate store name
+        if (!this.model.storeNames.has(capsAlwaysOffName)) {
+          this.model.storeNames.set(capsAlwaysOffName, this.storeIndex);
+          this.storeIndex += 1;
+        }
       } else if (storeNode.nodeType === NodeType.HOTKEY) {
         //TODO-NG-COMPILER: include code to handle HOTKEY_HEADER
         //TODO-NG-COMPILER: code to handle anything but a single virtual key argument
@@ -127,8 +139,11 @@ export class KmxBuilder {
           }
         }
         this.model.compStore.push(new CompStore(DwSystemID.TSS_HOTKEY, hotKeyName, source));
-        this.model.storeNames.set(hotKeyName, this.storeIndex);
-        this.storeIndex += 1;
+        //TODO-NG-COMPILER: error for duplicate store name
+        if (!this.model.storeNames.has(hotKeyName)) {
+          this.model.storeNames.set(hotKeyName, this.storeIndex);
+          this.storeIndex += 1;
+        }
       }
       //TODO-NG-COMPILER: all the other system stores and normal stores
     });
@@ -161,16 +176,18 @@ export class KmxBuilder {
       const fUsingKeys = groupNode.getSoleChildOfType(NodeType.USING_KEYS) ? 0x1 : 0x0;
       //TODO-NG-COMPILER: process production rules
       this.model.compGroup.push(new CompGroup(groupName, [], '', '', 0x0, fUsingKeys));
-      //TODO-NG-COMPILER: check for duplicate group names
-      this.model.groupNames.set(groupName, this.groupIndex);
-      if (debug) {
-        this.model.compStore.push(new CompStore(
-          DwSystemID.TSS_DEBUG_LINE,
-          `${groupNode.token.lineNum}`,
-          `G{groupIndex} {groupName}`
-        ));
+      //TODO-NG-COMPILER: error for duplicate group name
+      if (!this.model.groupNames.has(groupName)) {
+        this.model.groupNames.set(groupName, this.groupIndex);
+        if (debug) {
+          this.model.compStore.push(new CompStore(
+            DwSystemID.TSS_DEBUG_LINE,
+            `${groupNode.token.lineNum}`,
+            `G{groupIndex} {groupName}`
+          ));
+        }
+        this.groupIndex += 1;
       }
-      this.groupIndex += 1;
     });
     this.model.cxGroupArray = this.model.compGroup.length;
   }
