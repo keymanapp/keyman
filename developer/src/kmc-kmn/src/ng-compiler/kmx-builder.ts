@@ -130,7 +130,7 @@ export class KmxBuilder {
   private addCompStore(dwSystemID: DwSystemID, dpName: string, dpString: string) {
     //TODO: error if dpName or dpString are null or undefined
     //TODO-NG-COMPILER: error for duplicate store name
-    if (!this.model.storeNames.has(dpName)) {
+    if (!this.model.storeNames.has(dpName.toLowerCase())) {
       // dpString output before dpName in KMX
       this.model.compStoreStrings.push(dpString);
       this.model.compStoreStrings.push(dpName);
@@ -139,8 +139,8 @@ export class KmxBuilder {
         this.storeStringIndex+1,
         this.storeStringIndex
       ));
-      if (dpName.length > 0) {
-        this.model.storeNames.set(dpName, this.storeNameIndex);
+      if (dpName.length > 0 && dwSystemID !== DwSystemID.TSS_DEBUG_LINE) {
+        this.model.storeNames.set(dpName.toLowerCase(), this.storeNameIndex);
         this.storeNameIndex += 1;
       }
       this.storeStringIndex += 2; // dpName, dpString
@@ -190,14 +190,26 @@ export class KmxBuilder {
     //TODO: error if dpName zero length
     //TODO-NG-COMPILER: error for duplicate group name
     if (!this.model.groupNames.has(dpName)) {
+      const dpNameIndex = this.groupStringIndex;
+      this.groupStringIndex += 1;
       this.model.compGroupStrings.push(dpName);
-      this.model.compGroupStrings.push(dpMatch);
-      this.model.compGroupStrings.push(dpNoMatch);
+      let dpMatchIndex   = 0;
+      let dpNoMatchIndex = 0;
+      if (dpMatch.length > 0) {
+        this.model.compGroupStrings.push(dpMatch);
+        dpMatchIndex = this.groupStringIndex;
+        this.groupStringIndex += 1;
+      }
+      if (dpNoMatch.length > 0) {
+        this.model.compGroupStrings.push(dpNoMatch);
+        dpNoMatchIndex = this.groupStringIndex;
+        this.groupStringIndex += 1;
+      }
       this.model.compGroups.push(new CompGroup(
-        this.groupStringIndex,
+        dpNameIndex,
         dpKeyArray,
-        this.groupStringIndex+1,
-        this.groupStringIndex+2,
+        dpMatchIndex,
+        dpNoMatchIndex,
         cxKeyArray,
         fUsingKeys
       ));
@@ -205,8 +217,7 @@ export class KmxBuilder {
       if (debug) {
         this.addCompStore(DwSystemID.TSS_DEBUG_LINE, `G${this.groupNameIndex} ${dpName}`, `${lineNum}`);
       }
-      this.groupNameIndex   += 1;
-      this.groupStringIndex += 3; // dpName, dpMatch, dpNoMatch
+      this.groupNameIndex += 1;
     }
   }
 

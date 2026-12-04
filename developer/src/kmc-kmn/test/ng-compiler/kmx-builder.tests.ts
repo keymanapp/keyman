@@ -332,12 +332,12 @@ function compGroupMatch(
   fUsingKeys: number
 ): boolean {
   return builder['model'].compGroups.some((cg: CompGroup) => (
-    builder['model'].compGroupStrings[cg.dpName]    === dpName &&
-    cg.dpKeyArray.length                            === dpKeyArray.length &&
-    builder['model'].compGroupStrings[cg.dpMatch]   === dpMatch &&
-    builder['model'].compGroupStrings[cg.dpNoMatch] === dpNoMatch &&
-    cg.cxKeyArray                                   === cxKeyArray &&
-    cg.fUsingKeys                                   === fUsingKeys
+    builder['model'].compGroupStrings[cg.dpName]                                === dpName &&
+    cg.dpKeyArray.length                                                        === dpKeyArray.length &&
+    (cg.dpMatch   === 0 ? '' : builder['model'].compGroupStrings[cg.dpMatch])   === dpMatch &&
+    (cg.dpNoMatch === 0 ? '' : builder['model'].compGroupStrings[cg.dpNoMatch]) === dpNoMatch &&
+    cg.cxKeyArray                                                               === cxKeyArray &&
+    cg.fUsingKeys                                                               === fUsingKeys
   ));
 }
 
