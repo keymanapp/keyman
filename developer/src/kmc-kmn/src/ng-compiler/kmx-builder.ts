@@ -10,7 +10,6 @@ import { ASTNode } from './tree-construction.js';
 import { DwFileVersion, DwSystemID, DW_FILE_VERSION_MAP, KMX_FILEID_COMPILED, DwFlags, DwHotKey, VKEY_NAME_MAP } from './kmx-constants.js';
 import { NodeType } from './node-type.js';
 import { VKeyName } from './kmx-constants.js'
-import * as r from 'restructure';
 
 /**
  * The Next Generation Semantic Model Builder for the Keyman Keyboard Language.
@@ -19,9 +18,11 @@ import * as r from 'restructure';
  */
 export class KmxBuilder {
   /** the KmxModel to be built */
-  private readonly model = new KmxModel();
-  private storeIndex     = 0;
-  private groupIndex     = 0;
+  private readonly model   = new KmxModel();
+  private storeIndex       = 0;
+  private groupIndex       = 0;
+  private storeStringIndex = 0;
+  private groupStringIndex = 0;
 
   /**
    * Construct a KmxBuilder
@@ -38,9 +39,8 @@ export class KmxBuilder {
   public build(debug: boolean=true): KmxModel {
     // TODO-NG-COMPILER: errors for invalid AST structure
     // add deprecated COMP_STOREs that are always present
-    this.model.compStore.push(new CompStore(DwSystemID.TSS_CUSTOMKEYMANEDITION, '', '0'));
-    this.model.compStore.push(new CompStore(DwSystemID.TSS_CUSTOMKEYMANEDITIONNAME, '', 'Keyman'));
-    this.storeIndex += 2;
+    this.addCompStore(DwSystemID.TSS_CUSTOMKEYMANEDITION, '', '0');
+    this.addCompStore(DwSystemID.TSS_CUSTOMKEYMANEDITIONNAME, '', 'Keyman');
 
     //TODO-NG-COMPILER: consider including deprecated variables: dwCheckSum, KeyboardID, IsRegistered, version, StartGroup_ANSI
     //TODO-NG-COMPILER: determine KF_AUTOMATICVERSION
@@ -53,7 +53,7 @@ export class KmxBuilder {
     this.buildBegins(debug);
 
     if (debug) { // additional debug stores may have been added
-      this.model.cxStoreArray = this.model.compStore.length;
+      this.model.cxStoreArray = this.model.compStores.length;
     }
 
     return this.model;
@@ -64,23 +64,13 @@ export class KmxBuilder {
       if (storeNode.nodeType === NodeType.NAME) {
         const nameName   = storeNode.getText();
         const nameString = storeNode.getTextOfType(NodeType.STRING);
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_NAME, nameName, nameString));
-        //TODO-NG-COMPILER: error for duplicate store name
-        if (!this.model.storeNames.has(nameName)) {
-          this.model.storeNames.set(nameName, this.storeIndex);
-          this.storeIndex += 1;
-        }
+        this.addCompStore(DwSystemID.TSS_NAME, nameName, nameString);
       } else if (storeNode.nodeType === NodeType.VERSION) {
         // TODO-NG-COMPILER: error for invalid or missing version
         const versionName        = storeNode.getText();
         const versionString      = storeNode.getTextOfType(NodeType.STRING);
         this.model.dwFileVersion = this.versionToDwFileVersion(versionString);
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_VERSION, versionName, versionString));
-        //TODO-NG-COMPILER: error for duplicate store name
-        if (!this.model.storeNames.has(versionName)) {
-          this.model.storeNames.set(versionName, this.storeIndex);
-          this.storeIndex += 1;
-        }
+        this.addCompStore(DwSystemID.TSS_VERSION, versionName, versionString);
       } else if (storeNode.nodeType === NodeType.SHIFTFREESCAPS) {
         //TODO-NG-COMPILER: include code to handle SHIFTFREESCAPS_HEADER, CAPSONONLY_HEADER and CAPSALWAYSOFF_HEADER
         const shiftFreesCapsName   = storeNode.getText();
@@ -89,12 +79,7 @@ export class KmxBuilder {
         if (this.stripQuoteMarks(shiftFreesCapsString) === '1') {
           this.model.dwFlags |= DwFlags.KF_SHIFTFREESCAPS;
         }
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_SHIFTFREESCAPS, shiftFreesCapsName, shiftFreesCapsString));
-        //TODO-NG-COMPILER: error for duplicate store name
-        if (!this.model.storeNames.has(shiftFreesCapsName)) {
-          this.model.storeNames.set(shiftFreesCapsName, this.storeIndex);
-          this.storeIndex += 1;
-        }
+        this.addCompStore(DwSystemID.TSS_SHIFTFREESCAPS, shiftFreesCapsName, shiftFreesCapsString);
       } else if (storeNode.nodeType === NodeType.CAPSONONLY) {
         const capsOnOnlyName   = storeNode.getText();
         const capsOnOnlyString = storeNode.getTextOfType(NodeType.STRING);
@@ -102,12 +87,7 @@ export class KmxBuilder {
         if (this.stripQuoteMarks(capsOnOnlyString) === '1') {
           this.model.dwFlags |= DwFlags.KF_CAPSONONLY;
         }
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_CAPSONONLY, capsOnOnlyName, capsOnOnlyString));
-        //TODO-NG-COMPILER: error for duplicate store name
-        if (!this.model.storeNames.has(capsOnOnlyName)) {
-          this.model.storeNames.set(capsOnOnlyName, this.storeIndex);
-          this.storeIndex += 1;
-        }
+        this.addCompStore(DwSystemID.TSS_CAPSONONLY, capsOnOnlyName, capsOnOnlyString);
       } else if (storeNode.nodeType === NodeType.CAPSALWAYSOFF) {
         const capsAlwaysOffName   = storeNode.getText();
         const capsAlwaysOffString = storeNode.getTextOfType(NodeType.STRING);
@@ -115,12 +95,7 @@ export class KmxBuilder {
         if (this.stripQuoteMarks(capsAlwaysOffString) === '1') {
           this.model.dwFlags |= DwFlags.KF_CAPSALWAYSOFF;
         }
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_CAPSALWAYSOFF, capsAlwaysOffName, capsAlwaysOffString));
-        //TODO-NG-COMPILER: error for duplicate store name
-        if (!this.model.storeNames.has(capsAlwaysOffName)) {
-          this.model.storeNames.set(capsAlwaysOffName, this.storeIndex);
-          this.storeIndex += 1;
-        }
+        this.addCompStore(DwSystemID.TSS_CAPSALWAYSOFF, capsAlwaysOffName, capsAlwaysOffString);
       } else if (storeNode.nodeType === NodeType.HOTKEY) {
         //TODO-NG-COMPILER: include code to handle HOTKEY_HEADER
         //TODO-NG-COMPILER: code to handle anything but a single virtual key argument
@@ -145,16 +120,28 @@ export class KmxBuilder {
             }
           }
         }
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_HOTKEY, hotKeyName, source));
-        //TODO-NG-COMPILER: error for duplicate store name
-        if (!this.model.storeNames.has(hotKeyName)) {
-          this.model.storeNames.set(hotKeyName, this.storeIndex);
-          this.storeIndex += 1;
-        }
+        this.addCompStore(DwSystemID.TSS_HOTKEY, hotKeyName, source);
       }
       //TODO-NG-COMPILER: all the other system stores and normal stores
     });
-    this.model.cxStoreArray = this.model.compStore.length;
+    this.model.cxStoreArray = this.model.compStores.length;
+  }
+
+  private addCompStore(dwSystemID: DwSystemID, dpName: string, dpString: string) {
+    //TODO: error if dpName or dpString are null or undefined
+    this.model.compStoreStrings.push(dpName);
+    this.model.compStoreStrings.push(dpString);
+    this.model.compStores.push(new CompStore(
+      dwSystemID,
+      this.storeStringIndex,
+      this.storeStringIndex+1
+    ));
+    //TODO-NG-COMPILER: error for duplicate store name
+    if (dpName.length > 0 && !this.model.storeNames.has(dpName)) {
+      this.model.storeNames.set(dpName, this.storeIndex);
+      this.storeIndex += 1;
+    }
+    this.storeStringIndex += 2;
   }
 
   private stripQuoteMarks(text: string): string {
@@ -182,21 +169,43 @@ export class KmxBuilder {
       const groupName  = groupNode.getTextOfType(NodeType.GROUPNAME);
       const fUsingKeys = groupNode.getSoleChildOfType(NodeType.USING_KEYS) ? 0x1 : 0x0;
       //TODO-NG-COMPILER: process production rules
-      this.model.compGroup.push(new CompGroup(groupName, [], '', '', 0x0, fUsingKeys));
-      //TODO-NG-COMPILER: error for duplicate group name
-      if (!this.model.groupNames.has(groupName)) {
-        this.model.groupNames.set(groupName, this.groupIndex);
-        if (debug) {
-          this.model.compStore.push(new CompStore(
-            DwSystemID.TSS_DEBUG_LINE,
-            `G${this.groupIndex} ${groupName}`,
-            `${groupNode.token.lineNum}`,
-          ));
-        }
-        this.groupIndex += 1;
-      }
+      this.addCompGroup(groupName, [], '', '', 0x0, fUsingKeys, debug, groupNode.token.lineNum);
     });
-    this.model.cxGroupArray = this.model.compGroup.length;
+    this.model.cxGroupArray = this.model.compGroups.length;
+  }
+
+  private addCompGroup(
+    dpName:     string,
+    dpKeyArray: CompKey[] = [],
+    dpMatch:    string,
+    dpNoMatch:  string,
+    cxKeyArray: number,
+    fUsingKeys: number,
+    debug:      boolean = true,
+    lineNum:    number  = 0
+  ) {
+    //TODO: error if dpName, dpMatch, dpNoMatch are null or undefined
+    //TODO: error if dpName zero length
+    this.model.compGroupStrings.push(dpName);
+    this.model.compGroupStrings.push(dpMatch);
+    this.model.compGroupStrings.push(dpNoMatch);
+    this.model.compGroups.push(new CompGroup(
+      this.groupStringIndex,
+      dpKeyArray,
+      this.groupStringIndex+1,
+      this.groupStringIndex+2,
+      cxKeyArray,
+      fUsingKeys
+    ));
+    //TODO-NG-COMPILER: error for duplicate group name
+    if (!this.model.groupNames.has(dpName)) {
+      this.model.groupNames.set(dpName, this.groupIndex);
+      if (debug) {
+        this.addCompStore(DwSystemID.TSS_DEBUG_LINE, `G${this.groupIndex} ${dpName}`, `${lineNum}`);
+      }
+      this.groupIndex += 1;
+    }
+    this.groupStringIndex += 3;
   }
 
   private buildBegins(debug: boolean=true) {
@@ -209,26 +218,18 @@ export class KmxBuilder {
       if (beginNode.hasChildrenOfType(NodeType.UNICODE)) {
         this.model.startGroup_Unicode = groupIndex;
         if (debug) {
-          this.model.compStore.push(new CompStore(
-            DwSystemID.TSS_DEBUG_LINE,
-            'BUnicode',
-            `${beginNode.token.lineNum}`,
-          ));
+          this.addCompStore(DwSystemID.TSS_DEBUG_LINE, 'BUnicode', `${beginNode.token.lineNum}`);
         }
       } else if (beginNode.hasChildrenOfType(NodeType.NEWCONTEXT)) {
         //TODO-NG-COMPILER: is group index stringified?
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_BEGIN_NEWCONTEXT, '', `${groupIndex}`));
+        this.addCompStore(DwSystemID.TSS_BEGIN_NEWCONTEXT, '', `${groupIndex}`);
       } else if (beginNode.hasChildrenOfType(NodeType.POSTKEYSTROKE)) {
         //TODO-NG-COMPILER: is group index stringified?
-        this.model.compStore.push(new CompStore(DwSystemID.TSS_BEGIN_POSTKEYSTROKE, '', `${groupIndex}`));
+        this.addCompStore(DwSystemID.TSS_BEGIN_POSTKEYSTROKE, '', `${groupIndex}`);
       } else { //ANSI
         this.model.startGroup_ANSI = groupIndex;
         if (debug) {
-          this.model.compStore.push(new CompStore(
-            DwSystemID.TSS_DEBUG_LINE,
-            'BANSI',
-            `${beginNode.token.lineNum}`,
-          ));
+          this.addCompStore(DwSystemID.TSS_DEBUG_LINE, 'BANSI', `${beginNode.token.lineNum}`);
         }
       }
     });
@@ -255,8 +256,10 @@ export class KmxModel {
   dwHotKey           = 0x0;
   dpBitmapOffset     = 0x0;
   dwBitmapSize       = 0x0;
-  compStore: CompStore[] = [];
-  compGroup: CompGroup[] = [];
+  compStores: CompStore[] = [];
+  compGroups: CompGroup[] = [];
+  compStoreStrings: string[] = [];
+  compGroupStrings: string[] = [];
   storeNames = new Map<string, number>;
   groupNames = new Map<string, number>;
 }
@@ -264,19 +267,18 @@ export class KmxModel {
 export class CompStore {
   constructor(
     public readonly dwSystemID = DwSystemID.TSS_NONE,
-    public readonly dpName     = '',
-    public readonly dpString   = '',
-
+    public readonly dpName     = 0,
+    public readonly dpString   = 0,
   ) {}
 }
 
 export class CompGroup {
   constructor(
-    public readonly dpName     = '',
+    public readonly dpName     = 0,
     public readonly dpKeyArray: CompKey[] = [],
-    public readonly dpMatch    = '',
-    public readonly dpNoMatch  = '',
-    public readonly cxKeyArray = 0x0,
+    public readonly dpMatch    = 0,
+    public readonly dpNoMatch  = 0,
+    public readonly cxKeyArray = 0,
     public readonly fUsingKeys = 0x0,
   ) {}
 }
@@ -289,29 +291,4 @@ export class CompKey {
       public readonly dpOutput   = '',
       public readonly dpContext  = '',
     ) {}
-}
-
-export class KmxFile {
-  public KMX_HEADER: any;
-
-  constructor() {
-    this.KMX_HEADER = new r.Struct({
-      dwIdentifier:       r.uint32le,
-      dwFileVersion:      r.uint32le,
-      dwCheckSum:         r.uint32le,
-      keyboardID:         r.uint32le,
-      isRegistered:       r.uint32le,
-      version:            r.uint32le,
-      cxStoreArray:       r.uint32le,
-      cxGroupArray:       r.uint32le,
-      dpStoreArray:       r.uint32le,
-      dpGroupArray:       r.uint32le,
-      startGroup_ANSI:    r.uint32le,
-      startGroup_Unicode: r.uint32le,
-      dwFlags:            r.uint32le,
-      dwHotKey:           r.uint32le,
-      dpBitmapOffset:     r.uint32le,
-      dwBitmapSize:       r.uint32le
-    });
-  }
 }
