@@ -633,7 +633,7 @@ const int64_t OSK_EVENT_MODIFIER_MASK = 0x00000000FFFFFFFF;
           [mKeys removeObject:[NSNumber numberWithInteger:(keyCode|0x1000)]];
         } else {
           // This means it is a key definition for a non-Unicode layout.
-          // We do not support non-Unicode keyboards in Keyman for macOS.
+          // We do not support non-Unicode keyboards in Keyman for Mac.
           continue;
         }
 

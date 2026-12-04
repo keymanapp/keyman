@@ -50,9 +50,9 @@ for uninstallation.
 On Windows, the context menu for a package file has one additional entry:
 "Install".
 
-#### Keyman for macOS
+#### Keyman for Mac
 
-Keyman for macOS can install package files with fonts and keyboards, and
+Keyman for Mac can install package files with fonts and keyboards, and
 shortcuts in the package will be available through the keyboard's entry in
 Keyman Configuration.
 

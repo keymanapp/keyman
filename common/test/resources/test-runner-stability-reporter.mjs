@@ -267,7 +267,7 @@ export function sessionStabilityReporter({ ciMode = false } = {}) {
       if(errorReported) {
         logger.log('');
         if(ciMode) {
-          logger.log(`##teamcity[message text='${e('One or more stability errors occurred during testing for the following test groups')}' errorDetails='${JSON.stringify(failingTargets)}' status='ERROR']`);
+          logger.log(`##teamcity[message text='${e('One or more stability errors occurred during testing for the following test groups')}' errorDetails='${e(JSON.stringify(failingTargets))}' status='ERROR']`);
         } else {
           logger.log(`Stability summary: failures occurred for the following test groups: ${JSON.stringify(failingTargets)}`);
         }

@@ -62,6 +62,28 @@
 * chore(common): remove `clearcontext`,`fix`,`switch`,`key` statements (#16726)
 * chore: move to 20.0-alpha (#16739)
 
+## 19.0.329 beta 2026-12-03
+
+* maint: add comment to GHA for clarification (#17048)
+
+## 19.0.328 beta 2026-12-02
+
+* maint(web): always install playwright when configuring web (#17031)
+* chore(common): Update to Unicode 18.0 (#17028)
+* fix(windows): reset modifier state when reinstalling low level keyboard hook (#17008)
+* fix(mac): simplified installation success message (#17042)
+
+## 19.0.327 beta 2026-12-01
+
+* maint(ios): meet Xcode 27 UIScene-use requirements and push iOS deployment target to 15.0 (#16715)
+* docs(developer): add extra fields for .keyman-touch-layout docs (#17026)
+* change(mac): app name change to Keyman for Mac (#17029)
+
+## 19.0.326 beta 2026-11-23
+
+* fix(linux): return DBus error if ordered output is not available (#16978)
+* fix(linux): prevent queue overflow and keystroke lockup (#16979)
+
 ## 19.0.325 beta 2026-11-21
 
 * fix(linux): don't abort on error (#16977)

@@ -1,5 +1,5 @@
 ---
-title: Keyman for macOS Basic Help
+title: Keyman for Mac Basic Help
 ---
 
 * [Keyman Configuration](config/)

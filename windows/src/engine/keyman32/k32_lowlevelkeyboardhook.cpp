@@ -153,6 +153,11 @@ void KeymanLowLevelKeyboardHook::RequestReloadHotkeys() {
 void KeymanLowLevelKeyboardHook::RequestRestart() {
   KeymanThreadSafety_assertThread(TV_MAIN);
   SetEvent(m_hResetEvent);
+
+  auto server = ISerialKeyEventServer::GetServer();
+  if(server) {
+    server->RequestModifierReset();
+  }
 }
 
 /**

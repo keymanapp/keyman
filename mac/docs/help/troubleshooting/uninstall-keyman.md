@@ -1,8 +1,8 @@
 ---
-title: Uninstalling Keyman for macOS
+title: Uninstalling Keyman for Mac
 ---
 
-To uninstall Keyman for macOS:
+To uninstall Keyman for Mac:
 
 1. Choose Apple menu > System Settings.
 

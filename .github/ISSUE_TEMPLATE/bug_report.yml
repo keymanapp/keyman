@@ -87,7 +87,7 @@ body:
         - label: Keyman for Android
         - label: Keyman for iPhone and iPad
         - label: Keyman for Linux
-        - label: Keyman for macOS
+        - label: Keyman for Mac
         - label: Keyman for Windows
         - label: Keyman Developer
         - label: KeymanWeb
