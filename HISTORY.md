@@ -1,5 +1,11 @@
 # Keyman Version History
 
+## 19.0.330 beta 2026-12-04
+
+* chore(common): escape failing targets when reporting error on TC (#17047)
+* fix(developer): cleanup source path trailing slash in `kmc copy` (#16973)
+* fix(windows): increase LowLevelHookWatchdog timeout to 5000ms (#17019)
+
 ## 19.0.329 beta 2026-12-03
 
 * maint: add comment to GHA for clarification (#17048)
