@@ -51,7 +51,7 @@ describe("KmxBuilder Tests", () => {
       it("can handle a NAME store", () => {
         const builder = stringToKmxBuilder('store(&name) \'my keyboard\'');
         builder['buildStores']();
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_NAME, '&name', "'my keyboard'"));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_NAME, '&name', "my keyboard"));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&name'), 0);
       });
@@ -59,7 +59,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&version) \'6.0\'');
         builder['buildStores']();
         assert.equal(builder['model'].dwFileVersion, DwFileVersion.VERSION_60);
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_VERSION, '&version', "'6.0'"));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_VERSION, '&version', "6.0"));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&version'), 0);
       });
@@ -73,7 +73,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&shiftfreescaps) "1"');
         builder['buildStores']();
         assert.equal(builder['model'].dwFlags, DwFlags.KF_SHIFTFREESCAPS);
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_SHIFTFREESCAPS, '&shiftfreescaps', '"1"'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_SHIFTFREESCAPS, '&shiftfreescaps', '1'));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&shiftfreescaps'), 0);
       });
@@ -81,7 +81,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&shiftfreescaps) "2"');
         builder['buildStores']();
         assert.equal(builder['model'].dwFlags, 0x0);
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_SHIFTFREESCAPS, '&shiftfreescaps', '"2"'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_SHIFTFREESCAPS, '&shiftfreescaps', '2'));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&shiftfreescaps'), 0);
       });
@@ -97,7 +97,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&capsononly) "1"');
         builder['buildStores']();
         assert.equal(builder['model'].dwFlags, DwFlags.KF_CAPSONONLY);
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_CAPSONONLY, '&capsononly', '"1"'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_CAPSONONLY, '&capsononly', '1'));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&capsononly'), 0);
       });
@@ -105,7 +105,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&capsononly) "2"');
         builder['buildStores']();
         assert.equal(builder['model'].dwFlags, 0x0);
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_CAPSONONLY, '&capsononly', '"2"'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_CAPSONONLY, '&capsononly', '2'));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&capsononly'), 0);
       });
@@ -121,7 +121,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&capsalwaysoff) "1"');
         builder['buildStores']();
         assert.equal(builder['model'].dwFlags, DwFlags.KF_CAPSALWAYSOFF);
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_CAPSALWAYSOFF, '&capsalwaysoff', '"1"'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_CAPSALWAYSOFF, '&capsalwaysoff', '1'));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&capsalwaysoff'), 0);
       });
@@ -129,7 +129,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&capsalwaysoff) "2"');
         builder['buildStores']();
         assert.equal(builder['model'].dwFlags, 0x0);
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_CAPSALWAYSOFF, '&capsalwaysoff', '"2"'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_CAPSALWAYSOFF, '&capsalwaysoff', '2'));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&capsalwaysoff'), 0);
       });
@@ -177,7 +177,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&hotkey) "[K_A]"');
         builder['buildStores']();
         assert.equal(builder['model'].dwHotKey, 0x41); // K_A
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', '"[K_A]"'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', '[K_A]'));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&hotkey'), 0);
       });
@@ -185,7 +185,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&hotkey) ""');
         builder['buildStores']();
         assert.equal(builder['model'].dwHotKey, 0x0);
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', '""'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', ''));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&hotkey'), 0)
       });

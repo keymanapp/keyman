@@ -63,18 +63,18 @@ export class KmxBuilder {
     this.root.getSoleChildOfType(NodeType.STORES).getChildren().forEach(storeNode => {
       if (storeNode.nodeType === NodeType.NAME) {
         const nameName   = storeNode.getText();
-        const nameString = storeNode.getTextOfType(NodeType.STRING);
+        const nameString = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
         this.addCompStore(DwSystemID.TSS_NAME, nameName, nameString);
       } else if (storeNode.nodeType === NodeType.VERSION) {
         // TODO-NG-COMPILER: error for invalid or missing version
         const versionName        = storeNode.getText();
-        const versionString      = storeNode.getTextOfType(NodeType.STRING);
+        const versionString      = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
         this.model.dwFileVersion = this.versionToDwFileVersion(versionString);
         this.addCompStore(DwSystemID.TSS_VERSION, versionName, versionString);
       } else if (storeNode.nodeType === NodeType.SHIFTFREESCAPS) {
         //TODO-NG-COMPILER: include code to handle SHIFTFREESCAPS_HEADER, CAPSONONLY_HEADER and CAPSALWAYSOFF_HEADER
         const shiftFreesCapsName   = storeNode.getText();
-        const shiftFreesCapsString = storeNode.getTextOfType(NodeType.STRING);
+        const shiftFreesCapsString = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
         //TODO-NG-COMPILER: error for invalid or no value
         if (this.stripQuoteMarks(shiftFreesCapsString) === '1') {
           this.model.dwFlags |= DwFlags.KF_SHIFTFREESCAPS;
@@ -82,7 +82,7 @@ export class KmxBuilder {
         this.addCompStore(DwSystemID.TSS_SHIFTFREESCAPS, shiftFreesCapsName, shiftFreesCapsString);
       } else if (storeNode.nodeType === NodeType.CAPSONONLY) {
         const capsOnOnlyName   = storeNode.getText();
-        const capsOnOnlyString = storeNode.getTextOfType(NodeType.STRING);
+        const capsOnOnlyString = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
         //TODO-NG-COMPILER: error for invalid or no value
         if (this.stripQuoteMarks(capsOnOnlyString) === '1') {
           this.model.dwFlags |= DwFlags.KF_CAPSONONLY;
@@ -90,7 +90,7 @@ export class KmxBuilder {
         this.addCompStore(DwSystemID.TSS_CAPSONONLY, capsOnOnlyName, capsOnOnlyString);
       } else if (storeNode.nodeType === NodeType.CAPSALWAYSOFF) {
         const capsAlwaysOffName   = storeNode.getText();
-        const capsAlwaysOffString = storeNode.getTextOfType(NodeType.STRING);
+        const capsAlwaysOffString = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
         //TODO-NG-COMPILER: error for invalid or no value
         if (this.stripQuoteMarks(capsAlwaysOffString) === '1') {
           this.model.dwFlags |= DwFlags.KF_CAPSALWAYSOFF;
@@ -120,7 +120,7 @@ export class KmxBuilder {
             }
           }
         }
-        this.addCompStore(DwSystemID.TSS_HOTKEY, hotKeyName, source);
+        this.addCompStore(DwSystemID.TSS_HOTKEY, hotKeyName, this.stripQuoteMarks(source));
       }
       //TODO-NG-COMPILER: all the other system stores and normal stores
     });
@@ -148,12 +148,11 @@ export class KmxBuilder {
   }
 
   private stripQuoteMarks(text: string): string {
-    return text.replace(/^['"]|['"]$/gm, '');
+    return text.replace(/^(['"])(.*)\1$/, '$2');
   }
 
   private versionToDwFileVersion(text: string): DwFileVersion {
-    text = this.stripQuoteMarks(text);
-    return DW_FILE_VERSION_MAP.get(Number(text));
+    return DW_FILE_VERSION_MAP.get(Number(this.stripQuoteMarks(text)));
   }
 
   private getVKeyCode(name: string): number {
