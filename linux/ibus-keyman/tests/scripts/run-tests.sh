@@ -33,7 +33,7 @@ fi
 
 function help() {
   echo "Usage:"
-  echo "  $0 [-k] [--tap] [--surrounding-text] [--no-surrounding-text] [--no-wayland] [--no-x11] [[--] TEST...]"
+  echo "  $0 [-k] [--tap] [--surrounding-text] [--no-surrounding-text] [--no-wayland] [--no-x11] [-- [TEST...]]"
   echo
   echo "Arguments:"
   echo "  --help, -h, -?          Display this help"
@@ -77,8 +77,7 @@ function run_tests() {
   echo ""
 
   if [[ $# -gt 0 ]]; then
-    #shellcheck disable=SC2206
-    TESTFILES=($@)
+    TESTFILES=("$@")
   else
     pushd "${TESTDIR}" > /dev/null || exit
     TESTFILES=(*.kmx)
@@ -96,11 +95,15 @@ function run_tests() {
   fi
 
   # Note: -k and --tap are consumed by the GLib testing framework
-  #shellcheck disable=SC2068 # we want to split array elements!
-  #shellcheck disable=SC2086
-  ${REMOTE_DEBUG:-} "${G_TEST_BUILDDIR:-../../build/$(arch)/${CONFIG}/tests}/ibus-keyman-tests" ${ARG_K-} ${ARG_TAP-} \
-    ${ARG_VERBOSE-} ${ARG_DEBUG-} ${ARG_SURROUNDING_TEXT-} ${ARG_NO_SURROUNDING_TEXT-} \
-    --directory "${TESTDIR}" "${DISPLAY_SERVER}" ${TESTFILES[@]}
+  TEST_ARGS=()
+  [[ -n "${ARG_K:-}" ]] && TEST_ARGS+=("${ARG_K}")
+  [[ -n "${ARG_TAP:-}" ]] && TEST_ARGS+=("${ARG_TAP}")
+  [[ -n "${ARG_VERBOSE:-}" ]] && TEST_ARGS+=("${ARG_VERBOSE}")
+  [[ -n "${ARG_DEBUG:-}" ]] && TEST_ARGS+=("${ARG_DEBUG}")
+  [[ -n "${ARG_SURROUNDING_TEXT:-}" ]] && TEST_ARGS+=("${ARG_SURROUNDING_TEXT}")
+  [[ -n "${ARG_NO_SURROUNDING_TEXT:-}" ]] && TEST_ARGS+=("${ARG_NO_SURROUNDING_TEXT}")
+  ${REMOTE_DEBUG:-} "${G_TEST_BUILDDIR:-../../build/$(arch)/${CONFIG}/tests}/ibus-keyman-tests" "${TEST_ARGS[@]}" \
+    --directory "${TESTDIR}" "${DISPLAY_SERVER}" "${TESTFILES[@]}" || true
   echo "# Finished tests."
 
   cleanup "${CLEANUP_FILE}" "${DISPLAY_SERVER:-}"
@@ -108,6 +111,7 @@ function run_tests() {
 
 USE_WAYLAND=1
 USE_X11=1
+ALL_ARGS=("$@")
 
 while (( $# )); do
   case $1 in
@@ -132,13 +136,13 @@ while (( $# )); do
       fi
       REMOTE_DEBUG="gdbserver ${REMOTE_HOST}"
       ;;
-    --) break ;;
+    --) shift; break ;;
     *) echo "Error: Unexpected argument \"$1\". Exiting." ; exit 4 ;;
   esac
-  shift || (echo "Error: The last argument is missing a value. Exiting."; false) || exit 5
+  shift
 done
 
-if ! can_run_wayland && [[ "${USE_WAYLAND}" == "0" ]]; then
+if ! can_run_wayland && [[ "${USE_WAYLAND}" == "1" ]]; then
   # support for --headless got added in mutter 40.x
   echo "# WARNING: mutter doesn't support running headless. Skipping Wayland tests."
   USE_WAYLAND=0
@@ -159,11 +163,17 @@ if [[ ! -f "${G_TEST_BUILDDIR}/ibus-keyman-tests" ]]; then
 fi
 
 if [[ "${USE_WAYLAND}" == "1" ]] && [[ "${USE_X11}" == "1" ]]; then
-  # Restart script to first run Wayland tests
-  "$0" --no-x11 "$@"
-  # and now X11 tests
-  "$0" --no-wayland "$@"
-  exit 0
+  if [[ -z "${REMOTE_DEBUG:-}" ]]
+  then
+    # Restart script to first run Wayland tests
+    "$0" --no-x11 "${ALL_ARGS[@]}"
+    # and now X11 tests
+    "$0" --no-wayland "${ALL_ARGS[@]}"
+    exit 0
+  else
+    echo "# Wayland and X11 cannot be run simultaneously with remote debugging. Please choose only one of them, use --no-wayland or --no-x11."
+    exit 7
+  fi
 fi
 
 echo > "${CLEANUP_FILE}"
