@@ -31,7 +31,6 @@
     "@keymanapp/common-test-resources": "*",
     "@keymanapp/common-types": "*",
     "@keymanapp/resources-gosh": "*",
-    "c8": "^7.12.0",
     "combine-source-map": "^0.8.0",
     "typescript": "^5.4.5"
   },
