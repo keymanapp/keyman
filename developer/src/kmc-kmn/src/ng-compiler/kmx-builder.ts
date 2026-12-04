@@ -129,19 +129,21 @@ export class KmxBuilder {
 
   private addCompStore(dwSystemID: DwSystemID, dpName: string, dpString: string) {
     //TODO: error if dpName or dpString are null or undefined
-    this.model.compStoreStrings.push(dpName);
-    this.model.compStoreStrings.push(dpString);
-    this.model.compStores.push(new CompStore(
-      dwSystemID,
-      this.storeStringIndex,
-      this.storeStringIndex+1
-    ));
     //TODO-NG-COMPILER: error for duplicate store name
-    if (dpName.length > 0 && !this.model.storeNames.has(dpName)) {
-      this.model.storeNames.set(dpName, this.storeNameIndex);
-      this.storeNameIndex += 1;
+    if (!this.model.storeNames.has(dpName)) {
+      this.model.compStoreStrings.push(dpName);
+      this.model.compStoreStrings.push(dpString);
+      this.model.compStores.push(new CompStore(
+        dwSystemID,
+        this.storeStringIndex,
+        this.storeStringIndex+1
+      ));
+      if (dpName.length > 0) {
+        this.model.storeNames.set(dpName, this.storeNameIndex);
+        this.storeNameIndex += 1;
+      }
+      this.storeStringIndex += 2; // dpName, dpString
     }
-    this.storeStringIndex += 2;
   }
 
   private stripQuoteMarks(text: string): string {
@@ -186,26 +188,26 @@ export class KmxBuilder {
   ) {
     //TODO: error if dpName, dpMatch, dpNoMatch are null or undefined
     //TODO: error if dpName zero length
-    this.model.compGroupStrings.push(dpName);
-    this.model.compGroupStrings.push(dpMatch);
-    this.model.compGroupStrings.push(dpNoMatch);
-    this.model.compGroups.push(new CompGroup(
-      this.groupStringIndex,
-      dpKeyArray,
-      this.groupStringIndex+1,
-      this.groupStringIndex+2,
-      cxKeyArray,
-      fUsingKeys
-    ));
     //TODO-NG-COMPILER: error for duplicate group name
     if (!this.model.groupNames.has(dpName)) {
+      this.model.compGroupStrings.push(dpName);
+      this.model.compGroupStrings.push(dpMatch);
+      this.model.compGroupStrings.push(dpNoMatch);
+      this.model.compGroups.push(new CompGroup(
+        this.groupStringIndex,
+        dpKeyArray,
+        this.groupStringIndex+1,
+        this.groupStringIndex+2,
+        cxKeyArray,
+        fUsingKeys
+      ));
       this.model.groupNames.set(dpName, this.groupNameIndex);
-      this.groupNameIndex += 1;
       if (debug) {
         this.addCompStore(DwSystemID.TSS_DEBUG_LINE, `G${this.groupNameIndex} ${dpName}`, `${lineNum}`);
       }
+      this.groupNameIndex   += 1;
+      this.groupStringIndex += 3; // dpName, dpMatch, dpNoMatch
     }
-    this.groupStringIndex += 3;
   }
 
   private buildBegins(debug: boolean=true) {
