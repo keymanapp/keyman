@@ -24,15 +24,45 @@ public extension Notification.Name {
   static let inputMethodEnabled = Notification.Name("input.method.enabled")
 }
 
+enum UninstallState: String, CaseIterable, Identifiable {
+  case notUninstalling
+  case removingInputMethod
+  case removingSettings
+  case removingData
+  case removingConfigurationApp
+  case uninstallComplete
+
+  var id: Self { self }
+  
+  var label: LocalizedStringKey {
+    switch self {
+    case .notUninstalling:
+      return ""
+    case .removingInputMethod:
+      return "Removing Keyman Input Method"
+    case .removingSettings:
+      return "Removing Keyman settings"
+    case .removingData:
+      return "Removing Keyman data"
+    case .removingConfigurationApp:
+      return "Removing Keyman Configuration app"
+    case .uninstallComplete:
+      return "Uninstallation complete"
+    }
+  }
+}
+
 private let installationArgument = "installation"
 
 @MainActor // run on the main actor since data is published directly to the UI
 public class InstallationContainer : ObservableObject {
-  // used to determine whether the installation window should be displayed
+  // should the installation window be displayed
   @Published var installInProgress: Bool = false
-  // used to determine whether the installation window should be displayed with error
+  // should the installation window be displayed with error
   @Published var invalidInputMethod: Bool = false
-
+  // the current state of uninstallation
+  @Published var uninstallState: UninstallState
+  
   public var installationPhase: InstallationPhase {
     return self.installationCheck.installationPhase
   }
@@ -42,14 +72,27 @@ public class InstallationContainer : ObservableObject {
   }
 
   fileprivate let installationCheck: InstallationCheck
+  fileprivate let packageRepository: PackageRepo
   fileprivate let defaultsRepository: DefaultsRepo
   fileprivate let inputMethodUtil: InputMethodUtil
   
   public init() {
     let isLaunchedByInstaller = InstallationContainer.isLaunchedByInstaller()
-    
+ 
+    // create the package repository, gaining access to the app group container directory
+    do {
+      try self.packageRepository = PackageRepository()
+      Logger.app.log("Found documents group container")
+    } catch KeymanPathError.groupContainerNotFound {
+      Logger.app.error("Document group container not found")
+      fatalError("Document group container not found.")
+    } catch {
+      Logger.app.error("Unable to access documents in group container, error \(error as NSError, privacy: .public)")
+      fatalError("Unable to access documents in group container.")
+    }
+
     let defaultsRepo: DefaultsRepository
-    // create the settings repository, gaining access to the app group UserDefaults
+    // create the defaults repository, gaining access to the app group UserDefaults
     do {
       defaultsRepo = try DefaultsRepository(suiteName: InputMethodUtil.groupId)
       Logger.app.log("found group container")
@@ -79,6 +122,8 @@ public class InstallationContainer : ObservableObject {
     }
     self.installInProgress = installationPhase.isActiveInstallation
 
+    self.uninstallState = .notUninstalling
+    
     self.registerObservers()
 
     // If we can now confirm that the user restarted (the final task), then the installation
@@ -156,7 +201,8 @@ public class InstallationContainer : ObservableObject {
       self,
       selector: #selector(self.handleInputSourcesChanged(_:)),
       name: notificationName,
-      object: nil // Observe notifications from any sender
+      object: nil, // Observe notifications from any sender
+      suspensionBehavior: .deliverImmediately
     )
   }
 
@@ -372,9 +418,12 @@ public class InstallationContainer : ObservableObject {
     case .prepareNewRepair:
       completedTask = true
     case .enableInputMethod:
-      completedTask = self.enableKeymanInputMethod()
+      completedTask = self.registerAndEnableKeymanInputMethod()
     case .confirmEnabled:
-      completedTask = true
+      completedTask = self.isKeymanInputMethodEnabled()
+      if !completedTask {
+        self.restartConfigurationApp()
+      }
     case .requestAccess:
       completedTask = self.requestAccessibility()
     case .confirmAccess:
@@ -569,7 +618,7 @@ public class InstallationContainer : ObservableObject {
    * ask the system to enable the Keyman input method
    * register it first, just to be safe
    */
-  public func enableKeymanInputMethod() -> Bool {
+  public func registerAndEnableKeymanInputMethod() -> Bool {
     var success = self.inputMethodUtil.registerKeymanInputMethod()
     if success {
       success = self.inputMethodUtil.enableKeymanInputMethod()
@@ -600,6 +649,26 @@ public class InstallationContainer : ObservableObject {
   }
 
   /**
+   * Restart the configuration app so that it will be able to query whether the
+   * input method is enabled and receive an accurate response.
+   */
+  public func restartConfigurationApp() {
+    Logger.app.debug("restartConfigurationApp")
+    let url = Bundle.main.bundleURL
+    
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+    process.arguments = ["-n", url.path]
+    
+    do {
+      try process.run()
+      NSApp.terminate(nil)
+    } catch {
+      Logger.app.error("failed to relaunch app: \(error)")
+    }
+  }
+
+  /**
    * kill the Keyman Input Method process
    */
   public func killKeymanInputMethod() -> Bool {
@@ -611,5 +680,73 @@ public class InstallationContainer : ObservableObject {
    */
   public func disableKeymanInputMethod() -> Bool {
     return self.inputMethodUtil.disableKeymanInputMethod()
+  }
+  
+  /**
+   */
+  @MainActor
+  public func uninstall() async {
+    Logger.app.debug("uninstall")
+    self.uninstallState = .removingInputMethod
+    if self.inputMethodUtil.uninstallKeyman() {
+      Logger.app.debug("uninstall, removed input method")
+    }
+    try? await Task.sleep(for: .milliseconds(500)) // brief delay to make progress readable
+    
+    self.uninstallState = .removingSettings
+    self.defaultsRepository.clearDefaults()
+    Logger.app.debug("uninstall, removed settings")
+    try? await Task.sleep(for: .milliseconds(500)) // brief delay to make progress readable
+    
+    self.uninstallState = .removingData
+    self.packageRepository.deleteContainer()
+    Logger.app.debug("uninstall, removed data")
+    try? await Task.sleep(for: .milliseconds(500)) // brief delay to make progress readable
+
+    self.uninstallState = .removingConfigurationApp
+    try? await Task.sleep(for: .milliseconds(300)) // brief delay to make progress readable
+    self.trashConfigApp()
+    Logger.app.debug("uninstall, removed config app")
+  }
+  
+  /**
+   * move the config app to the trash and terminate it
+   */
+  private func trashConfigApp() {
+    let appURL = Bundle.main.bundleURL
+    let fileManager = FileManager.default
+    
+    // try to move the app to the trash
+    do {
+      try fileManager.trashItem(at: appURL, resultingItemURL: nil)
+      NSApp.terminate(nil)
+      return
+    } catch let error as NSError {
+      // Code 513 = NSFileWriteNoPermissionError (-5000 = afpAccessDenied)
+      guard error.domain == NSCocoaErrorDomain && error.code == 513 else {
+        Logger.app.error("failed to move app to Trash: \(error)")
+        return
+      }
+    }
+    
+    // if app cannot be moved to trash due to insufficient permissions, then delete it via AppleScript
+    let escapedAppPath = appURL.path.replacingOccurrences(of: "\"", with: "\\\"")
+    let promptMessage = "Keyman Configuration is going to remove itself from the Applications folder."
+
+    let appleScriptSource = """
+    do shell script "rm -rf \\"\(escapedAppPath)\\"" with prompt "\(promptMessage)" with administrator privileges
+    """
+    
+    var errorDict: NSDictionary?
+    if let script = NSAppleScript(source: appleScriptSource) {
+      script.executeAndReturnError(&errorDict)
+      if let errorDict {
+        // User canceled the Touch ID / password prompt (error -128) or another error occurred
+        Logger.app.error("admin uninstall canceled or failed: \(errorDict)")
+        return
+      }
+    }
+
+    NSApp.terminate(nil)
   }
 }

@@ -79,6 +79,7 @@ public class InputMethodUtil {
   /**
    * returns true if the specified bundleId is enabled
    */
+  @MainActor
   public func isKeymanInputMethodEnabled() -> Bool {
     return self.isInputMethodEnabled(bundleId: InputMethodUtil.keymanBundleId)
   }
@@ -87,6 +88,7 @@ public class InputMethodUtil {
    * attempts to register the Keyman input method and returns true if successful
    * a newly installed input method must be registered before enabling
    */
+  @MainActor
   public func registerKeymanInputMethod() -> Bool {
     return self.registerInputMethod(bundleId: InputMethodUtil.keymanBundleId)
   }
@@ -94,6 +96,7 @@ public class InputMethodUtil {
   /**
    * attempts to enable the Keyman input method and returns true if successful
    */
+  @MainActor
   public func enableKeymanInputMethod() -> Bool {
     return self.enableInputMethod(bundleId: InputMethodUtil.keymanBundleId)
   }
@@ -101,6 +104,7 @@ public class InputMethodUtil {
   /**
    * attempts to select the Keyman input method and returns true if successful
    */
+  @MainActor
   public func selectKeymanInputMethod() -> Bool {
     return self.selectInputSource(inputSourceId: InputMethodUtil.keymanBundleId)
   }
@@ -108,6 +112,7 @@ public class InputMethodUtil {
   /**
    * attempts to disable the Keyman input method and returns true if successful
    */
+  @MainActor
   public func disableKeymanInputMethod() -> Bool {
     return self.disableInputMethod(bundleId: InputMethodUtil.keymanBundleId)
   }
@@ -123,11 +128,13 @@ public class InputMethodUtil {
    * uninstalls the Keyman input method
    * note: commenting out for now as default security settings prevent us from deleting the app
    */
-//  public func uninstallKeyman() {
-//    _ = self.killKeymanInputMethod()
-//    _ = self.disableKeymanInputMethod()
-//    self.deleteKeyman()
-//  }
+  @MainActor
+  public func uninstallKeyman() -> Bool {
+    _ = self.killKeymanInputMethod()
+    _ = self.disableKeymanInputMethod()
+    self.deleteKeyman()
+    return true
+  }
   
   /**
    * Returns version number string for the specifed app located at `~/Library/Input Methods`
@@ -411,8 +418,8 @@ public class InputMethodUtil {
   }
 
   /**
-   * Kill the application with the specified bundle Id
-   * This is only permitted when running outside sandbox
+   * Kill the application with the specified bundle ID.
+   * This is only permitted when running outside a sandbox.
    */
   func killApplication(bundleId: String) -> Bool {
     let runningApps = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId)
@@ -421,7 +428,7 @@ public class InputMethodUtil {
     Logger.setup.debug("Running app count for \(bundleId, privacy: .public) = \(runningApps.count)")
     if let runningApp = runningApps.first {
       let processId = runningApp.processIdentifier
-      didTerminate = runningApp.terminate()
+      didTerminate = runningApp.forceTerminate()
       Logger.setup.log("process \(processId) for \(bundleId, privacy: .public) was terminated: \(didTerminate)")
     }
     
@@ -440,7 +447,7 @@ public class InputMethodUtil {
    */
   func getInputSource(bundleId: String) -> TISInputSource? {
     let properties: [String: Any] = [
-      kTISPropertyInputSourceID as String: bundleId
+      kTISPropertyBundleID as String: bundleId
     ]
     let inputSourceList = TISCreateInputSourceList(properties as CFDictionary, true)
     guard let sources = inputSourceList?.takeRetainedValue() as? [TISInputSource],
@@ -453,12 +460,55 @@ public class InputMethodUtil {
     return targetSource
   }
   
+  func logEnabledInputSourceList() {
+    if let enabledList = CFPreferencesCopyAppValue(
+        "AppleEnabledInputSources" as CFString,
+        "com.apple.HIToolbox" as CFString
+    ) as? [[String: Any]] {
+      Logger.setup.debug("list of enabled input sources from HIToolbox: \(enabledList, privacy: .public)")
+    }
+  }
+
+  @MainActor
+  func logKeymanIncludedInInputSourceList() {
+    Logger.setup.debug("Keyman input source is contained in list of enabled input sources: \(self.isInputSourceEnabled(sourceID: InputMethodUtil.keymanBundleId))")
+  }
+  
+  func isInputSourceEnabled(sourceID: String) -> Bool {
+    // Filter specifically by the Input Source ID
+    let filter = [
+      kTISPropertyBundleID as String: sourceID
+    ] as CFDictionary
+    
+    // Passing `false` for `includeAllInstalled` returns ONLY enabled sources
+    guard let list = TISCreateInputSourceList(filter, false)?.takeRetainedValue() as? [TISInputSource] else {
+      return false
+    }
+    
+    Logger.setup.debug("isInputSourceEnabled list: \(list, privacy: .public)")
+    
+    return !list.isEmpty
+  }
+
   /**
    * returns true if the input method with the specified bundleId is enabled
    */
+  @MainActor
   func isInputMethodEnabled(bundleId: String) -> Bool {
     var enabled = false
+
+    Logger.setup.debug("entered isInputMethodEnabled")
+
+    self.logKeymanIncludedInInputSourceList()
+    self.logEnabledInputSourceList()
     
+    // synchronize
+    Logger.setup.debug("isInputMethodEnabled: synchronizing preferences for com.apple.HIToolbox...")
+    CFPreferencesAppSynchronize("com.apple.HIToolbox" as CFString)
+
+    self.logKeymanIncludedInInputSourceList()
+    self.logEnabledInputSourceList()
+
     if let inputSource = self.getInputSource(bundleId: bundleId) {
       let enabledValue = TISGetInputSourceProperty(inputSource, kTISPropertyInputSourceIsEnabled)
       if let cfType = enabledValue {
@@ -485,6 +535,7 @@ public class InputMethodUtil {
    * register the newly installed input method with the specified bundleId
    * this will allow a `TISInputSourceRef` to be obtained to access the input source
    */
+  @MainActor
   func registerInputMethod(bundleId: String) -> Bool {
     var success = false
     
@@ -511,24 +562,53 @@ public class InputMethodUtil {
   /**
    * attempts to enable the input method with the specified bundleId, returns true if successful
    */
+  @MainActor
   func enableInputMethod(bundleId: String) -> Bool {
-    var success = false
-    if let inputSource = self.getInputSource(bundleId: bundleId) {
-      let result = TISEnableInputSource(inputSource)
-      success = result == noErr
-      if (success) {
-        Logger.setup.log("enableInputMethod for bundle ID '\(bundleId, privacy: .public)': success")
-      } else {
-        Logger.setup.error("enableInputMethod for bundle ID '\(bundleId, privacy: .public)' failed, result = \(result)")
-        LogUtil.errorBreadcrumb("enableInputMethod for bundle ID '\(bundleId)' failed, result = \(result)", category: .setup)
+    // register Keyman so it can be found when searching the input sources
+//    _ = self.registerKeymanInputMethod()
+    
+//    if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?InputSources") {
+//        NSWorkspace.shared.open(url)
+//    }
+
+    let settingsBundleID = "com.apple.SystemSettings"
+    let runningSettings = NSRunningApplication.runningApplications(withBundleIdentifier: settingsBundleID)
+    
+    // terminate System Settings if it is currently running so it does not block navigating to input sources
+    for app in runningSettings {
+      app.terminate()
+    }
+    
+    // give Settings a short delay to fully exit before launching the deep link.
+    let delay: TimeInterval = runningSettings.isEmpty ? 0.0 : 0.4
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+      var success = false
+      if let inputSource = self.getInputSource(bundleId: bundleId) {
+        let result = TISEnableInputSource(inputSource)
+        success = result == noErr
+        if (success) {
+          Logger.setup.log("enableInputMethod for bundle ID '\(bundleId, privacy: .public)': success")
+        } else {
+          Logger.setup.error("enableInputMethod for bundle ID '\(bundleId, privacy: .public)' failed, result = \(result)")
+          LogUtil.errorBreadcrumb("enableInputMethod for bundle ID '\(bundleId)' failed, result = \(result)", category: .setup)
+        }
+      }
+      
+      // if enable fails, then open System Settings so the user can enable Keyman
+      if !success {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?InputSources") {
+          NSWorkspace.shared.open(url)
+        }
       }
     }
-    return success
+    
+    return true
   }
   
   /**
    * attempts to disable the input method with the specified bundleId, returns true if successful
    */
+  @MainActor
   func disableInputMethod(bundleId: String) -> Bool {
     var success = false
     if let inputSource = self.getInputSource(bundleId: bundleId) {
@@ -548,26 +628,27 @@ public class InputMethodUtil {
    * deletes the Keyman input method
    * note: commenting out for now as default security settings prevent us from deleting the app
    */
-//  func deleteKeyman() {
-//    let fileManager = FileManager.default
-//    if let keymanFile = self.pathUtil.buildInputMethodPathUrl(fileName: keymanInputMethodApplicationName) {
-//      do {
-//        try fileManager.removeItem(at: keymanFile)
-//        print("Successfully deleted Keyman.app")
-//      } catch {
-//        print("Error deleting Keyman.app: \(error)")
-//      }
-//    } else {
-//      print("Keyman.app not found")
-//    }
-//  }
+  func deleteKeyman() {
+    let fileManager = FileManager.default
+    if let keymanFile = self.pathUtil.buildInputMethodPathUrl(fileName: keymanInputMethodApplicationName) {
+      do {
+        try fileManager.removeItem(at: keymanFile)
+        print("Successfully deleted Keyman.app")
+      } catch {
+        print("Error deleting Keyman.app: \(error)")
+      }
+    } else {
+      print("Keyman.app not found")
+    }
+  }
   
   /**
    * select the input source with the specified input source id and return true if successful
    */
+  @MainActor
   public func selectInputSource(inputSourceId: String) -> Bool {
     let properties: [String: Any] = [
-      kTISPropertyInputSourceID as String: inputSourceId
+      kTISPropertyBundleID as String: inputSourceId
     ]
     let inputSourceList = TISCreateInputSourceList(properties as CFDictionary, false)
     guard let sources = inputSourceList?.takeRetainedValue() as? [TISInputSource],
