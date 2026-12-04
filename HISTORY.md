@@ -1,5 +1,20 @@
 # Keyman Version History
 
+## 20.0.13 alpha 2026-12-04
+
+* chore(linux): upgrade image before running tests (#17045)
+* fix(windows): move low level keyboard hook into its own thread (#17004)
+* maint: upgrade to Node.js 26.14.0 (#17030)
+* chore(deps): bump minimatch and node-gyp in /developer/src/server/src/win32/trayicon/addon-src (#16999)
+* chore(deps): bump ws from 8.21.0 to 8.23.0 (#17068)
+* chore(deps-dev): bump js-yaml from 3.14.2 to 3.15.2 (#17069)
+* chore(deps): bump qs from 6.16.0 to 6.17.1 (#16920)
+* chore(deps): bump fast-uri from 3.1.7 to 3.1.9 (#16896)
+* chore(deps): bump body-parser from 2.3.0 to 2.4.0 (#16897)
+* chore(deps): bump proxy-addr from 2.0.7 to 2.0.8 (#16797)
+* chore(deps-dev): bump cross-spawn from 7.0.6 to 7.1.2 (#17070)
+* chore(deps): bump multer from 2.4.0 to 2.5.0 (#16898)
+
 ## 20.0.12 alpha 2026-12-01
 
 * chore: automate retrieval of node version for Windows ARM build (#17037)
