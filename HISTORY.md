@@ -1,5 +1,14 @@
 # Keyman Version History
 
+## 20.0.12 alpha 2026-12-01
+
+* chore: automate retrieval of node version for Windows ARM build (#17037)
+* chore: add bash script name to arm64 windows test action (#17039)
+
+## 20.0.11 alpha 2026-11-23
+
+* fix(resources): auto retry for pr-build-status github API calls (#16997)
+
 ## 20.0.10 alpha 2026-11-18
 
 * docs(common): add dependencies document (#16967)
