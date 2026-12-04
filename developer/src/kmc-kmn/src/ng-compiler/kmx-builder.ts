@@ -19,8 +19,8 @@ import { VKeyName } from './kmx-constants.js'
 export class KmxBuilder {
   /** the KmxModel to be built */
   private readonly model   = new KmxModel();
-  private storeIndex       = 0;
-  private groupIndex       = 0;
+  private storeNameIndex   = 0;
+  private groupNameIndex   = 0;
   private storeStringIndex = 0;
   private groupStringIndex = 0;
 
@@ -138,8 +138,8 @@ export class KmxBuilder {
     ));
     //TODO-NG-COMPILER: error for duplicate store name
     if (dpName.length > 0 && !this.model.storeNames.has(dpName)) {
-      this.model.storeNames.set(dpName, this.storeIndex);
-      this.storeIndex += 1;
+      this.model.storeNames.set(dpName, this.storeNameIndex);
+      this.storeNameIndex += 1;
     }
     this.storeStringIndex += 2;
   }
@@ -199,11 +199,11 @@ export class KmxBuilder {
     ));
     //TODO-NG-COMPILER: error for duplicate group name
     if (!this.model.groupNames.has(dpName)) {
-      this.model.groupNames.set(dpName, this.groupIndex);
+      this.model.groupNames.set(dpName, this.groupNameIndex);
+      this.groupNameIndex += 1;
       if (debug) {
-        this.addCompStore(DwSystemID.TSS_DEBUG_LINE, `G${this.groupIndex} ${dpName}`, `${lineNum}`);
+        this.addCompStore(DwSystemID.TSS_DEBUG_LINE, `G${this.groupNameIndex} ${dpName}`, `${lineNum}`);
       }
-      this.groupIndex += 1;
     }
     this.groupStringIndex += 3;
   }
