@@ -55,7 +55,8 @@
     "exclude-after-remap": true,
     "exclude": [
       "src/import/",
-      "test/"
+      "test/",
+      "src/*.d.ts"
     ]
   },
   "repository": {

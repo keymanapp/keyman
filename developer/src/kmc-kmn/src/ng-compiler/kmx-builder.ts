@@ -131,12 +131,13 @@ export class KmxBuilder {
     //TODO: error if dpName or dpString are null or undefined
     //TODO-NG-COMPILER: error for duplicate store name
     if (!this.model.storeNames.has(dpName)) {
-      this.model.compStoreStrings.push(dpName);
+      // dpString output before dpName in KMX
       this.model.compStoreStrings.push(dpString);
+      this.model.compStoreStrings.push(dpName);
       this.model.compStores.push(new CompStore(
         dwSystemID,
-        this.storeStringIndex,
-        this.storeStringIndex+1
+        this.storeStringIndex+1,
+        this.storeStringIndex
       ));
       if (dpName.length > 0) {
         this.model.storeNames.set(dpName, this.storeNameIndex);
