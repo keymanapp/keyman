@@ -1,7 +1,9 @@
-import * as os from 'os';
+/*
+ * Keyman is copyright (C) SIL Global. MIT License.
+ */
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { CTrayIconContainer } = require(os.arch() == 'ia32' ? "./addon" : "./addon.x64");
+const { CTrayIconContainer } = require("./addon");
 
 class WindowsTrayicon {
 	__itemCallbacks: any[];
