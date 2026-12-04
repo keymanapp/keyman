@@ -270,6 +270,14 @@ describe("KmxBuilder Tests", () => {
         assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_DEBUG_LINE, 'BANSI', '1'));
         assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_DEBUG_LINE, 'G0 one', '2'));
       });
+      it("can handle a default ANSI begin (debug)", () => {
+        const builder = stringToKmxBuilder('begin > use(one)\ngroup(one)');
+        builder.build(true);
+        assert.equal(builder['model'].groupNames.get('one'),   0);
+        assert.equal(builder['model'].startGroup_ANSI, 0);
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_DEBUG_LINE, 'BANSI', '1'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_DEBUG_LINE, 'G0 one', '2'));
+      });
     });
     it("can provide in-memory model for baseline keyboards", function() {
       if (!existsSync(PATH_TO_BASELINE)) {
