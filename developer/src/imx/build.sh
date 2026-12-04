@@ -6,9 +6,10 @@ THIS_SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
 ## END STANDARD BUILD SCRIPT INCLUDE
 
 builder_describe \
-  "Keyman Developer Samples" \
+  "Keyman Developer IMX" \
   clean configure build test publish install \
-  :imsample
+  :imsample \
+  :cs_pinyin
 
 builder_parse "$@"
 
