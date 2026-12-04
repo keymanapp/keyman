@@ -68,10 +68,16 @@ jobs:
       with:
         python-version: '3.13'
 
+    - name: Extract expected node.js version from package.json/engines.node
+      shell: bash
+      run: |
+        EXPECTED_NODE_VERSION="$(jq -r .engines.node package.json)"
+        echo "Found expected Node version $EXPECTED_NODE_VERSION"
+        echo "EXPECTED_NODE_VERSION=$EXPECTED_NODE_VERSION" >> "$GITHUB_ENV"
+
     - uses: actions/setup-node@v6
       with:
-        # This needs to be kept in sync with minimum-versions.sh
-        node-version: '20.19'
+        node-version: '${{ env.EXPECTED_NODE_VERSION }}'
         # As of Dec 2025, ngrok not yet supported on ARM Windows,
         # google-closure-compiler (and others?) does not support arm64 yet, so
         # use the x64 version of node. This is needed to avoid `npm ci` failure,
