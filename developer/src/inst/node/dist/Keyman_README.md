@@ -1,6 +1,6 @@
 # Bundled node.js
 
-We bundle node with Keyman Developer. As of v20, the node distributable files
+We bundle node with Keyman Developer. As of Keyman 20, the node distributable files
 are stored at https://downloads.keyman.com/windows/deps/node/ and downloaded
 during a release build.
 

@@ -26,7 +26,7 @@ KEYMAN_MIN_TARGET_VERSION_WEB_OPERA=58.0      # TBD
 KEYMAN_MIN_TARGET_VERSION_WEB_SAFARI=13.0     # iOS 13.0, macOS 10.13.6+
 
 # Dependency minimum versions
-KEYMAN_MIN_VERSION_NODE_MAJOR=26              # node.js version source of truth is /package.json:/engines/node; use KEYMAN_USE_NVM to automatically update; also in core-arm64-windows-test.yml
+KEYMAN_MIN_VERSION_NODE_MAJOR=26              # node.js version source of truth is /package.json:/engines/node; use KEYMAN_USE_NVM to automatically update
 KEYMAN_MIN_VERSION_NPM=11.21.3                # alongside node.js 26
 KEYMAN_MIN_VERSION_EMSCRIPTEN=3.1.64          # Use KEYMAN_USE_EMSDK to automatically update to this version
 KEYMAN_MIN_VERSION_VISUAL_STUDIO=2022         # Visual Studio 2022, see /docs/build/windows.md for workloads and components
