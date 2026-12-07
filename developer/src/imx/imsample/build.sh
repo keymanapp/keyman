@@ -19,7 +19,7 @@ X64_TARGET="$X64_TARGET_PATH/imsample.x64.dll"
 
 builder_describe_outputs \
   configure:project    /resources/build/win/delphi_environment_generated.inc.sh \
-  build:project        /developer/src/samples/imsample/$X64_TARGET
+  build:project        /developer/src/imx/imsample/$X64_TARGET
 
 #-------------------------------------------------------------------------------------------------------------------
 
