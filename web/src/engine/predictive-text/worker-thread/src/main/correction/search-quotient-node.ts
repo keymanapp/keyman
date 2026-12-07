@@ -248,4 +248,16 @@ export abstract class SearchQuotientNode implements CorrectionSearchable<SearchN
     this.childQueues.forEach((buf) => buf.push(result));
     return true;
   }
+
+  hasCommonAncestor(node: SearchQuotientNode): boolean {
+    if(node == this) {
+      return !!this;
+    } else if(node.inputCount == this.inputCount) {
+      return !!node.parents.find((p) => this.parents.find((p2) => p.hasCommonAncestor(p2)));
+    } else if(node.inputCount > this.inputCount) {
+      return !!node.parents.find((p) => p.hasCommonAncestor(this));
+    } else {
+      return !!this.parents.find((p) => node.hasCommonAncestor(p));
+    }
+  }
 }
