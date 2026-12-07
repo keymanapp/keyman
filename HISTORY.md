@@ -1,5 +1,9 @@
 # Keyman Version History
 
+## 20.0.14 alpha 2026-12-07
+
+* chore(web): fix indentation (#17077)
+
 ## 20.0.13 alpha 2026-12-04
 
 * chore(linux): upgrade image before running tests (#17045)
