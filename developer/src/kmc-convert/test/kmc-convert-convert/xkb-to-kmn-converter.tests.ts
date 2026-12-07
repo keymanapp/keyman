@@ -10,7 +10,7 @@ import 'mocha';
 import { assert } from 'chai';
 //import * as NodeAssert from 'node:assert';
 import { compilerTestCallbacks, compilerTestOptions, makePathToFixture } from './../helpers/index.js';
-import { /*ActionStateOutput, KeylayoutFileData,*/ XkbToKmnConverter } from '../../src/kmc-convert-convert/xkb-to-kmn-converter.js';
+import { /*ActionStateOutput, KeylayoutFileData,*/ XkbToKmnConverter, Rule } from '../../src/kmc-convert-convert/xkb-to-kmn-converter.js';
 import { XkbFileReader } from '../../src/kmc-convert-read/xkb-file-reader.js';
 //import { ConverterMessages } from '../../src/converter-messages.js';
 
@@ -278,7 +278,7 @@ describe('XkbToKmnConverter', function () {
     // ProcessedData from usable file
     const inputFilename = makePathToFixture('../data/tests-xkb-kmn/XKB_complete.xkb');
     const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
-    const converted = sut.unitTestEndpoints.convert(read, inputFilename.replace(/\.xkb$/, '.kmn'));
+    const converted = sut.unitTestEndpoints.convert(read, inputFilename);
 
     // ProcessedData from unavailable file
     const inputFilenameUnavailable = makePathToFixture('../data/tests-xkb-kmn/XKB_unavailable.xkb');
@@ -307,177 +307,139 @@ describe('XkbToKmnConverter', function () {
       assert.isNull(convertedRule);
     });
   });
-  //..................................................................
 
+  describe('Xkb-kmn: completeType', function () {
+    const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
 
-  describe('TODO Xkb-kmn: createRuleData', function () {
-    it(" TODO ", async function () {
-      assert.isTrue(true);
+    const key = '<AE01>';
+
+    const array_sym =
+      [['symbols[Group1]=[1,exclam,onesuperior,exclamdown]', 'Group1', '1', '1,exclam,onesuperior,exclamdown'],
+      ['symbols[Group2]=[1,exclam,bar,exclamdown]', 'Group2', '2', '1,exclam,bar,exclamdown'],
+      ['symbols[Group3]=[ampersand,1]', 'Group3', '3', 'ampersand,1'],
+      ['symbols[Group4]=[1,exclam]', 'Group4', '4', '1,exclam']];
+
+    const array_type =
+      [['type[group1]="FOUR_LEVEL"', 'group1', '1', 'FOUR_LEVEL'],
+      ['type[group2]="FOUR_LEVEL"', 'group2', '2', 'FOUR_LEVEL']];
+
+    const array_type_result =
+      [['type[group1]="FOUR_LEVEL"', 'group1', '1', 'FOUR_LEVEL'],
+      ['type[group2]="FOUR_LEVEL"', 'group2', '2', 'FOUR_LEVEL'],
+      ['type[group3]="TWO_LEVEL"', 'group3', '3', 'TWO_LEVEL'],
+      ['type[group4]="TWO_LEVEL"', 'group4', '4', 'TWO_LEVEL']];
+
+    [
+      // ToDo kmc-convert should work when issue #17032 is done
+      // [key, [array_type[1], array_type[1]], array_sym, array_type_result],
+      // [key, [array_type[0], array_type[0], array_type[0], array_type[0], array_type[0], array_type[0]], array_sym, array_type_result],
+      // [key, [array_type_result[3], array_type_result[2], array_type[0], array_type[1]], array_sym, array_type_result],
+
+      [key, array_type, array_sym, array_type_result],
+      [key, [array_type[0]], array_sym, array_type_result],
+      [key, [array_type[0], array_type[1]], array_sym, array_type_result],
+      [key, [array_type[0], array_type[1], array_type_result[2]], array_sym, array_type_result],
+      [key, [array_type[0], array_type[1], array_type_result[2], array_type_result[3]], array_sym, array_type_result],
+
+      [key, [], array_sym, array_type_result],
+      ['', array_type, array_sym, null],
+      [key, array_type, [], null],
+      [key, [], [], null],
+      [[], [], [], null],
+      [null, array_type, array_sym, null],
+      [key, null, array_sym, null],
+      [key, array_type, null, null],
+      [undefined, array_type, array_sym, null],
+      [key, undefined, array_sym, null],
+      [key, array_type, undefined, null],
+      ['unknown', array_type, array_sym, null],
+      [key, 'unknown', array_sym, null],
+      [key, array_type, 'unknown', null],
+      [key, ['unknown'], array_sym, null],
+      [key, array_type, ['unknown'], null],
+
+    ].forEach(function (values) {
+      it(("completeType() should return '" + (array_type_result.length > 0 ? 'a result' : 'null')), async function () {
+        const result = sut.unitTestEndpoints.completeType(values[0] as string, values[1] as string[][], values[2] as string[][]);
+        assert.deepEqual(result, values[3]);
+      });
     });
   });
-  describe('TODO Xkb-kmn: replaceNamesWithCharacter', function () {
-    it(" TODO ", async function () {
-      assert.isTrue(true);
+
+  describe('Xkb-kmn: createRuleData', function () {
+
+    const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
+    const sutR = new XkbFileReader(compilerTestCallbacks);
+    [
+      [
+        ['../data/tests-xkb-kmn/XKB_test.xkb'],
+        [
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, '', 'K_A', new TextEncoder().encode('a')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT', 'K_A', new TextEncoder().encode('A')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_A', new TextEncoder().encode('A')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'RALT', 'K_A', new TextEncoder().encode('æ')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT CAPS RALT', 'K_A', new TextEncoder().encode('æ')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT RALT', 'K_A', new TextEncoder().encode('Æ')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS RALT', 'K_A', new TextEncoder().encode('Æ')),
+
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, '', 'K_S', new TextEncoder().encode('s')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT', 'K_S', new TextEncoder().encode('S')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_S', new TextEncoder().encode('S')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'RALT', 'K_S', new TextEncoder().encode('ſ')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT CAPS RALT', 'K_S', new TextEncoder().encode('ſ')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT RALT', 'K_S', new TextEncoder().encode('ẞ')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS RALT', 'K_S', new TextEncoder().encode('ẞ')),
+
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, '', 'K_D', new TextEncoder().encode('d')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT', 'K_D', new TextEncoder().encode('D')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_D', new TextEncoder().encode('D')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'RALT', 'K_D', new TextEncoder().encode('ð')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT CAPS RALT', 'K_D', new TextEncoder().encode('ð')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT RALT', 'K_D', new TextEncoder().encode('Ð')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS RALT', 'K_D', new TextEncoder().encode('Ð'))
+        ]
+      ],
+      /* TODO kmc-convert when iss 16033 is done, NCAPS should work
+        ['../data/tests-xkb-kmn/XKB_test.xkb'],
+        [
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'NCAPS', 'K_A', new TextEncoder().encode('a')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT', 'K_A', new TextEncoder().encode('A')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_A', new TextEncoder().encode('A')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'RALT', 'K_A', new TextEncoder().encode('æ')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT CAPS RALT', 'K_A', new TextEncoder().encode('æ')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT RALT', 'K_A', new TextEncoder().encode('Æ')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS RALT', 'K_A', new TextEncoder().encode('Æ')),
+
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'NCAPS', 'K_S', new TextEncoder().encode('s')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT', 'K_S', new TextEncoder().encode('S')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_S', new TextEncoder().encode('S')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'RALT', 'K_S', new TextEncoder().encode('ſ')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT CAPS RALT', 'K_S', new TextEncoder().encode('ſ')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT RALT', 'K_S', new TextEncoder().encode('ẞ')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS RALT', 'K_S', new TextEncoder().encode('ẞ')),
+
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'NCAPS', 'K_D', new TextEncoder().encode('d')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT', 'K_D', new TextEncoder().encode('D')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_D', new TextEncoder().encode('D')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'RALT', 'K_D', new TextEncoder().encode('ð')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT CAPS RALT', 'K_D', new TextEncoder().encode('ð')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'SHIFT RALT', 'K_D', new TextEncoder().encode('Ð')),
+          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS RALT', 'K_D', new TextEncoder().encode('Ð'))
+        ]
+      */
+    ].forEach(function (values: any) {
+      it('data of \'' + values[0] + "' passed into createRuleData() " + 'should create an array of rules', async function () {
+        const inputFilename = makePathToFixture(values[0][0]);
+        const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
+        const processedData = sut.unitTestEndpoints.convert(read, inputFilename);
+        assert.deepEqual(processedData.rules, values[1]);
+      });
     });
   });
-  describe('TODO Xkb-kmn: completeType', function () {
-    it(" TODO ", async function () {
-      assert.isTrue(true);
-    });
-  });
-  describe('TODO Xkb-kmn: collectData', function () {
-    it(" TODO ", async function () {
-      assert.isTrue(true);
-    });
-  });
-  describe('TODO Xkb-kmn: getLayouts', function () {
-    it(" TODO ", async function () {
-      assert.isTrue(true);
-    });
-  });
-  describe('TODO Xkb-kmn: reviewRuleInputData', function () {
-    it(" TODO ", async function () {
-      assert.isTrue(true);
-    });
-  });
+
 
 
   /*
-    describe('Xkb-kmn: RunTestFiles resulting in errors ', function () {
-      const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-      [
-        [makePathToFixture('../data/tests-xkb-kmn/Test_DifferentAmountOfMapSelectInKeyMapERROR.keylayout')],
-        [makePathToFixture('../data/tests-xkb-kmn/Test_MissingkeyERROR.keylayout')],
-        [makePathToFixture('../data/tests-xkb-kmn/Test_MissingkeyMapERROR.keylayout')],
-        [makePathToFixture('../data/tests-xkb-kmn/Test_MissingLayoutsERROR.keylayout')],
-        [makePathToFixture('../data/tests-xkb-kmn/Test_MissingmodifierMapERROR.keylayout')],
-        [makePathToFixture('../data/tests-xkb-kmn/Test_MissingkeyMapSetERROR.keylayout')],
-        [makePathToFixture('../data/tests-xkb-kmn/Test_MissingActionsERROR.keylayout')],
-        [makePathToFixture('../data/tests-xkb-kmn/Test_MissingTerminatorsERROR.keylayout')],
-        [makePathToFixture('../data/tests-xkb-kmn/Test_MissingAllERROR.keylayout')],
-      ].forEach(function (files) {
-        it(files + " should give an error ", async function () {
-          sut.run(files[0]);
-          assert.isTrue(compilerTestCallbacks.messages.length > 0);
-        });
-      });
-    });
-
-    describe('Xkb-kmn: RunSpecialTestFiles - create Error: unsupported characters', function () {
-      const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-      [
-        [makePathToFixture('../data/tests-xkb-kmn/Test_characters.keylayout')],
-      ].forEach(function (files) {
-        it(files + " should give Error: unsupported characters ", async function () {
-          sut.run(files[0]);
-          assert.isTrue(compilerTestCallbacks.messages.length === 1);
-        });
-      });
-    });
-
-    describe('Xkb-kmn: RunSpecialTestFiles - create Error: undefined action', function () {
-      const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-      [
-        [makePathToFixture('../data/tests-xkb-kmn/Test_undefinedAction.keylayout')],
-      ].forEach(function (files) {
-        it(files + " should give Error: undefined action detected", async function () {
-          sut.run(files[0]);
-          assert.isTrue(compilerTestCallbacks.messages.length === 1);
-          assert.equal(compilerTestCallbacks.messages[0].code, 5292040);
-        });
-      });
-    });
-
-    describe('Xkb-kmn: run() ', function () {
-      const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-
-      it('run() should throw on null input file name and null output file name', async function () {
-        // note, could use 'chai as promised' library to make this more fluent:
-        const result = sut.run(null, null);
-        assert.isNotNull(result);
-        assert.equal(compilerTestCallbacks.messages.length, 1);
-        assert.deepEqual(compilerTestCallbacks.messages[0], ConverterMessages.Error_FileNotFound({ inputFilename: null }));
-      });
-
-      it('run() should throw on null input file name and empty output file name', async function () {
-        const result = sut.run(null, '');
-        assert.isNotNull(result);
-        assert.equal(compilerTestCallbacks.messages.length, 1);
-        assert.deepEqual(compilerTestCallbacks.messages[0], ConverterMessages.Error_FileNotFound({ inputFilename: null }));
-      });
-
-      it('run() should throw on null input file name and unknown output file name', async function () {
-        const result = sut.run(null, 'X');
-        assert.isNotNull(result);
-        assert.equal(compilerTestCallbacks.messages.length, 1);
-        assert.deepEqual(compilerTestCallbacks.messages[0], ConverterMessages.Error_FileNotFound({ inputFilename: null }));
-      });
-
-      it('run() should throw on unavailable input file name and null output file name', async function () {
-        const inputFilename = makePathToFixture('../data/tests-xkb-kmn/Unavailable.keylayout');
-        const result = sut.run(inputFilename, null);
-        assert.isNotNull(result);
-        assert.equal(compilerTestCallbacks.messages.length, 2);
-        assert.deepEqual(compilerTestCallbacks.messages[0], ConverterMessages.Error_UnableToRead());
-        assert.equal(compilerTestCallbacks.messages[1].code, 5292037);
-      });
-    });
-
-    describe('Xkb-kmn: Run kmc-convert with or without outputfile name', async function () {
-      this.timeout(5000); // allow longer time for this test
-      const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-      const infile = '../data/tests-xkb-kmn/Test.keylayout';
-      [
-        [makePathToFixture('../data/tests-xkb-kmn/Test.kmn')],
-        [makePathToFixture('')],
-        [],
-        [null],
-        [makePathToFixture('../data/tests-xkb-kmn/test_OtherOutputName.kmn')],
-        [makePathToFixture('../data/tests-xkb-kmn/OutputXName.bb')],
-      ].forEach(function (files) {
-        it(infile + " should run ", async function () {
-          await NodeAssert.doesNotReject(async () => sut.run(makePathToFixture(infile), files[0]));
-          assert.equal(compilerTestCallbacks.messages.length, 0);
-        });
-      });
-    });
-
-    describe('Xkb-kmn: convert() ', function () {
-      const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-      const sutR = new XkbFileReader(compilerTestCallbacks);
-
-      // ProcessedData from usable file
-      const inputFilename = makePathToFixture('../data/tests-xkb-kmn/Test.keylayout');
-      const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
-      const converted = sut.convertBound.convert(read, inputFilename.replace(/\.keylayout$/, '.kmn'));
-
-      // ProcessedData from unavailable file
-      const inputFilenameUnavailable = makePathToFixture('../data/tests-xkb-kmn/X.keylayout');
-      const readUnavailable = sutR.read(compilerTestCallbacks.loadFile(inputFilenameUnavailable));
-      const convertedUnavailable = sut.convertBound.convert(readUnavailable, inputFilenameUnavailable.replace(/\.keylayout$/, '.kmn'));
-
-      // ProcessedData from empty file
-      const inputFilenameEmpty = makePathToFixture('');
-      const readEmpty = sutR.read(compilerTestCallbacks.loadFile(inputFilenameEmpty));
-      const convertedEmpty = sut.convertBound.convert(readEmpty, inputFilenameEmpty);
-
-      it('should return converted array on correct input', async function () {
-        assert.isTrue(converted.rules.length !== 0);
-      });
-
-      it('should return empty on empty name as input', async function () {
-        assert.isNull(convertedUnavailable);
-      });
-
-      it('should return empty on empty input', async function () {
-        assert.isNull(convertedEmpty);
-      });
-
-      it('should return empty array of rules on null input', async function () {
-        const convertedRule = sut.convertBound.convert(null, 'ABC.kmn');
-        assert.isNull(convertedRule);
-      });
-    });
 
     describe('Xkb-kmn: createKmnModifier ', function () {
       const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
@@ -630,66 +592,6 @@ describe('XkbToKmnConverter', function () {
         it(("checkIfCapsIsUsed(" + values[0] + ")").padEnd(40, " ") + "should return " + "'" + values[1] + "'", async function () {
       /    const result = sut.checkIfCapsIsUsed(values[0] as string[][]);
           assert.isTrue(result === values[1]);
-        });
-      });
-    });
-
-    describe('Xkb-kmn: createRuleData ', function () {
-      const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-      const sutR = new XkbFileReader(compilerTestCallbacks);
-      [
-        [
-          ['../data/tests-xkb-kmn/Test_C0.keylayout'],
-          [new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'NCAPS', 'K_A', new TextEncoder().encode('a')),
-          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_A', new TextEncoder().encode('A')),
-          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'NCAPS', 'K_S', new TextEncoder().encode('s')),
-          new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'NCAPS', 'K_D', new TextEncoder().encode('d'))]
-        ],
-        [
-          ['../data/tests-xkb-kmn/Test_C1.keylayout'],
-          [new Rule("C1", '', '', 0, 0, '', '', 0, 0, 'NCAPS', 'K_S', new TextEncoder().encode('s')),
-          new Rule("C1", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_S', new TextEncoder().encode('S'))]
-        ],
-        [
-          ['../data/tests-xkb-kmn/Test_C2.keylayout'],
-          [new Rule("C2", '', '', 0, 0, 'NCAPS', 'K_U', 1, 1, 'CAPS', 'K_A', new TextEncoder().encode('Â'))],
-        ],
-        [
-          ['../data/tests-xkb-kmn/Test_C3.keylayout'],
-          [new Rule("C3", 'NCAPS SHIFT', 'K_D', 2, 1, 'NCAPS', 'K_U', 1, 2, 'CAPS', 'K_A', new TextEncoder().encode('Â'))]
-        ],
-
-        [
-          ['../data/tests-xkb-kmn/Test_C3_several.keylayout'],
-          [new Rule("C3", 'NCAPS RALT', 'K_8', 3, 1, 'CAPS', 'K_U', 1, 3, 'NCAPS', 'K_A', new TextEncoder().encode('â')),
-          new Rule("C3", 'NCAPS RALT', 'K_8', 3, 0, 'CAPS', 'K_U', 1, 0, 'NCAPS RALT', 'K_A', new TextEncoder().encode('â')),
-          new Rule("C3", 'NCAPS RALT', 'K_8', 3, 0, 'NCAPS RALT', 'K_U', 2, 2, 'NCAPS', 'K_A', new TextEncoder().encode('â')),
-          new Rule("C3", 'NCAPS RALT', 'K_8', 3, 0, 'NCAPS RALT', 'K_U', 2, 0, 'NCAPS RALT', 'K_A', new TextEncoder().encode('â'))]
-        ],
-        [
-          ['../data/tests-xkb-kmn/Test_C0_C1_C2_C3.keylayout'],
-          [new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_A', new TextEncoder().encode('A')),
-          new Rule("C2", '', '', 0, 0, 'NCAPS RALT', 'K_EQUAL', 1, 1, 'CAPS', 'K_D', new TextEncoder().encode('Â')),
-          new Rule("C1", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_S', new TextEncoder().encode('S')),
-          new Rule("C1", '', '', 0, 0, '', '', 0, 0, 'NCAPS RALT', 'K_U', new TextEncoder().encode('S')),
-          new Rule("C3", 'NCAPS RALT', 'K_8', 6, 1, 'CAPS', 'K_S', 2, 6, 'CAPS', 'K_D', new TextEncoder().encode('Â')),
-          new Rule("C3", 'NCAPS RALT', 'K_8', 6, 0, 'CAPS', 'K_U', 3, 3, 'CAPS', 'K_D', new TextEncoder().encode('Â')),
-          new Rule("C3", 'NCAPS RALT', 'K_8', 6, 0, 'NCAPS RALT', 'K_S', 4, 4, 'CAPS', 'K_D', new TextEncoder().encode('Â')),
-          new Rule("C3", 'NCAPS RALT', 'K_8', 6, 0, 'NCAPS RALT', 'K_U', 5, 5, 'CAPS', 'K_D', new TextEncoder().encode('Â')),
-          new Rule("C1", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_S', new TextEncoder().encode('S')),
-          new Rule("C1", '', '', 0, 0, '', '', 0, 0, 'NCAPS RALT', 'K_U', new TextEncoder().encode('S')),
-          new Rule("C3", 'NCAPS RALT', 'K_8', 6, 0, 'CAPS', 'K_S', 2, 0, 'CAPS', 'K_D', new TextEncoder().encode('Â')),
-          new Rule("C3", 'NCAPS RALT', 'K_8', 6, 0, 'CAPS', 'K_U', 3, 0, 'CAPS', 'K_D', new TextEncoder().encode('Â')),
-          new Rule("C3", 'NCAPS RALT', 'K_8', 6, 0, 'NCAPS RALT', 'K_S', 4, 0, 'CAPS', 'K_D', new TextEncoder().encode('Â')),
-          new Rule("C3", 'NCAPS RALT', 'K_8', 6, 0, 'NCAPS RALT', 'K_U', 5, 0, 'CAPS', 'K_D', new TextEncoder().encode('Â')),
-          new Rule("C1", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_U', new TextEncoder().encode('U')),]
-        ],
-      ].forEach(function (values: any) {
-        it('data of \'' + values[0] + "' passed into createRuleData() " + 'should create an array of rules', async function () {
-          const inputFilename = makePathToFixture(values[0][0]);
-          const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
-          const processedData = sut.convertBound.convert(read, inputFilename.replace(/\.keylayout$/, '.kmn'));
-          assert.deepEqual(processedData.rules[0], values[1][0]);
         });
       });
     });

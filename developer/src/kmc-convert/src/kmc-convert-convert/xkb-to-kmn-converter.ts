@@ -569,26 +569,36 @@ export class XkbToKmnConverter {
 
   /**
    * get a set of output characters and implicitly find level type from it.
-   * @param array_key the key for which the level will be generated
+   * @param key the key for which the level will be generated
    * @param array_type the type that will be generated
    * @param array_sym the output characters to generate a level from
    * @returns an enhanced array_type with all levels filled or null in case of failure
    */
-  private completeType(array_key: RegExpExecArray[], array_type: RegExpExecArray[], array_sym: RegExpExecArray[]): RegExpExecArray[] | null {
+  private completeType(key: string, array_type: string[][], array_sym: string[][]): string[][] | null {
 
-    if ((!array_key) || (!array_type) || (!array_sym))
+    if ((!key) || (!array_type) || (!array_sym)
+      || !Array.isArray(array_type)
+      || !Array.isArray(array_sym)
+      || array_sym.length === 0)
+      return null;
+
+    // TODO kmc-convert regex in 1 place 
+    const regexp_key = /^(<[A-Z0-9]{4}>)/;
+    if (regexp_key.test(key) === false)
       return null;
 
     // first add missing elements into array_type so every level has matching symbol line
     for (let i = 0; i < array_sym.length; i++) {
+
       // ToDo kmc-convert see issue #17032
       // For now we assume that the group number is always equal to the index + 1 and
       // that they are in the same order (type[groupN] corresponds to symbols[GroupN] and to name[groupN])
       // This may not be true in all cases, so we need to check if this assumption 
       // holds for all xkb files we want to convert.      
       const idStr = (i + 1).toString();
-      if (!array_type.some((subArray: RegExpExecArray) => subArray[2] === idStr)) {
-        array_type.splice(i, 0, ['', 'group' + idStr, idStr, ''] as unknown as RegExpExecArray);
+
+      if (!array_type.some((subArray) => subArray[2] === idStr)) {
+        array_type.splice(i, 0, ['', 'group' + idStr, idStr, '']);
       }
     }
 
@@ -597,13 +607,17 @@ export class XkbToKmnConverter {
 
     // create level and replace add
     for (let i = 0; i < array_sym.length; i++) {
+
+      const sym = (array_sym[i]?.[3] ?? '').split(',');
+
       if (array_type[i]?.[3] === '') {
-        array_type[i][3] = this.findLevel(array_key[0]?.[0] ?? '', array_sym[i][3].split(',') ?? []);
+        array_type[i][3] = this.findLevel(key, sym);
         array_type[i][0] += 'type[group' + array_type[i][2] + ']="' + array_type[i][3] + '"';
       }
     }
+    //console.log("array_type ", array_type);
 
-    return array_type as unknown as RegExpExecArray[];
+    return array_type;
   }
 
   /**
@@ -644,11 +658,11 @@ export class XkbToKmnConverter {
 
       // collect all key, type, symbols from each line into seperate array
       // array_key e.g. '<AE01>'
-      const array_key = [...lineArray[i].matchAll(regexp_key)];
+      const array_key = [...lineArray[i].matchAll(regexp_key)].map((match) => match[0]);
       // array_typ e.g. 'FOUR_LEVEL'
-      let array_typ = [...lineArray[i].matchAll(regexp_typ)];
+      let array_typ = [...lineArray[i].matchAll(regexp_typ)].map((match) => [...match]);
       // array_sym e.g.' 1,exclam,onesuperior,exclamdown'
-      const array_sym = [...lineArray[i].matchAll(regexp_sym)];
+      const array_sym = [...lineArray[i].matchAll(regexp_sym)].map((match) => [...match]);
 
       // TODO-kmc-convert is there more to check e.g. if there is an imcomplete line???
       // if a definition is available lengths are always >=1; if not: skip
@@ -660,12 +674,14 @@ export class XkbToKmnConverter {
       //  - nr of level = level count in LEVEL definition e.g. 'FOUR_LEVEL_ALPHABETIC'.count=== 4;
       //  - nr of level = nr output
 
+
+
       // if not all types are defined explicitly -> add a type generated from output data and add
       if (array_typ.length !== array_sym.length) {
-        const completedType = this.completeType(array_key, array_typ, array_sym);
+        const completedType = this.completeType(array_key[0] ?? '', array_typ, array_sym);
         if (!completedType)
           continue;
-         array_typ = completedType;
+        array_typ = completedType;
       }
 
       //e.g. '2,at' -> '2,@'
@@ -675,7 +691,7 @@ export class XkbToKmnConverter {
         continue;
 
       // get name of key e.g. '<AE01>'
-      const keyname = array_key[0]?.[1] ?? '';
+      const keyname = array_key[0] ?? '';
 
       // get key_type e.g. 'FOUR_LEVEL'
       const level_type = array_typ[group]?.[3] ?? '';
@@ -777,20 +793,23 @@ export class XkbToKmnConverter {
 
     //0x1001E9E
     //TODO-kmc-convert: all regex at one place as public static
-    const rgex_0x = /\b0x([0-9A-Fa-f]{7,8})\b/;
+    const rgex_0x = /^0x([0-9A-Fa-f]{7,8})$/;
     const match_0x = rgex_0x.exec(name);
 
     //U1E6D
-    const rgex_U = /\bU([0-9A-Fa-f]{1,6}\b)/;
+    const rgex_U = /^U([0-9A-Fa-f]{1,6})$/;
     const match_U = rgex_U.exec(name);
 
-    if (match_0x && match_0x[0]) {
-      if ((Number(match_0x[0]) >= 0x01000100) && (Number(match_0x[0]) <= 0x0110FFFF)) {
-        return String.fromCodePoint(Number(match_0x[0]) - 0x01000000);
+    if (match_0x && match_0x[1]) {
+      const code = parseInt(match_0x[1], 16);
+      if (code >= 0x01000100 && code <= 0x0110FFFF) {
+        return String.fromCodePoint(code - 0x01000000);
       }
-    }
-    else if (match_U && match_U[1]) {
-      return String.fromCodePoint(Number("0x" + match_U[0].substring(1)));;
+    } else if (match_U && match_U[1]) {
+      const code = parseInt(match_U[1], 16);
+      if (code <= 0x10FFFF && (code < 0xD800 || code > 0xDFFF)) {
+        return String.fromCodePoint(code);
+      }
     }
     else {
       const record = keysym.records.find(r => r.names.includes(name));
@@ -798,7 +817,6 @@ export class XkbToKmnConverter {
         return String.fromCodePoint(record.unicode);
       }
       return ('"' + name + '" not found!');
-
     }
     return null;
   }
