@@ -39,8 +39,10 @@ describe('determineSuggestionAlignment', () => {
   it('handles standard cases well - same token, no preservationTransforms', () => {
     const context: Context = {
       left: 'this is techn',
+      right: '',
       startOfBuffer: true,
-      endOfBuffer: true
+      endOfBuffer: true,
+      casingForm: undefined
     };
     const baseState = new ContextState(context, plainCasedModel);
 
@@ -58,8 +60,10 @@ describe('determineSuggestionAlignment', () => {
   it('handles extension of prior token after backspace', () => {
     const context: Context = {
       left: 'this is tech ',
+      right: '',
       startOfBuffer: true,
-      endOfBuffer: true
+      endOfBuffer: true,
+      casingForm: undefined
     };
     const baseState = new ContextState(context, plainCasedModel);
 
@@ -99,5 +103,98 @@ describe('determineSuggestionAlignment', () => {
     });
     assert.equal(results.correctionDeleteLeft, "tech".length /* does not include the deleted whitespace */);
     assert.equal(results.committedDeleteLeft, 1 /* for the deleted whitespace */);
+  });
+
+  it('handles replacement of last token + addition of new token (as from whitespace replacement interactions)', () => {
+    const context: Context = {
+      left: 'this is tech ',
+      startOfBuffer: true,
+      endOfBuffer: true
+    };
+    const baseState = new ContextState(context, plainCasedModel);
+
+    const transition = baseState.analyzeTransition(context, [{sample: { insert: '. ', deleteLeft: 1 }, p: 1}])
+
+    // transition, model
+    const results = determineSuggestionAlignment(transition, transition.final.tokenization, plainCasedModel);
+
+    assert.deepEqual(results.predictionContext, {
+      ...context,
+      left: 'this is tech. ',
+      right: '',
+      casingForm: undefined
+    });
+    assert.equal(results.correctionDeleteLeft, 0 /* does not include the deleted whitespace */);
+    assert.equal(results.committedDeleteLeft, 1 /* for the deleted whitespace */);
+  });
+
+  it('handles partial deletion on large preceding whitespace', () => {
+    const context: Context = {
+      left: 'this is tech  ',
+      startOfBuffer: true,
+      endOfBuffer: true
+    };
+    const baseState = new ContextState(context, plainCasedModel);
+
+    const transition = baseState.analyzeTransition(context, [{sample: { insert: '', deleteLeft: 1 }, p: 1}])
+
+    // transition, model
+    const results = determineSuggestionAlignment(transition, transition.final.tokenization, plainCasedModel);
+
+    assert.deepEqual(results.predictionContext, {
+      ...context,
+      left: 'this is tech ',
+      right: '',
+      casingForm: undefined
+    });
+    assert.equal(results.correctionDeleteLeft, 0 /* does not include the deleted whitespace */);
+    assert.equal(results.committedDeleteLeft, 1 /* for the deleted whitespace */);
+  });
+
+  it('handles transform deleting whitespace + final char of preceding token, then single-char insert', () => {
+    const context: Context = {
+      left: 'this is techm ',
+      startOfBuffer: true,
+      endOfBuffer: true
+    };
+    const baseState = new ContextState(context, plainCasedModel);
+
+    const transition = baseState.analyzeTransition(context, [{sample: { insert: 'n', deleteLeft: 2 }, p: 1}])
+
+    // transition, model
+    const results = determineSuggestionAlignment(transition, transition.final.tokenization, plainCasedModel);
+
+    assert.deepEqual(results.predictionContext, {
+      ...context,
+      left: 'this is tech',
+      right: '',
+      casingForm: undefined
+    });
+    assert.equal(results.correctionDeleteLeft, 5 /* does not include the deleted whitespace */);
+    assert.equal(results.committedDeleteLeft, 1 /* for the deleted whitespace */);
+  });
+
+  it('handles transform deleting whitespace + final char of preceding token, then char insert + whitespace insert', () => {
+    const context: Context = {
+      left: 'this is techm ',
+      startOfBuffer: true,
+      endOfBuffer: true
+    };
+    const baseState = new ContextState(context, plainCasedModel);
+
+    /** WHOA.  Why is the space not being processed properly ? */
+    const transition = baseState.analyzeTransition(context, [{sample: { insert: 'n ', deleteLeft: 2 }, p: 1}])
+
+    // transition, model
+    const results = determineSuggestionAlignment(transition, transition.final.tokenization, plainCasedModel);
+
+    assert.deepEqual(results.predictionContext, {
+      ...context,
+      left: 'this is techn ',
+      right: '',
+      casingForm: undefined
+    });
+    assert.equal(results.correctionDeleteLeft, 0 /* does not include the deleted parts, as they're not in the final token. */);
+    assert.equal(results.committedDeleteLeft, 2);
   });
 });
