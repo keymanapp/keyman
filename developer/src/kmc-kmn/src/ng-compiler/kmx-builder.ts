@@ -18,11 +18,20 @@ import { VKeyName } from './kmx-constants.js'
  */
 export class KmxBuilder {
   /** the KmxModel to be built */
-  private readonly model   = new KmxModel();
-  private storeNameIndex   = 0;
-  private groupNameIndex   = 0;
-  private storeStringIndex = 0;
-  private groupStringIndex = 0;
+  private readonly model         = new KmxModel();
+  private storeNameIndex         = 0;
+  private groupNameIndex         = 0;
+  private storeStringIndex       = 0;
+  private groupStringIndex       = 0;
+  private readonly storeHandlers = new Map<NodeType, (storeNode: ASTNode) => void>([
+    //TODO-NG-COMPILER: all the other system stores and normal stores
+    [NodeType.CAPSALWAYSOFF,  this.capsAlwaysOffHandler.bind(this) ],
+    [NodeType.CAPSONONLY,     this.capsOnOnlyHandler.bind(this)    ],
+    [NodeType.HOTKEY,         this.hotkeyHandler.bind(this)        ],
+    [NodeType.NAME,           this.nameHandler.bind(this)          ],
+    [NodeType.SHIFTFREESCAPS, this.shiftFreesCapsHandler.bind(this)],
+    [NodeType.VERSION,        this.versionHandler.bind(this)       ],
+  ]);
 
   /**
    * Construct a KmxBuilder
@@ -60,71 +69,86 @@ export class KmxBuilder {
   }
 
   private buildStores() {
+    //TODO-NG-COMPILER: error for invalid or missing version
+    //TODO-NG-COMPILER: include code to handle SHIFTFREESCAPS_HEADER, CAPSONONLY_HEADER and CAPSALWAYSOFF_HEADER
     this.root.getSoleChildOfType(NodeType.STORES).getChildren().forEach(storeNode => {
-      if (storeNode.nodeType === NodeType.NAME) {
-        const nameName   = storeNode.getText();
-        const nameString = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
-        this.addCompStore(DwSystemID.TSS_NAME, nameName, nameString);
-      } else if (storeNode.nodeType === NodeType.VERSION) {
-        // TODO-NG-COMPILER: error for invalid or missing version
-        const versionName        = storeNode.getText();
-        const versionString      = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
-        this.model.dwFileVersion = this.versionToDwFileVersion(versionString);
-        this.addCompStore(DwSystemID.TSS_VERSION, versionName, versionString);
-      } else if (storeNode.nodeType === NodeType.SHIFTFREESCAPS) {
-        //TODO-NG-COMPILER: include code to handle SHIFTFREESCAPS_HEADER, CAPSONONLY_HEADER and CAPSALWAYSOFF_HEADER
-        const shiftFreesCapsName   = storeNode.getText();
-        const shiftFreesCapsString = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
-        //TODO-NG-COMPILER: error for invalid or no value
-        if (this.stripQuoteMarks(shiftFreesCapsString) === '1') {
-          this.model.dwFlags |= DwFlags.KF_SHIFTFREESCAPS;
-        }
-        this.addCompStore(DwSystemID.TSS_SHIFTFREESCAPS, shiftFreesCapsName, shiftFreesCapsString);
-      } else if (storeNode.nodeType === NodeType.CAPSONONLY) {
-        const capsOnOnlyName   = storeNode.getText();
-        const capsOnOnlyString = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
-        //TODO-NG-COMPILER: error for invalid or no value
-        if (this.stripQuoteMarks(capsOnOnlyString) === '1') {
-          this.model.dwFlags |= DwFlags.KF_CAPSONONLY;
-        }
-        this.addCompStore(DwSystemID.TSS_CAPSONONLY, capsOnOnlyName, capsOnOnlyString);
-      } else if (storeNode.nodeType === NodeType.CAPSALWAYSOFF) {
-        const capsAlwaysOffName   = storeNode.getText();
-        const capsAlwaysOffString = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
-        //TODO-NG-COMPILER: error for invalid or no value
-        if (this.stripQuoteMarks(capsAlwaysOffString) === '1') {
-          this.model.dwFlags |= DwFlags.KF_CAPSALWAYSOFF;
-        }
-        this.addCompStore(DwSystemID.TSS_CAPSALWAYSOFF, capsAlwaysOffName, capsAlwaysOffString);
-      } else if (storeNode.nodeType === NodeType.HOTKEY) {
-        //TODO-NG-COMPILER: include code to handle HOTKEY_HEADER
-        //TODO-NG-COMPILER: code to handle anything but a single virtual key argument
-        const hotKeyName     = storeNode.getText();
-        const source         = storeNode.getTextOfType(NodeType.SOURCE);
-        const virtualKeyNode = storeNode.getSoleChildOfType(NodeType.VIRTUAL_KEY);
-        if (virtualKeyNode) {
-          const keyCodeName   = virtualKeyNode.getTextOfType(NodeType.KEY_CODE);
-          this.model.dwHotKey = this.getVKeyCode(keyCodeName);
-          //TODO-NG-COMPILER: error for invalid key code
-          if (this.model.dwHotKey !== VKEY_NAME_MAP.get(VKeyName.K_$00)) {
-            const modifierNodes = virtualKeyNode.getChildrenOfType(NodeType.MODIFIER);
-            const modifiers     = modifierNodes.map((node) => node.getText());
-            if (modifiers.some((modifier) => ['ALT', 'LALT', 'RALT'].includes(modifier))) {
-              this.model.dwHotKey |= DwHotKey.HK_ALT;
-            }
-            if (modifiers.some((modifier) => ['CTRL', 'LCTRL', 'RCTRL'].includes(modifier))) {
-              this.model.dwHotKey |= DwHotKey.HK_CTRL;
-            }
-            if (modifiers.includes('SHIFT')) {
-              this.model.dwHotKey |= DwHotKey.HK_SHIFT;
-            }
-          }
-        }
-        this.addCompStore(DwSystemID.TSS_HOTKEY, hotKeyName, this.stripQuoteMarks(source));
+      const storeHandler = this.storeHandlers.get(storeNode.nodeType);
+      //TODO-NG-COMPILER: error if not found
+      if (storeHandler) {
+        storeHandler(storeNode);
       }
-      //TODO-NG-COMPILER: all the other system stores and normal stores
     });
     this.model.cxStoreArray = this.model.compStores.length;
+  }
+
+  private capsAlwaysOffHandler(storeNode: ASTNode): void {
+    const capsAlwaysOffName   = storeNode.getText();
+    const capsAlwaysOffString = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
+    //TODO-NG-COMPILER: error for invalid or no value
+    if (this.stripQuoteMarks(capsAlwaysOffString) === '1') {
+      this.model.dwFlags |= DwFlags.KF_CAPSALWAYSOFF;
+    }
+    this.addCompStore(DwSystemID.TSS_CAPSALWAYSOFF, capsAlwaysOffName, capsAlwaysOffString);
+  }
+
+  private capsOnOnlyHandler(storeNode: ASTNode): void {
+    const capsOnOnlyName   = storeNode.getText();
+    const capsOnOnlyString = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
+    //TODO-NG-COMPILER: error for invalid or no value
+    if (this.stripQuoteMarks(capsOnOnlyString) === '1') {
+      this.model.dwFlags |= DwFlags.KF_CAPSONONLY;
+    }
+    this.addCompStore(DwSystemID.TSS_CAPSONONLY, capsOnOnlyName, capsOnOnlyString);
+  }
+
+  private hotkeyHandler(storeNode: ASTNode): void {
+    //TODO-NG-COMPILER: include code to handle HOTKEY_HEADER
+    //TODO-NG-COMPILER: code to handle anything but a single virtual key argument
+    const hotKeyName     = storeNode.getText();
+    const source         = storeNode.getTextOfType(NodeType.SOURCE);
+    const virtualKeyNode = storeNode.getSoleChildOfType(NodeType.VIRTUAL_KEY);
+    if (virtualKeyNode) {
+      const keyCodeName   = virtualKeyNode.getTextOfType(NodeType.KEY_CODE);
+      this.model.dwHotKey = this.getVKeyCode(keyCodeName);
+      //TODO-NG-COMPILER: error for invalid key code
+      if (this.model.dwHotKey !== VKEY_NAME_MAP.get(VKeyName.K_$00)) {
+        const modifierNodes = virtualKeyNode.getChildrenOfType(NodeType.MODIFIER);
+        const modifiers     = modifierNodes.map((node) => node.getText());
+        if (modifiers.some((modifier) => ['ALT', 'LALT', 'RALT'].includes(modifier))) {
+          this.model.dwHotKey |= DwHotKey.HK_ALT;
+        }
+        if (modifiers.some((modifier) => ['CTRL', 'LCTRL', 'RCTRL'].includes(modifier))) {
+          this.model.dwHotKey |= DwHotKey.HK_CTRL;
+        }
+        if (modifiers.includes('SHIFT')) {
+          this.model.dwHotKey |= DwHotKey.HK_SHIFT;
+        }
+      }
+    }
+    this.addCompStore(DwSystemID.TSS_HOTKEY, hotKeyName, this.stripQuoteMarks(source));
+  }
+
+  private nameHandler(storeNode: ASTNode): void {
+    const nameName   = storeNode.getText();
+    const nameString = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
+    this.addCompStore(DwSystemID.TSS_NAME, nameName, nameString);
+  }
+
+  private shiftFreesCapsHandler(storeNode: ASTNode): void {
+    const shiftFreesCapsName   = storeNode.getText();
+    const shiftFreesCapsString = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
+    //TODO-NG-COMPILER: error for invalid or no value
+    if (this.stripQuoteMarks(shiftFreesCapsString) === '1') {
+      this.model.dwFlags |= DwFlags.KF_SHIFTFREESCAPS;
+    }
+    this.addCompStore(DwSystemID.TSS_SHIFTFREESCAPS, shiftFreesCapsName, shiftFreesCapsString);
+  }
+
+  private versionHandler(storeNode: ASTNode): void {
+    const versionName        = storeNode.getText();
+    const versionString      = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
+    this.model.dwFileVersion = this.versionToDwFileVersion(versionString);
+    this.addCompStore(DwSystemID.TSS_VERSION, versionName, versionString);
   }
 
   private addCompStore(dwSystemID: DwSystemID, dpName: string, dpString: string) {
