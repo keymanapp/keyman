@@ -22,17 +22,17 @@ builder_describe "Build Keyman Developer Server" \
   "installer   Prepare for Keyman Developer installer" \
   publish \
   ":server     Keyman Developer Server main program" \
-  ":addins     Windows addins for GUI integration"
+  ":addons     Windows addons for GUI integration"
 
 builder_describe_internal_dependency \
   publish:server       build:server \
-  publish:server       build:addins
+  publish:server       build:addons
 
 builder_describe_outputs \
   configure:server     /node_modules \
-  configure:addins     /node_modules \
+  configure:addons     /node_modules \
   build:server         /developer/src/server/build/src/index.js \
-  build:addins         /developer/src/server/build/src/win32/trayicon/addon.node
+  build:addons         /developer/src/server/build/src/win32/trayicon/addon.node
 
 builder_parse "$@"
 
@@ -54,17 +54,17 @@ function configure_server() {
   node_select_version_and_npm_ci
 }
 
-function build_addins() {
-  # Rebuild and bundle addins
-  source ./build-addins.inc.sh
+function build_addons() {
+  # Rebuild and bundle addons
+  source ./build-addons.inc.sh
 
   # If we have an x64 version of node installed
   if [[ $(isNodeX64) ]]; then
-    do_build_addins
+    do_build_addons
   fi
 
   # Build with the Keyman Developer x86 version of node
-  PATH="$KEYMAN_ROOT/developer/src/inst/node/dist:$PATH" do_build_addins
+  PATH="$KEYMAN_ROOT/developer/src/inst/node/dist:$PATH" do_build_addons
 }
 
 function build_server() {
@@ -161,11 +161,11 @@ function run_server() {
 
 builder_run_action clean:server        clean_server
 builder_run_action configure:server    configure_server
-builder_run_action build:addins        build_addins
+builder_run_action build:addons        build_addons
 builder_run_action build:server        build_server
 builder_run_action test:server         test_server
 builder_run_action run:server          run_server
-# builder_run_action test:addins       # no op
+# builder_run_action test:addons       # no op
 builder_run_action installer:server    installer_server # TODO: rename to install-prep
 builder_run_action publish:server      publish_server
 
