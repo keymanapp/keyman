@@ -44,7 +44,7 @@ function offsetData(data, name) {
 
   for (var i = 0; i < numTables; ++i) {
     var o = TABLE_HEAD_OFFSET + i * TABLE_HEAD_SIZE;
-    var tag = utf8(data.buffer.slice(o, o + CONTENTS_PTR_SIZE));
+    var tag = utf8(data.buffer.slice(o + data.byteOffset, o + CONTENTS_PTR_SIZE + data.byteOffset));
 
     if (tag === name) {
       header.tag= tag,
@@ -117,7 +117,7 @@ function name(data) {
       if(!decoder) {
         throw new Error(`Unspecified platform ${platformId} and encoding ${encodingId} for font`);
       } else {
-        info[nameId] = decoder(data.buffer.slice(storage+stringOffset, storage+stringOffset+stringLength));
+        info[nameId] = decoder(data.buffer.slice(storage+stringOffset + data.byteOffset, storage+stringOffset+stringLength + data.byteOffset));
       }
 
       // info[nameId] = '';
@@ -282,7 +282,7 @@ function resultTables(data) {
  * @return {DataView}
  */
 export function view(data) {
-  return new DataView(data.buffer, 0, data.byteLength);
+  return new DataView(data.buffer, data.byteOffset, data.byteLength);
 }
 
 /**
