@@ -18,6 +18,7 @@ import { Parser } from '../../src/ng-compiler/kmn-analyzer.js';
 import { DwFileVersion, DwFlags, DwSystemID } from '../../src/ng-compiler/kmx-constants.js';
 import { stringToTokenBuffer } from '../../src/ng-compiler/token-buffer.js';
 import { NodeType } from '../../src/ng-compiler/node-type.js';
+import { KmxFileWriter } from '../../src/ng-compiler/kmx-file-writer.js';
 
 let tokenBuffer: TokenBuffer = null;
 let root: ASTNode            = null;
@@ -291,6 +292,22 @@ describe("KmxBuilder Tests", () => {
         const builder = new KmxBuilder(root);
         const model   = builder.build()
         assert.isNotNull(model, `${name}.kmn`);
+      });
+    });
+    it("can compile baseline keyboards", function() {
+      if (!existsSync(PATH_TO_BASELINE)) {
+        this.skip();
+      }
+      baselineKeyboardNames().slice(0,1).forEach((name) => {
+        const buffer  = readFile(`${PATH_TO_BASELINE}${name}.kmn`);
+        tokenBuffer   = stringToTokenBuffer(buffer);
+        const parser  = new Parser(tokenBuffer);
+        root          = parser.parse();
+        const builder = new KmxBuilder(root);
+        const model   = builder.build()
+        const writer  = new KmxFileWriter();
+        const file    = writer.write(model);
+        assert.isNotNull(file, `${name}.kmn`);
       });
     });
   });

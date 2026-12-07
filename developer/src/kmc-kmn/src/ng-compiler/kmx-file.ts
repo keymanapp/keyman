@@ -8,6 +8,48 @@
 
 import * as r from 'restructure';
 
+export interface BUILDER_KMX_HEADER {
+  dwIdentifier:       number;
+  dwFileVersion:      number;
+  dwCheckSum:         number;
+  keyboardID:         number;
+  isRegistered:       number;
+  version:            number;
+  cxStoreArray:       number;
+  cxGroupArray:       number;
+  dpStoreArray:       number;
+  dpGroupArray:       number;
+  startGroup_ANSI:    number;
+  startGroup_Unicode: number;
+  dwFlags:            number;
+  dwHotKey:           number;
+  dpBitmapOffset:     number;
+  dwBitmapSize:       number;
+}
+
+export interface BUILDER_KMX_COMP_STORE {
+  dwSystemID: number;
+  dpName:     number;
+  dpString:   number;
+}
+
+export interface BUILDER_KMX_COMP_GROUP {
+  dpName:     number;
+  dpKeyArray: number;
+  dpMatch:    number;
+  dpNoMatch:  number;
+  cxKeyArray: number;
+  fUsingKeys: number;
+}
+
+export interface BUILDER_KMX_FILE {
+  header:           BUILDER_KMX_HEADER;
+  compStores:       BUILDER_KMX_COMP_STORE[];
+  compStoreStrings: string[];
+  compGroups:       BUILDER_KMX_COMP_GROUP[];
+  compGroupStrings: string[];
+}
+
 export class KmxFile {
   public KMX_HEADER:     any;
   public KMX_COMP_STORE: any;
@@ -35,13 +77,13 @@ export class KmxFile {
       dwBitmapSize:       r.uint32le
     });
 
-    this.KMX_COMP_STORE = new r.struct({
+    this.KMX_COMP_STORE = new r.Struct({
       dwSystemID: r.uint32le,
       dpName:     r.uint32le,
       dpString:   r.uint32le
     });
 
-    this.KMX_COMP_GROUP = new r.struct({
+    this.KMX_COMP_GROUP = new r.Struct({
       dpName:     r.uint32le,
       dpKeyArray: r.uint32le,
       dpMatch:    r.uint32le,
@@ -52,11 +94,11 @@ export class KmxFile {
 
     this.KMX_STRING = new r.String(null, 'utf16le');
 
-    this.KMX_FILE = new r.struct({
+    this.KMX_FILE = new r.Struct({
       header:           this.KMX_HEADER,
       compStores:       new r.Array(this.KMX_COMP_STORE, 'header.cxStoreArray'),
-      compGroups:       new r.Array(this.KMX_COMP_GROUP, 'header.cxGroupArray'),
       compStoreStrings: new r.Array(this.KMX_STRING, 'len'),
+      compGroups:       new r.Array(this.KMX_COMP_GROUP, 'header.cxGroupArray'),
       compGroupStrings: new r.Array(this.KMX_STRING, 'len')
     });
   }
