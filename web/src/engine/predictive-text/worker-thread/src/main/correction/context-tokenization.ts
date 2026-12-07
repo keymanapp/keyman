@@ -660,12 +660,31 @@ export class ContextTokenization {
     const tailTokenization = this.tokens.slice(sliceIndex);
 
     // Assumption:  inputs.length > 0.  (There is at least one input transform.)
-    const inputTransformKeys = [...inputs[0].sample.keys()];
+    const inputTransformMap = inputs[0].sample;
+    const inputTransformKeys = [...inputTransformMap.keys()];
+    const allTransformKeys = [...inputTransformMap.keys()];
     const baseTailIndex = (tailTokenization.length - 1);
+
+    // Default:  remove all tokens marked as removed.
     let removedTokenCount = alignment.removedTokenCount;
     while(removedTokenCount-- > 0) {
       inputTransformKeys.pop();
       tailTokenization.pop();
+    }
+
+    // But... re-add keys if there is sufficient input (insert) in the deleted area
+    // OR prior-token state to merit preserving the input segment.
+    let lastTokenIsWhitespace = false;
+    for(let i = inputTransformKeys.length; i < allTransformKeys.length; i++) {
+      const segmentKey = allTransformKeys[i];
+      const inputSegment = inputTransformMap.get(segmentKey)
+
+      if(lastTokenIsWhitespace || inputSegment.insert.length > 0) {
+        inputTransformKeys.push(segmentKey);
+        lastTokenIsWhitespace = TransformUtils.isWhitespace(inputSegment)
+      } else {
+        break;
+      }
     }
 
     let appliedLength = 0;
