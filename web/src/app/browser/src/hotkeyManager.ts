@@ -64,10 +64,6 @@ export class HotkeyManager {
    * @param       {Event}       e       event
    */
   public _Process: (e: KeyboardEvent) => boolean = (e: KeyboardEvent) => {
-    if(!e) {
-      e = window.event as KeyboardEvent;
-    }
-
     const _Lcode = _GetEventKeyCode(e);
     if(_Lcode == null) {
       return false;

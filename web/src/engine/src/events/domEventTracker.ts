@@ -3,10 +3,10 @@
  */
 
 class DomEventTracking {
-  elem: EventTarget;
-  eventName: string;
-  handler: (arg0: Object) => boolean;
-  useCapture?: boolean
+  readonly elem: EventTarget;
+  readonly eventName: string;
+  readonly handler: (arg0: Object) => boolean;
+  readonly useCapture?: boolean;
 
   constructor(elem: EventTarget, eventName: string, handler: (arg0: Object) => boolean, useCapture?: boolean) {
     this.elem = elem;
