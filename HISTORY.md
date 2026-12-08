@@ -1,5 +1,9 @@
 # Keyman Version History
 
+## 19.0.331 beta 2026-12-07
+
+* chore(ios): Update keyboard versions for FirstVoices app (#17072)
+
 ## 19.0.330 beta 2026-12-04
 
 * chore(common): escape failing targets when reporting error on TC (#17047)
