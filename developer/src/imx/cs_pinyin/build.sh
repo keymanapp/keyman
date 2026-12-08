@@ -44,45 +44,45 @@ function do_clean_arm64() {
 }
 
 function do_build_x86() {
-  create-windows-output-folders
+  create-developer-output-folders
   build_version.res
   vs_msbuild KeymanIMX.vcxproj //t:Build "//p:Platform=Win32"
-  cp "$WIN32_TARGET" "$DEVELOPER_PROGRAM"
+  cp "$WIN32_TARGET" "$DEVELOPER_PROGRAM/imx"
   builder_if_release_build_level cp "$WIN32_TARGET_PATH/KeymnIMX.pdb" "$DEVELOPER_DEBUGPATH"
 }
 
 function do_build_x64() {
-  create-windows-output-folders
+  create-developer-output-folders
   build_version.res
   vs_msbuild KeymanIMX.vcxproj //t:Build "//p:Platform=x64"
-  cp "$X64_TARGET" "$DEVELOPER_PROGRAM"
+  cp "$X64_TARGET" "$DEVELOPER_PROGRAM/imx"
   builder_if_release_build_level cp "$X64_TARGET_PATH/KeymnIMX.x64.pdb" "$DEVELOPER_DEBUGPATH"
 }
 
 function do_build_arm64() {
-  create-windows-output-folders
+  create-developer-output-folders
   build_version.res
   vs_msbuild KeymanIMX.vcxproj //t:Build "//p:Platform=arm64"
-  cp "$ARM64_TARGET" "$DEVELOPER_PROGRAM"
+  cp "$ARM64_TARGET" "$DEVELOPER_PROGRAM/imx"
   builder_if_release_build_level cp "$ARM64_TARGET_PATH/KeymnIMX.arm64.pdb" "$DEVELOPER_DEBUGPATH"
 }
 
 
 function do_publish_x86() {
-  wrap-signcode //d "Keyman Engine for Windows" "$DEVELOPER_PROGRAM/KeymnIMX.dll"
-  wrap-symstore "$DEVELOPER_PROGRAM/KeymnIMX.dll" //t keyman-developer
+  wrap-signcode //d "Keyman Engine for Windows" "$DEVELOPER_PROGRAM/imx/KeymnIMX.dll"
+  wrap-symstore "$DEVELOPER_PROGRAM/imx/KeymnIMX.dll" //t keyman-developer
   wrap-symstore "$DEVELOPER_DEBUGPATH/KeymnIMX.pdb" //t keyman-developer
 }
 
 function do_publish_x64() {
-  wrap-signcode //d "Keyman Engine for Windows" "$DEVELOPER_PROGRAM/KeymnIMX.x64.dll"
-  wrap-symstore "$DEVELOPER_PROGRAM/KeymnIMX.x64.dll" //t keyman-developer
+  wrap-signcode //d "Keyman Engine for Windows" "$DEVELOPER_PROGRAM/imx/KeymnIMX.x64.dll"
+  wrap-symstore "$DEVELOPER_PROGRAM/imx/KeymnIMX.x64.dll" //t keyman-developer
   wrap-symstore "$DEVELOPER_DEBUGPATH/KeymnIMX.x64.pdb" //t keyman-developer
 }
 
 function do_publish_arm64() {
-  wrap-signcode //d "Keyman Engine for Windows" "$DEVELOPER_PROGRAM/KeymnIMX.arm64.dll"
-  wrap-symstore "$DEVELOPER_PROGRAM/KeymnIMX.arm64.dll" //t keyman-developer
+  wrap-signcode //d "Keyman Engine for Windows" "$DEVELOPER_PROGRAM/imx/KeymnIMX.arm64.dll"
+  wrap-symstore "$DEVELOPER_PROGRAM/imx/KeymnIMX.arm64.dll" //t keyman-developer
   wrap-symstore "$DEVELOPER_DEBUGPATH/KeymnIMX.arm64.pdb" //t keyman-developer
 }
 
