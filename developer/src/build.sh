@@ -49,7 +49,7 @@ builder_describe_platform \
   :kmdbrowserhost win,delphi \
   :kmdecomp  win \
   :kmconvert win,delphi \
-  :samples   win \
+  :imx       win \
   :server    win \
   :setup     win,delphi \
   :test      win,delphi \

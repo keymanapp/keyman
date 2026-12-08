@@ -131,10 +131,9 @@ https://github.com/keymanapp/lexical-models. Command line access through kmc.
 Compiles .kps packages into .kmp files. Works with both lexical model packages
 and keyboard packages. Command line access through kmc.
 
-## samples
+## imx
 
-Contains sample keyboards and sample developer projects. See readme.txt for
-details.
+Contains an imx Input Method eXtension keyboard called imsample. It also contains the KeymnIMX.dll for the cs_pinyin keyboard, allowing it to be signed and added to the Keyman developer cs_pinyin project in the keyboards repo at https://github.com/keymanapp/keyboards/tree/master/release/c/cs_pinyin
 
 ## server
 
