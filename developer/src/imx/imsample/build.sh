@@ -83,11 +83,11 @@ function do_publish_arm64() {
   wrap-symstore "$DEVELOPER_DEBUGPATH/imx/imsample.arm64.pdb" //t keyman-developer
 }
 
-builder_run_action clean:project        do_clean_x86
+builder_run_action clean:x86        do_clean_x86
 builder_run_action clean:x64            do_clean_x64
 builder_run_action clean:arm64          do_clean_arm64
 
-builder_run_action configure:project    configure_windows_build_environment
+builder_run_action configure            configure_windows_build_environment
 
 builder_run_action build:x86            do_build_x86
 builder_run_action build:x64            do_build_x64
