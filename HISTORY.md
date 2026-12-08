@@ -1,5 +1,9 @@
 # Keyman Version History
 
+## 20.0.15 alpha 2026-12-08
+
+* chore(windows): use static libraries for utility apps (#17006)
+
 ## 20.0.14 alpha 2026-12-07
 
 * chore(web): fix indentation (#17077)
