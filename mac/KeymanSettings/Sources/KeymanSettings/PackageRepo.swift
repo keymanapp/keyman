@@ -21,5 +21,5 @@ public protocol PackageRepo {
   func getUnzipDestinationUrl(for packageName: String) -> URL
   func buildInstallationUrlForPackageName(directoryName: String) -> URL
   func cleanupTempDirectory()
-  func deleteContainer()
+  func deleteGroupContainer()
 }

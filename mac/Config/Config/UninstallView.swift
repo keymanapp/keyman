@@ -21,17 +21,6 @@ struct UninstallView: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity)
 
-      HStack(spacing: 8) {
-        if installation.uninstallState != .notUninstalling {
-          ProgressView()
-            .controlSize(.small)
-        }
-        
-        Text(installation.uninstallState.label)
-          .foregroundStyle(.secondary)
-      }
-      .frame(minHeight: 24)
-
       HStack {
         Button("Cancel", role: .cancel) {
           dismiss()
@@ -40,7 +29,7 @@ struct UninstallView: View {
         
         Button("Uninstall", role: .destructive) {
           Task {
-            await installation.uninstall()
+            installation.uninstall()
             dismiss()
          }
         }

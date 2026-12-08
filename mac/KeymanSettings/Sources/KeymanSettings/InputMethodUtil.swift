@@ -31,8 +31,7 @@ public class InputMethodUtil {
   public static let keymanDomain = "keyman.com"
   public static let keymanHelpDomain = "help.keyman.com"
   public static let keymanApiDomain = "api.keyman.com"
-
-  public let keymanInputMethodApplicationName = "Keyman.app"
+  public static let keymanInputMethodApplicationName = "Keyman.app"
 
   // only initialized after message is received from input method
   public var accessibilityPermissionGranted: Bool? = nil
@@ -52,7 +51,7 @@ public class InputMethodUtil {
    * true if the Keyman input method exists at `~/Library/Input Methods`
    */
   public func keymanInputMethodExists()  -> Bool {
-    guard let inputMethodUrl = pathUtil.buildInputMethodPathUrl(fileName: self.keymanInputMethodApplicationName) else {
+    guard let inputMethodUrl = pathUtil.buildInputMethodPathUrl(fileName: InputMethodUtil.keymanInputMethodApplicationName) else {
       Logger.setup.error("Keyman input method not found, failed to create input method url")
       return false
     }
@@ -66,7 +65,7 @@ public class InputMethodUtil {
    * Returns version number string of Keyman input method
    */
   public func getKeymanInputMethodVersion() throws -> String {
-    return try self.appVersionForInputMethod(applicationName: keymanInputMethodApplicationName)
+    return try self.appVersionForInputMethod(applicationName: InputMethodUtil.keymanInputMethodApplicationName)
   }
   
   /**
@@ -122,18 +121,6 @@ public class InputMethodUtil {
    */
   public func killKeymanInputMethod() -> Bool {
     return killApplication(bundleId: InputMethodUtil.keymanBundleId)
-  }
-  
-  /**
-   * uninstalls the Keyman input method
-   * note: commenting out for now as default security settings prevent us from deleting the app
-   */
-  @MainActor
-  public func uninstallKeyman() -> Bool {
-    _ = self.killKeymanInputMethod()
-    _ = self.disableKeymanInputMethod()
-    self.deleteKeyman()
-    return true
   }
   
   /**
@@ -310,7 +297,7 @@ public class InputMethodUtil {
    * build the URL to the executable inside the Keyman Input Method
    */
   private func buildKeymanBinaryUrl() -> URL? {
-    return self.pathUtil.buildInputMethodBinaryUrl(fileName: self.keymanInputMethodApplicationName)
+    return self.pathUtil.buildInputMethodBinaryUrl(fileName: InputMethodUtil.keymanInputMethodApplicationName)
   }
 
   /**
@@ -348,7 +335,7 @@ public class InputMethodUtil {
    */
   func launchKeymanInputMethodAsSeparateProcess(argument: String = "") throws {
 
-    guard let inputMethodUrl = pathUtil.buildInputMethodPathUrl(fileName: self.keymanInputMethodApplicationName) else {
+    guard let inputMethodUrl = pathUtil.buildInputMethodPathUrl(fileName: InputMethodUtil.keymanInputMethodApplicationName) else {
       Logger.setup.error("launchKeymanInputMethodIndependently, failed to create input method url")
       LogUtil.errorBreadcrumb("launchKeymanInputMethodIndependently, failed to create input method url", category: .setup)
       throw KeymanInvocationError.inputMethodNotFound
@@ -498,16 +485,7 @@ public class InputMethodUtil {
     var enabled = false
 
     Logger.setup.debug("entered isInputMethodEnabled")
-
     self.logKeymanIncludedInInputSourceList()
-    self.logEnabledInputSourceList()
-    
-    // synchronize
-    Logger.setup.debug("isInputMethodEnabled: synchronizing preferences for com.apple.HIToolbox...")
-    CFPreferencesAppSynchronize("com.apple.HIToolbox" as CFString)
-
-    self.logKeymanIncludedInInputSourceList()
-    self.logEnabledInputSourceList()
 
     if let inputSource = self.getInputSource(bundleId: bundleId) {
       let enabledValue = TISGetInputSourceProperty(inputSource, kTISPropertyInputSourceIsEnabled)
@@ -528,6 +506,8 @@ public class InputMethodUtil {
       Logger.setup.error("Failed to get input source for bundleId: \(bundleId, privacy: .public)")
       LogUtil.errorBreadcrumb("Failed to get input source for bundleId: \(bundleId)", category: .setup)
     }
+
+    self.logKeymanIncludedInInputSourceList()
     return enabled
   }
   
@@ -539,7 +519,7 @@ public class InputMethodUtil {
   func registerInputMethod(bundleId: String) -> Bool {
     var success = false
     
-    guard let inputMethodUrl = pathUtil.buildInputMethodPathUrl(fileName: self.keymanInputMethodApplicationName) else {
+    guard let inputMethodUrl = pathUtil.buildInputMethodPathUrl(fileName: InputMethodUtil.keymanInputMethodApplicationName) else {
       Logger.setup.error("registerInputMethod, failed to create input method url for bundleId: \(bundleId, privacy: .public)")
       LogUtil.errorBreadcrumb("registerInputMethod, failed to create input method url for bundleId: \(bundleId)", category: .setup)
       return false
@@ -564,13 +544,6 @@ public class InputMethodUtil {
    */
   @MainActor
   func enableInputMethod(bundleId: String) -> Bool {
-    // register Keyman so it can be found when searching the input sources
-//    _ = self.registerKeymanInputMethod()
-    
-//    if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?InputSources") {
-//        NSWorkspace.shared.open(url)
-//    }
-
     let settingsBundleID = "com.apple.SystemSettings"
     let runningSettings = NSRunningApplication.runningApplications(withBundleIdentifier: settingsBundleID)
     
@@ -619,18 +592,38 @@ public class InputMethodUtil {
       } else {
         Logger.setup.error("disableInputMethod for bundle ID '\(bundleId, privacy: .public)' failed, result = \(result)")
         LogUtil.errorBreadcrumb("disableInputMethod for bundle ID '\(bundleId)' failed, result = \(result)", category: .setup)
+        return false
       }
     }
+    
+    guard let inputMethodUrl = pathUtil.buildInputMethodPathUrl(fileName: InputMethodUtil.keymanInputMethodApplicationName) else {
+      Logger.setup.error("disableInputMethod failed, cannot get URL for input method")
+      return false
+    }
+    
+    // unregister from Launch Services so the input method disappears from the "+ Add Input Source" picker
+    let lsregisterPath = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+    if FileManager.default.fileExists(atPath: lsregisterPath) {
+      let process = Process()
+      process.executableURL = URL(fileURLWithPath: lsregisterPath)
+      process.arguments = ["-u", inputMethodUrl.path]
+      process.standardOutput = FileHandle.nullDevice
+      process.standardError = FileHandle.nullDevice
+      try? process.run()
+      process.waitUntilExit()
+    } else {
+      Logger.setup.error("disableInputMethod, could not find LaunchServices lsregister")
+    }
+    
     return success
   }
   
   /**
    * deletes the Keyman input method
-   * note: commenting out for now as default security settings prevent us from deleting the app
    */
-  func deleteKeyman() {
+  public func deleteKeymanInputMethod() {
     let fileManager = FileManager.default
-    if let keymanFile = self.pathUtil.buildInputMethodPathUrl(fileName: keymanInputMethodApplicationName) {
+    if let keymanFile = self.pathUtil.buildInputMethodPathUrl(fileName: InputMethodUtil.keymanInputMethodApplicationName) {
       do {
         try fileManager.removeItem(at: keymanFile)
         print("Successfully deleted Keyman.app")

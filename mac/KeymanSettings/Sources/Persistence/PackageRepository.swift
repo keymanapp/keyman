@@ -306,7 +306,7 @@ public class PackageRepository: PackageRepo {
   /**
    * delete the entire container for uninstall
    */
-  public func deleteContainer() {
+  public func deleteGroupContainer() {
     let containerUrl = self.pathUtil.keyman19ContainerDirectory
     do {
       try FileManager.default.removeItem(at: containerUrl)

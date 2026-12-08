@@ -24,34 +24,6 @@ public extension Notification.Name {
   static let inputMethodEnabled = Notification.Name("input.method.enabled")
 }
 
-enum UninstallState: String, CaseIterable, Identifiable {
-  case notUninstalling
-  case removingInputMethod
-  case removingSettings
-  case removingData
-  case removingConfigurationApp
-  case uninstallComplete
-
-  var id: Self { self }
-  
-  var label: LocalizedStringKey {
-    switch self {
-    case .notUninstalling:
-      return ""
-    case .removingInputMethod:
-      return "Removing Keyman Input Method"
-    case .removingSettings:
-      return "Removing Keyman settings"
-    case .removingData:
-      return "Removing Keyman data"
-    case .removingConfigurationApp:
-      return "Removing Keyman Configuration app"
-    case .uninstallComplete:
-      return "Uninstallation complete"
-    }
-  }
-}
-
 private let installationArgument = "installation"
 
 @MainActor // run on the main actor since data is published directly to the UI
@@ -60,9 +32,9 @@ public class InstallationContainer : ObservableObject {
   @Published var installInProgress: Bool = false
   // should the installation window be displayed with error
   @Published var invalidInputMethod: Bool = false
-  // the current state of uninstallation
-  @Published var uninstallState: UninstallState
-  
+  // have made request to enable input method
+  @Published var awaitingInputMethodEnabledConfirmation: Bool
+
   public var installationPhase: InstallationPhase {
     return self.installationCheck.installationPhase
   }
@@ -122,8 +94,23 @@ public class InstallationContainer : ObservableObject {
     }
     self.installInProgress = installationPhase.isActiveInstallation
 
-    self.uninstallState = .notUninstalling
+    self.awaitingInputMethodEnabledConfirmation = false
     
+    // if the request to enable the input method has been sent and we are still awaiting confirmation
+    // set this publish boolean so we can bind to it from the SwiftUI and enable controls appropriately
+    let awaitingEnabledConfirmation = self.currentTask()?.taskType == .confirmEnabled
+    
+    // If we are already awaiting confirmation, then it may be because the app was restarted during
+    // the installation process. Check whether the input method is now enabled.
+    if awaitingEnabledConfirmation {
+      self.awaitingInputMethodEnabledConfirmation = true
+      
+      if self.confirmInputMethodEnabled() {
+        self.awaitingInputMethodEnabledConfirmation = false
+      }
+    }
+    
+    //
     self.registerObservers()
 
     // If we can now confirm that the user restarted (the final task), then the installation
@@ -337,6 +324,24 @@ public class InstallationContainer : ObservableObject {
   }
   
   /**
+   * If the current task is confirmEnabled, mark it as complete if the input method is enabled.
+   */
+  func confirmInputMethodEnabled() -> Bool {
+    var enabled = false
+    
+    guard let task = self.currentTask() else { return false }
+    guard self.installationState != nil else { return false }
+    
+    if task.taskType == .confirmEnabled &&  self.isKeymanInputMethodEnabled() {
+      // the confirmEnabled task can now be marked as completed
+      self.updateTaskAsCompleted(taskType: .confirmEnabled)
+      enabled = true
+    }
+    
+    return enabled
+  }
+  
+  /**
    * Check whether waiting to confirm that the user restarted.
    */
   func confirmRestartRequired() -> Bool {
@@ -418,11 +423,14 @@ public class InstallationContainer : ObservableObject {
     case .prepareNewRepair:
       completedTask = true
     case .enableInputMethod:
-      completedTask = self.registerAndEnableKeymanInputMethod()
+      if self.registerAndEnableKeymanInputMethod() {
+        completedTask = true
+        self.awaitingInputMethodEnabledConfirmation = true
+      }
     case .confirmEnabled:
       completedTask = self.isKeymanInputMethodEnabled()
       if !completedTask {
-        self.restartConfigurationApp()
+        self.relaunchConfigurationApp()
       }
     case .requestAccess:
       completedTask = self.requestAccessibility()
@@ -652,8 +660,8 @@ public class InstallationContainer : ObservableObject {
    * Restart the configuration app so that it will be able to query whether the
    * input method is enabled and receive an accurate response.
    */
-  public func restartConfigurationApp() {
-    Logger.app.debug("restartConfigurationApp")
+  public func relaunchConfigurationApp() {
+    Logger.app.debug("relaunchConfigurationApp")
     let url = Bundle.main.bundleURL
     
     let process = Process()
@@ -683,70 +691,132 @@ public class InstallationContainer : ObservableObject {
   }
   
   /**
+   * Completely uninstall Keyman -- as much as possible, anyway.
+   * We cannot remove the Keyman permission from Settings > Privacy & Security > Accessibility
    */
   @MainActor
-  public func uninstall() async {
+  public func uninstall() {
     Logger.app.debug("uninstall")
-    self.uninstallState = .removingInputMethod
-    if self.inputMethodUtil.uninstallKeyman() {
-      Logger.app.debug("uninstall, removed input method")
-    }
-    try? await Task.sleep(for: .milliseconds(500)) // brief delay to make progress readable
-    
-    self.uninstallState = .removingSettings
-    self.defaultsRepository.clearDefaults()
-    Logger.app.debug("uninstall, removed settings")
-    try? await Task.sleep(for: .milliseconds(500)) // brief delay to make progress readable
-    
-    self.uninstallState = .removingData
-    self.packageRepository.deleteContainer()
-    Logger.app.debug("uninstall, removed data")
-    try? await Task.sleep(for: .milliseconds(500)) // brief delay to make progress readable
+    self.moveConfigAppToTrashAndCleanup()
+  }
 
-    self.uninstallState = .removingConfigurationApp
-    try? await Task.sleep(for: .milliseconds(300)) // brief delay to make progress readable
-    self.trashConfigApp()
-    Logger.app.debug("uninstall, removed config app")
+  /**
+   * Move the config app to the trash, and if it suceeds, then clean up everything else.
+   * In the default case (provided the user has not moved the config app to a user-owned directory),
+   * trashing the config app will prompt the user for permission. We must be sure to not
+   * uninstall any Keyman elements until that permission is provided.
+   */
+  @MainActor
+  private func moveConfigAppToTrashAndCleanup() {
+    let configAppUrl = Bundle.main.bundleURL
+    let configAppBundleId = ConfigAppUtil.configBundleId
+    let groupID = InputMethodUtil.groupId
+    let inputMethodBundleID = InputMethodUtil.keymanBundleId
+    let inputMethodAppName = InputMethodUtil.keymanInputMethodApplicationName
+    
+    Logger.app.debug("moveConfigAppToTrashAndCleanup")
+    
+    Task { @MainActor in
+      // Try NSWorkspace first; it succeeds silently if the user owns the app bundle.
+      if (try? await NSWorkspace.shared.recycle([configAppUrl])) == nil {
+        // Fall back to Finder for root-owned .pkg installs, which triggers the macOS password/Touch ID prompt.
+        guard await self.moveToTrashUsingFinder(url: configAppUrl) else {
+          Logger.app.debug("moveConfigAppToTrashAndCleanup canceled or failed via Finder.")
+          return
+        }
+      }
+      
+      self.performCleanupAndQuit(
+        bundleID: configAppBundleId,
+        groupID: groupID,
+        inputMethodBundleID: inputMethodBundleID,
+        inputMethodAppName: inputMethodAppName
+      )
+    }
   }
   
-  /**
-   * move the config app to the trash and terminate it
-   */
-  private func trashConfigApp() {
-    let appURL = Bundle.main.bundleURL
-    let fileManager = FileManager.default
+  @MainActor
+  private func moveToTrashUsingFinder(url: URL) async -> Bool {
+    let escapedPath = url.path
+      .replacingOccurrences(of: "\\", with: "\\\\")
+      .replacingOccurrences(of: "\"", with: "\\\"")
     
-    // try to move the app to the trash
-    do {
-      try fileManager.trashItem(at: appURL, resultingItemURL: nil)
-      NSApp.terminate(nil)
-      return
-    } catch let error as NSError {
-      // Code 513 = NSFileWriteNoPermissionError (-5000 = afpAccessDenied)
-      guard error.domain == NSCocoaErrorDomain && error.code == 513 else {
-        Logger.app.error("failed to move app to Trash: \(error)")
-        return
-      }
-    }
-    
-    // if app cannot be moved to trash due to insufficient permissions, then delete it via AppleScript
-    let escapedAppPath = appURL.path.replacingOccurrences(of: "\"", with: "\\\"")
-    let promptMessage = "Keyman Configuration is going to remove itself from the Applications folder."
-
-    let appleScriptSource = """
-    do shell script "rm -rf \\"\(escapedAppPath)\\"" with prompt "\(promptMessage)" with administrator privileges
+    let source = """
+    tell application "Finder"
+      delete POSIX file "\(escapedPath)"
+    end tell
     """
     
     var errorDict: NSDictionary?
-    if let script = NSAppleScript(source: appleScriptSource) {
-      script.executeAndReturnError(&errorDict)
-      if let errorDict {
-        // User canceled the Touch ID / password prompt (error -128) or another error occurred
-        Logger.app.error("admin uninstall canceled or failed: \(errorDict)")
-        return
+    guard let script = NSAppleScript(source: source) else {
+      Logger.app.debug("moveToTrashUsingFinder: failed to create script")
+      return false
+    }
+    script.executeAndReturnError(&errorDict)
+    
+    if let errorDict = errorDict {
+      Logger.app.debug("Finder delete error: \(errorDict, privacy: .public)")
+      return false
+    }
+    
+    let originalPath = url.path
+    var sawSecurityAgent = false
+    
+    // Poll until the app no longer exists in /Applications (success) or
+    // until SecurityAgent closes without moving it (Cancel)
+    for _ in 0..<300 { // up to 60 seconds max
+      if !FileManager.default.fileExists(atPath: originalPath) {
+        return true
+      }
+      
+      let isAuthPromptVisible = !NSRunningApplication
+        .runningApplications(withBundleIdentifier: "com.apple.SecurityAgent")
+        .isEmpty
+      
+      if isAuthPromptVisible {
+        sawSecurityAgent = true
+      } else if sawSecurityAgent {
+        // The Touch ID / password sheet was shown and has now closed, but the config app is still in /Applications.
+        // Give Finder 0.4s to finish the file move; if it's still there, the user clicked Cancel.
+        try? await Task.sleep(for: .milliseconds(400))
+        return !FileManager.default.fileExists(atPath: originalPath)
+      }
+      
+      try? await Task.sleep(for: .milliseconds(200))
+    }
+    
+    return !FileManager.default.fileExists(atPath: originalPath)
+  }
+  
+  @MainActor
+  private func performCleanupAndQuit(bundleID: String,
+                                     groupID: String,
+                                     inputMethodBundleID: String,
+                                     inputMethodAppName: String) {
+
+    Logger.app.debug("performCleanupAndQuit")
+
+    // disable and unregister the input method
+    _ = self.disableKeymanInputMethod()
+    
+    // remove the Input Method bundle first so launchd does not find respawn it
+    self.inputMethodUtil.deleteKeymanInputMethod()
+
+    // terminate the input method using the bundle ID
+    let runningInputMethods = NSRunningApplication.runningApplications(withBundleIdentifier: inputMethodBundleID)
+    for app in runningInputMethods {
+      if !app.terminate() {
+        app.forceTerminate()
       }
     }
 
+    // remove all UserDefaults for group and app
+    self.defaultsRepository.clearDefaults()
+
+    // remove all Keyman data from disk
+    self.packageRepository.deleteGroupContainer()
+
+    // quit immediately without touching UserDefaults or Bundle.main afterward
     NSApp.terminate(nil)
   }
 }
