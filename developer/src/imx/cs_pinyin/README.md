@@ -10,7 +10,7 @@ from this repository, then manually add the files to the keyboard repository,
 following the usual process for keyboard updates.
 
 To create a signed build, create a branch and pull request, then use the build
-bot to create a release with `Build-bot: release:developer`.
+bot to create a release with `Build-bot: release:developer`. The output files will be found in teamcity under the `Artifacts` tab, in the directory `bin/imx`
 
 ### Build locally
 
