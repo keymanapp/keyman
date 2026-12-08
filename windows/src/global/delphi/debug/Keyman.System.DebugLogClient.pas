@@ -69,7 +69,10 @@ begin
   try
     LogToFile := reg.OpenKeyReadOnly(SRegKey_KeymanEngineDiag_CU) and reg.ValueExists(SRegValue_KeymanExeDebugLogfile);
     if LogToFile then
+    begin
       LogFilename := reg.ReadString(SRegValue_KeymanExeDebugLogfile);
+      LogToFile := LogFilename <> '';
+    end;
   finally
     reg.Free;
   end;
@@ -77,6 +80,11 @@ begin
   if LogToFile then
   begin
     LogFileHandle := CreateFile(PChar(LogFilename), GENERIC_READ or GENERIC_WRITE, FILE_SHARE_READ, nil, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL or FILE_FLAG_WRITE_THROUGH, 0);
+    if LogFileHandle = INVALID_HANDLE_VALUE then
+    begin
+      // We won't log failure; in the case of failure, use procmon to diagnose
+      LogToFile := False;
+    end;
   end;
 end;
 
