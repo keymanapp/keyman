@@ -922,7 +922,7 @@ export class KmnFileWriter {
 
     const keylayoutKmnConverter = new KeylayoutToKmnConverter(this.callbacks, this.options);
 
-    // ------------------------- TODO-kmc-convert ToDo kmc-convert see issue #17035 check unavailable output -----------
+    // ------------------------- TODO-kmc-convert TODO-kmc-convert see issue #17035 check unavailable output -----------
     // in XKB layout files there is some output that doesn`t exist in XKB.
     // e.g. in XKB there is 'oslash' but no 'Oslash' ('Oslash' might be used in layout files like in 'de' - no idea why???)
     // XKB uses 'Ooblique' instead.

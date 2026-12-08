@@ -232,8 +232,8 @@ describe('XkbToKmnConverter', function () {
     const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const testCases: [string, string, string[]][] =
       [
-        //Todo kmc-convert check tests after CAPS-NCAPS issue is solved
-        //Todo kmc-convert this should work when LevelFive is processed properly (LevelFive should be replaced by some key)      
+        //TODO-kmc-convert check tests after CAPS-NCAPS issue is solved
+        //TODO-kmc-convert this should work when LevelFive is processed properly (LevelFive should be replaced by some key)      
         [type_definitions, 'EIGHT_LEVEL', ['', 'SHIFT', 'RALT', 'SHIFT RALT', 'LevelFive', 'SHIFT LevelFive', 'RALT LevelFive', 'SHIFT RALT LevelFive']],
 
         [type_definitions, 'ONE_LEVEL', ['', '', '', '', '', '', '', '']],
@@ -330,7 +330,7 @@ describe('XkbToKmnConverter', function () {
       ['type[group4]="TWO_LEVEL"', 'group4', '4', 'TWO_LEVEL']];
 
     [
-      // ToDo kmc-convert should work when issue #17032 is done
+      // TODO-kmc-convert should work when issue #17032 is done
       // [key, [array_type[1], array_type[1]], array_sym, array_type_result],
       // [key, [array_type[0], array_type[0], array_type[0], array_type[0], array_type[0], array_type[0]], array_sym, array_type_result],
       // [key, [array_type_result[3], array_type_result[2], array_type[0], array_type[1]], array_sym, array_type_result],
@@ -399,7 +399,7 @@ describe('XkbToKmnConverter', function () {
           new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS RALT', 'K_D', new TextEncoder().encode('Ð'))
         ]
       ],
-      /* TODO kmc-convert when iss 16033 is done, NCAPS should work
+      /* TODO-kmc-convert when iss 16033 is done, NCAPS should work
         ['../data/tests-xkb-kmn/XKB_test.xkb'],
         [
           new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'NCAPS', 'K_A', new TextEncoder().encode('a')),
@@ -520,30 +520,6 @@ describe('XkbToKmnConverter', function () {
       });
     });
 
-    describe('isAcceptableKeymanModifier ', function () {
-      const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-      [
-        ['NCAPS', true],
-        ['NxCAPS', false],
-        ['SHIFT', true],
-        ['ALT', true],
-        ['RALT', true],
-        ['LALT', true],
-        ['CTRL', true],
-        ['LCTRL', true],
-        ['RCTRL', true],
-        ['LCTRL CAPS', true],
-        ['LCTRL X', false],
-        ['', true],
-        [null, false],
-      ].forEach(function (values) {
-        it(("isAcceptableKeymanModifier(" + values[0] + ")").padEnd(38, " ") + ' should return ' + values[1], async function () {
-          const result = sut.isAcceptableKeymanModifier(values[0] as string);
-          assert.equal(result, values[1]);
-        });
-      });
-    });
-
     describe('checkIfCapsIsUsed ', function () {
       const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
       [
@@ -570,31 +546,6 @@ describe('XkbToKmnConverter', function () {
       });
     });
 
-    describe('Xkb-kmn: checkIfCapsIsUsed ', function () {
-      const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-      [
-        [[['caps', 'xxx'], ['yyy']], true],
-        [[['Caps', 'xxx'], ['yyy']], true],
-        [[['CaPs', 'xxx'], ['yyy']], true],
-        [[['Caps?', 'xxx'], ['yyy']], false],
-        [[['zzz', 'xxx'], ['Caps?']], false],
-        [[['caps?', 'xxx'], ['yyy']], false],
-        [[['zzz', 'xxx'], ['yyy']], false],
-        [[['shift', 'xxx'], ['caps']], true],
-        [[['shift', 'caps'], ['yyy']], true],
-        [[['caps', 'xxx'], ['caps']], true],
-        [[['', 'someWordWithCaps'], ['']], false],
-        [null, false],
-        [[], false],
-        [[['', ''], ['']], false],
-        [[[' ', ' '], [' ']], false],
-      ].forEach(function (values) {
-        it(("checkIfCapsIsUsed(" + values[0] + ")").padEnd(40, " ") + "should return " + "'" + values[1] + "'", async function () {
-      /    const result = sut.checkIfCapsIsUsed(values[0] as string[][]);
-          assert.isTrue(result === values[1]);
-        });
-      });
-    });
   */
 
 });
