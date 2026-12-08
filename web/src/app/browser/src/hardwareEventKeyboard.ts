@@ -81,7 +81,7 @@ export function preprocessKeyboardEvent(e: KeyboardEvent, keyboardState: Keyboar
   // Normalize AltGr key code (225 on Linux) to K_ALT so modifier detection works
   // consistently
   const isLinuxAltGr = Lcode === 225;
-  if (Lcode === 225) {
+  if (isLinuxAltGr) {
     Lcode = keyCodes['K_ALT'];
   }
 
