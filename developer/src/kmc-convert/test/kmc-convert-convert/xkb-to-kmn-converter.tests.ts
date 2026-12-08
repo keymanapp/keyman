@@ -366,7 +366,7 @@ describe('XkbToKmnConverter', function () {
     });
   });
 
-  describe('Xkb-kmn: createRuleData', function () {
+  describe('Xkb-kmn: convert', function () {
 
     const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new XkbFileReader(compilerTestCallbacks);
