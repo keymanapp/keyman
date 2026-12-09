@@ -1,4 +1,4 @@
-#include "../../../../common/include/keymanversion.h"
+#include "../../../../../common/include/keymanversion.h"
 
 1 VERSIONINFO
   FILEVERSION        KV_FILEVERSION
@@ -14,12 +14,12 @@
       BLOCK "0C0904E4"
       BEGIN
         VALUE "CompanyName", KV_COMPANY_NAME
-        VALUE "FileDescription", "Keyman Pinyin Input Method eXtension\0"
+        VALUE "FileDescription", "Keyman Pinyin IMX Config\0"
         VALUE "FileVersion", KV_VERSION_STRING
-        VALUE "InternalName", "KEYMNIMX\0"
+        VALUE "InternalName", "imxconfig\0"
         VALUE "LegalCopyright", KV_LEGAL_COPYRIGHT
         VALUE "LegalTrademarks", KV_LEGAL_TRADEMARKS
-        VALUE "OriginalFilename", "KeymnIMX.dll\0"
+        VALUE "OriginalFilename", "imxconfig.exe\0"
         VALUE "ProductName", "Keyman Developer\0"
         VALUE "ProductVersion", KV_VERSION_STRING
         VALUE "Comments", "\0"
