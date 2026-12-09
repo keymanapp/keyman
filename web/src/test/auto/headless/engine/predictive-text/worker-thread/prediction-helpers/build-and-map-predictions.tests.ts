@@ -52,12 +52,17 @@ describe('buildAndMapPredictions', () => {
     const tokenization = new ContextTokenization([ContextToken.fromRawText(plainModel, 'th', true)], null, tailless);
     const transition = new ContextTransition(new ContextState(context, plainModel, tokenization), 0);
 
-    const targetTokenization = new ContextTokenization([new ContextToken(new LegacyQuotientSpur(tokenization.tail.searchModule, correctionDistribution, correctionDistribution[0]))]);
+    const targetTokenization = new ContextTokenization([
+        new ContextToken(new LegacyQuotientSpur(tokenization.tail.searchModule, correctionDistribution, correctionDistribution[0]))
+      ],
+      null,
+      tailless
+    );
     transition.finalize(new ContextState(models.applyTransform(correctionDistribution[0].sample, context), plainModel, targetTokenization), correctionDistribution);
 
     const mappedPredictions = buildAndMapPredictions(
       transition,
-      transition.base.displayTokenization,
+      transition.final.displayTokenization,
       {matchString: 'the', correctionCost: 0, editCount: 0},
       1
     );
@@ -92,8 +97,8 @@ describe('buildAndMapPredictions', () => {
       ContextToken.fromRawText(plainModel, ' ', false),
       ContextToken.fromRawText(plainModel, 'a', true)
     ]);
-    const transition = new ContextTransition(new ContextState(context, plainModel, tokenization), 0);
 
+    const transition = new ContextTransition(new ContextState(context, plainModel, tokenization), 0);
     const targetTokenization = new ContextTokenization([
       tokenization.tokens[0],
       tokenization.tokens[1],
@@ -103,11 +108,12 @@ describe('buildAndMapPredictions', () => {
 
     const mappedPredictions = buildAndMapPredictions(
       transition,
-      transition.base.displayTokenization,
+      transition.final.displayTokenization,
       {matchString: '', correctionCost: 0, editCount: 0},
       1
     );
 
+    // Net effect in user testing matches expectations!
     assert.deepEqual(mappedPredictions.map((tuple) => tuple.prediction), basePredictions.map((tuple) => tuple.prediction));
   });
 
@@ -136,8 +142,8 @@ describe('buildAndMapPredictions', () => {
       ContextToken.fromRawText(plainModel, '  ', false),
       ContextToken.fromRawText(plainModel, '', true)
     ]);
-    const transition = new ContextTransition(new ContextState(context, plainModel, tokenization), 0);
 
+    const transition = new ContextTransition(new ContextState(context, plainModel, tokenization), 0);
     const targetTokenization = new ContextTokenization([
       tokenization.tokens[0],
       new ContextToken(new LegacyQuotientSpur(tokenization.tokens[1].searchModule, correctionDistribution, correctionDistribution[0])),
@@ -147,7 +153,7 @@ describe('buildAndMapPredictions', () => {
 
     const mappedPredictions = buildAndMapPredictions(
       transition,
-      transition.base.displayTokenization,
+      transition.final.displayTokenization,
       {matchString: '', correctionCost: 0, editCount: 0},
       1
     );
