@@ -6,15 +6,15 @@
  * Tests for KeylayoutToKmnConverter, KeylayoutFileReader, KmnFileWriter
  *
  */
-/*
+
 import 'mocha';
 import { assert } from 'chai';
 import { compilerTestCallbacks, makePathToFixture } from './../helpers/index.js';
 import { KeylayoutFileReader } from '../../src/kmc-convert-read/keylayout-file-reader.js';
 
 import { Keylayout } from "@keymanapp/developer-utils";
-import { KL_KeyMapSelect } from "../../../common/web/utils/src/types/keylayout/keylayout-xml.js";
-import { KL_KeyMap } from "../../../common/web/utils/src/types/keylayout/keylayout-xml.js";
+//import { KL_KeyMapSelect } from "../../../common/web/utils/src/types/keylayout/keylayout-xml.js";
+//import { KL_KeyMap } from "../../../common/web/utils/src/types/keylayout/keylayout-xml.js";
 
 describe('KeylayoutFileReader', function () {
 
@@ -92,7 +92,7 @@ describe('KeylayoutFileReader', function () {
       const validated = sutR.validate(result as Keylayout.KeylayoutXMLSourceFile, inputFilename);
       assert.isFalse(validated);
     });
-   /* it('validate() should return false on null as input', async function () {
+    it('validate() should return false on null as input', async function () {
       const sutR = new KeylayoutFileReader(compilerTestCallbacks);
       const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test_noActionWhen.keylayout');
       //const result: Keylayout.KeylayoutXMLSourceFile | null = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
@@ -140,7 +140,7 @@ describe('KeylayoutFileReader', function () {
       assert.isNull(result);
     });
   });
-
+/*
   describe('findMapIndexinKeymap ', function () {
     const keyMapSelect: KL_KeyMapSelect = {
       mapIndex: '',
@@ -219,10 +219,10 @@ describe('KeylayoutFileReader', function () {
     });
   });
 
-
+*/
 
 
 
 });
 
-*/
+
