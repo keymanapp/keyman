@@ -62,11 +62,13 @@ export class KmxFileWriter {
     const KMX_COMP_GROUP_STRINGS_SIZE = kmxFile.KMX_COMP_GROUP_STRINGS.size(
       [...model.compGroupStrings]
     );
-    const compStoresOffset       = KMX_HEADER_SIZE;
-    const compStoreStringsOffset = compStoresOffset + KMX_COMP_STORES_SIZE;
-    const compGroupsOffset       = compStoreStringsOffset + KMX_COMP_STORE_STRINGS_SIZE;
-    const compGroupStringsOffset = compGroupsOffset + KMX_COMP_GROUPS_SIZE;
-    const eofOffset              = compGroupStringsOffset + KMX_COMP_GROUP_STRINGS_SIZE;
+    const compStoresOffset        = KMX_HEADER_SIZE;
+    const compStoreStringsOffset  = compStoresOffset + KMX_COMP_STORES_SIZE;
+    const compGroupsOffset        = compStoreStringsOffset + KMX_COMP_STORE_STRINGS_SIZE;
+    const compGroupStringsOffset  = compGroupsOffset + KMX_COMP_GROUPS_SIZE;
+    const eofOffset               = compGroupStringsOffset + KMX_COMP_GROUP_STRINGS_SIZE;
+    const compStoreStringsOffsets = this.getStringOffsets(compStoreStringsOffset, model.compStoreStrings);
+    const compGroupStringsOffsets = this.getStringOffsets(compGroupStringsOffset, model.compGroupStrings);
     const binary = {
       header: {
         dwIdentifier:       model.dwIdentifier,
@@ -88,15 +90,15 @@ export class KmxFileWriter {
       },
       compStores: model.compStores.map(compStore => ({
         dwSystemID: compStore.dwSystemID,
-        dpName:     compStore.dpName,
-        dpString:   compStore.dpString
+        dpName:     compStoreStringsOffsets[compStore.dpName],
+        dpString:   compStoreStringsOffsets[compStore.dpString]
       })),
       compStoreStrings: [...model.compStoreStrings],
       compGroups: model.compGroups.map(compGroup => ({
-        dpName:     compGroup.dpName,
+        dpName:     compGroupStringsOffsets[compGroup.dpName],
         dpKeyArray: eofOffset,
-        dpMatch:    compGroup.dpMatch,
-        dpNoMatch:  compGroup.dpNoMatch,
+        dpMatch:    compGroup.dpMatch   > 0x0 ? compGroupStringsOffsets[compGroup.dpMatch]   : 0x0,
+        dpNoMatch:  compGroup.dpNoMatch > 0x0 ? compGroupStringsOffsets[compGroup.dpNoMatch] : 0x0,
         cxKeyArray: compGroup.cxKeyArray,
         fUsingKeys: compGroup.fUsingKeys
       })),
@@ -106,11 +108,22 @@ export class KmxFileWriter {
   }
 
   public write(model: KmxModel): Uint8Array {
-      const binary  = this.build(model);
-      const kmxFile = new KmxFile();
-      const file    = new Uint8Array(kmxFile.KMX_FILE.size(binary));
-      const data    = kmxFile.KMX_FILE.toBuffer(binary);
-      file.set(data, 0);
-      return file;
-    }
+    const binary  = this.build(model);
+    const kmxFile = new KmxFile();
+    const file    = new Uint8Array(kmxFile.KMX_FILE.size(binary));
+    const data    = kmxFile.KMX_FILE.toBuffer(binary);
+    file.set(data, 0);
+    return file;
+  }
+
+  private getStringOffsets(startOffset: number, strings: string[]): number[] {
+    const offsets: number[] = [];
+    const kmxFile = new KmxFile();
+    let offset    = startOffset;
+    strings.forEach((string) => {
+      offsets.push(offset);
+      offset += kmxFile.KMX_STRING.size(string);
+    });
+    return offsets;
+  }
 }
