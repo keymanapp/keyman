@@ -1,5 +1,10 @@
 # Keyman Version History
 
+## 19.0.332 beta 2026-12-09
+
+* fix(windows): add arm64 tip registration to setup (#17005)
+* fix(mac): remove old unused Crowdin strings (#17091)
+
 ## 19.0.331 beta 2026-12-07
 
 * chore(ios): Update keyboard versions for FirstVoices app (#17072)
