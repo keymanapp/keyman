@@ -23,6 +23,7 @@ export class KmxBuilder {
   private groupNameIndex         = 0;
   private storeStringIndex       = 0;
   private groupStringIndex       = 0;
+  //private keyStringIndex         = 0;
   private readonly storeHandlers = new Map<NodeType, (storeNode: ASTNode) => void>([
     //TODO-NG-COMPILER: all the other system stores and normal stores
     [NodeType.CAPSALWAYSOFF,  this.capsAlwaysOffHandler.bind(this) ],
@@ -195,14 +196,14 @@ export class KmxBuilder {
       const groupName  = groupNode.getTextOfType(NodeType.GROUPNAME);
       const fUsingKeys = groupNode.getSoleChildOfType(NodeType.USING_KEYS) ? 0x1 : 0x0;
       //TODO-NG-COMPILER: process production rules
-      this.addCompGroup(groupName, [], '', '', 0x0, fUsingKeys, debug, groupNode.token.lineNum);
+      this.addCompGroup(groupName, 0, '', '', 0x0, fUsingKeys, debug, groupNode.token.lineNum);
     });
     this.model.cxGroupArray = this.model.compGroups.length;
   }
 
   private addCompGroup(
     dpName:     string,
-    dpKeyArray: CompKey[] = [],
+    dpKeyArray: number,
     dpMatch:    string,
     dpNoMatch:  string,
     cxKeyArray: number,
@@ -295,8 +296,10 @@ export class KmxModel {
   dwBitmapSize       = 0x0;
   compStores: CompStore[] = [];
   compGroups: CompGroup[] = [];
+  compKeys:   CompKey[]   = [];
   compStoreStrings: string[] = [];
   compGroupStrings: string[] = [];
+  compKeyStrings:   string[] = [];
   storeNames = new Map<string, number>;
   groupNames = new Map<string, number>;
 }
@@ -312,7 +315,7 @@ export class CompStore {
 export class CompGroup {
   constructor(
     public readonly dpName     = 0,
-    public readonly dpKeyArray: CompKey[] = [],
+    public readonly dpKeyArray = 0,
     public readonly dpMatch    = 0,
     public readonly dpNoMatch  = 0,
     public readonly cxKeyArray = 0,
@@ -323,9 +326,9 @@ export class CompGroup {
 export class CompKey {
     constructor(
       public readonly key        = 0x0,
-      public readonly line       = 0x0,
+      public readonly line       = 0,
       public readonly shiftFlags = 0x0,
-      public readonly dpOutput   = '',
-      public readonly dpContext  = '',
+      public readonly dpOutput   = 0,
+      public readonly dpContext  = 0,
     ) {}
 }

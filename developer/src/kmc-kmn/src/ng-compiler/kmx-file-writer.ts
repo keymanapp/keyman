@@ -7,7 +7,7 @@
  */
 
 import { KmxModel } from "./kmx-builder.js";
-import { KMX_COMP_GROUP_SIZE, KMX_COMP_STORE_SIZE, KMX_HEADER_SIZE, KmxFile } from "./kmx-file.js";
+import { KMX_COMP_GROUP_SIZE, KMX_COMP_KEY_SIZE, KMX_COMP_STORE_SIZE, KMX_HEADER_SIZE, KmxFile } from "./kmx-file.js";
 
 export interface KMX_WRITER_HEADER {
   dwIdentifier:       number;
@@ -43,12 +43,23 @@ export interface KMX_WRITER_COMP_GROUP {
   fUsingKeys: number;
 }
 
+export interface KMX_WRITER_COMP_KEY {
+  key:        number;
+  unused:     number;
+  line:       number;
+  shiftFlags: number;
+  dpOutput:   number;
+  dpContext:  number;
+}
+
 export interface KMX_WRITER_FILE {
   header:           KMX_WRITER_HEADER;
   compStores:       KMX_WRITER_COMP_STORE[];
   compStoreStrings: string[];
   compGroups:       KMX_WRITER_COMP_GROUP[];
   compGroupStrings: string[];
+  compKeys:         KMX_WRITER_COMP_KEY[];
+  compKeyStrings:   string[];
 }
 
 const CRC32_POLYNOMIAL = 0xEDB88320;
@@ -78,13 +89,22 @@ export class KmxFileWriter {
     const KMX_COMP_GROUP_STRINGS_SIZE = kmxFile.KMX_COMP_GROUP_STRINGS.size(
       [...model.compGroupStrings]
     );
+    const KMX_COMP_KEYS_SIZE          = KMX_COMP_KEY_SIZE * model.compKeys.length;
+    const KMX_COMP_KEY_STRINGS_SIZE   = kmxFile.KMX_COMP_KEY_STRINGS.size(
+      [...model.compKeyStrings]
+    );
     const compStoresOffset        = KMX_HEADER_SIZE;
     const compStoreStringsOffset  = compStoresOffset + KMX_COMP_STORES_SIZE;
     const compGroupsOffset        = compStoreStringsOffset + KMX_COMP_STORE_STRINGS_SIZE;
     const compGroupStringsOffset  = compGroupsOffset + KMX_COMP_GROUPS_SIZE;
-    const eofOffset               = compGroupStringsOffset + KMX_COMP_GROUP_STRINGS_SIZE;
+    const compKeysOffset          = compGroupStringsOffset + KMX_COMP_GROUP_STRINGS_SIZE;
+    const compKeyStringsOffset    = compKeysOffset + KMX_COMP_KEYS_SIZE;
+    const eofOffset               = compKeyStringsOffset + KMX_COMP_KEY_STRINGS_SIZE;
+
     const compStoreStringsOffsets = this.getStringOffsets(compStoreStringsOffset, model.compStoreStrings);
     const compGroupStringsOffsets = this.getStringOffsets(compGroupStringsOffset, model.compGroupStrings);
+    const compKeyStringsOffsets   = this.getStringOffsets(compKeyStringsOffset,   model.compKeyStrings);
+
     const binary = {
       header: {
         dwIdentifier:       model.dwIdentifier,
@@ -118,7 +138,16 @@ export class KmxFileWriter {
         cxKeyArray: compGroup.cxKeyArray,
         fUsingKeys: compGroup.fUsingKeys
       })),
-      compGroupStrings: [...model.compGroupStrings]
+      compGroupStrings: [...model.compGroupStrings],
+      compKeys: model.compKeys.map(compKey => ({
+        key:        compKey.key,
+        unused:     0x0,
+        line:       compKey.line,
+        shiftFlags: compKey.shiftFlags,
+        dpOutput:   compKeyStringsOffsets[compKey.dpOutput],
+        dpContext:  compKeyStringsOffsets[compKey.dpContext]
+      })),
+      compKeyStrings: [...model.compKeyStrings]
     };
     return binary;
   }

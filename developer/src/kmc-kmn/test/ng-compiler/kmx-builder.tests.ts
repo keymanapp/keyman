@@ -9,7 +9,7 @@
 import 'mocha';
 import { assert } from 'chai';
 import { ASTNode } from '../../src/ng-compiler/tree-construction.js';
-import { CompGroup, CompKey, CompStore, KmxBuilder } from '../../src/ng-compiler/kmx-builder.js';
+import { CompGroup, CompStore, KmxBuilder } from '../../src/ng-compiler/kmx-builder.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { baselineKeyboardNames, PATH_TO_BASELINE} from './keyboard-names.js';
 import { readFile } from './token-buffer.tests.js';
@@ -214,23 +214,23 @@ describe("KmxBuilder Tests", () => {
       it("can handle a single empty group", () => {
         const builder = stringToKmxBuilder('group(one)');
         builder['buildGroups']();
-        assert.isTrue(compGroupMatch(builder, 'one', [], '', '', 0, 0x0));
+        assert.isTrue(compGroupMatch(builder, 'one', 0, '', '', 0, 0x0));
         assert.equal(builder['model'].cxGroupArray, 1);
         assert.equal(builder['model'].groupNames.get('one'), 0);
       });
       it("can handle a single empty group (using keys)", () => {
         const builder = stringToKmxBuilder('group(one) using keys');
         builder['buildGroups']();
-        assert.isTrue(compGroupMatch(builder, 'one', [], '', '', 0, 0x1));
+        assert.isTrue(compGroupMatch(builder, 'one', 0, '', '', 0, 0x1));
         assert.equal(builder['model'].cxGroupArray, 1);
         assert.equal(builder['model'].groupNames.get('one'), 0);
       });
       it("can handle three empty groups", () => {
         const builder = stringToKmxBuilder('group(one)\ngroup(two)\ngroup(three)');
         builder['buildGroups']();
-        assert.isTrue(compGroupMatch(builder, 'one',   [], '', '', 0, 0x0));
-        assert.isTrue(compGroupMatch(builder, 'two',   [], '', '', 0, 0x0));
-        assert.isTrue(compGroupMatch(builder, 'three', [], '', '', 0, 0x0));
+        assert.isTrue(compGroupMatch(builder, 'one',   0, '', '', 0, 0x0));
+        assert.isTrue(compGroupMatch(builder, 'two',   0, '', '', 0, 0x0));
+        assert.isTrue(compGroupMatch(builder, 'three', 0, '', '', 0, 0x0));
         assert.equal(builder['model'].cxGroupArray, 3);
         assert.equal(builder['model'].groupNames.get('one'),   0);
         assert.equal(builder['model'].groupNames.get('two'),   1);
@@ -343,7 +343,7 @@ function compStoreMatch(builder: KmxBuilder, dwSystemID: DwSystemID, dpName: str
 function compGroupMatch(
   builder:    KmxBuilder,
   dpName:     string,
-  dpKeyArray: CompKey[],
+  dpKeyArray: number,
   dpMatch:    string,
   dpNoMatch:  string,
   cxKeyArray: number,
@@ -351,7 +351,7 @@ function compGroupMatch(
 ): boolean {
   return builder['model'].compGroups.some((cg: CompGroup) => (
     builder['model'].compGroupStrings[cg.dpName]                                === dpName &&
-    cg.dpKeyArray.length                                                        === dpKeyArray.length &&
+    cg.dpKeyArray                                                               === dpKeyArray &&
     (cg.dpMatch   === 0 ? '' : builder['model'].compGroupStrings[cg.dpMatch])   === dpMatch &&
     (cg.dpNoMatch === 0 ? '' : builder['model'].compGroupStrings[cg.dpNoMatch]) === dpNoMatch &&
     cg.cxKeyArray                                                               === cxKeyArray &&
