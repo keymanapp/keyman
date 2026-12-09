@@ -13,8 +13,8 @@ isNodeX64() {
 #
 # Build hetrodo-node-hide-console-window-napi
 #
-do_build_console_addin() {
-  builder_echo "Building console addin with $(which node)"
+do_build_console_addon() {
+  builder_echo "Building console addon with $(which node)"
   local HIDECONSOLE_TARGET=node-hide-console-window.node
   local HIDECONSOLE_SRC_TARGET="$KEYMAN_ROOT/developer/src/server/src/win32/console/$HIDECONSOLE_TARGET"
   local HIDECONSOLE_BIN_TARGET="$KEYMAN_ROOT/developer/src/server/build/src/win32/console/$HIDECONSOLE_TARGET"
@@ -38,8 +38,8 @@ do_build_console_addin() {
 #
 # Build node-windows-trayicon
 #
-do_build_trayicon_addin() {
-  builder_echo "Building trayicon addin with $(which node)"
+do_build_trayicon_addon() {
+  builder_echo "Building trayicon addon with $(which node)"
   local TRAYICON_TARGET=addon.node
   local TRAYICON_SRC_TARGET="$KEYMAN_ROOT/developer/src/server/src/win32/trayicon/$TRAYICON_TARGET"
   local TRAYICON_BIN_TARGET="$KEYMAN_ROOT/developer/src/server/build/src/win32/trayicon/$TRAYICON_TARGET"
@@ -61,11 +61,11 @@ do_build_trayicon_addin() {
   [[ $(isFileX64 "$TRAYICON_BIN_TARGET") == 1 ]] || builder_die "$TRAYICON_TARGET should be 64-bit"
 }
 
-do_build_addins() {
+do_build_addons() {
   if (( ! $(isNodeX64) )); then
     builder_die "x64 version of node.exe required"
   fi
 
-  do_build_trayicon_addin
-  do_build_console_addin
+  do_build_trayicon_addon
+  do_build_console_addon
 }
