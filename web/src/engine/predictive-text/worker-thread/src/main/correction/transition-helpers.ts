@@ -62,6 +62,7 @@ export function precomputeTransitions(
 
   for(let baseTokenization of startTokenizations) {
     for(let mass of transformDistribution) {
+      // Note:  suggestion-alignment depends on this; we cannot use it to assist our efforts here.
       const tokenizationAnalysis = baseTokenization.mapWhitespacedTokenization(lexicalModel, mass.sample);
       const alignment = tokenizationAnalysis.alignment;
 
