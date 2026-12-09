@@ -1,4 +1,6 @@
 import { DomEventTracker } from 'keyman/engine/events';
+import { KeyEvent } from 'keyman/engine/keyboard';
+import { KeyEventFullResultCallback } from 'keyman/engine/main';
 
 import { KeymanEngine } from "../keymanEngine.js";
 import { FocusAssistant } from './focusAssistant.js';
@@ -11,6 +13,9 @@ export class PageIntegrationHandlers {
   private readonly window: Window;
   private readonly engine: KeymanEngine;
   private readonly domEventTracker = new DomEventTracker();
+
+  // Stored reference so the bound hotkey handler can be detached on shutdown.
+  private hotkeyKeyEventHandler: (event: KeyEvent, callback?: KeyEventFullResultCallback) => void;
 
   /**
    * Used together with `deactivateOnRelease` to determine the distance of vertical scrolls;
@@ -182,7 +187,8 @@ export class PageIntegrationHandlers {
       eventTracker.attachDOMEvent(docBody, 'touchend',   this.touchEndActivationHandler,  false);
     }
 
-    this.engine.hardKeyboard?.on('keyevent', this.engine.hotkeyManager._ProcessKeyEvent.bind(this.engine.hotkeyManager));
+    this.hotkeyKeyEventHandler = this.engine.hotkeyManager._ProcessKeyEvent.bind(this.engine.hotkeyManager);
+    this.engine.hardKeyboard?.on('keyevent', this.hotkeyKeyEventHandler);
   }
 
   public shutdown() {
@@ -206,6 +212,6 @@ export class PageIntegrationHandlers {
       this.mobilePageTrailer?.parentElement.removeChild(this.mobilePageTrailer);
     }
 
-    eventTracker.detachDOMEvent(document, 'keyup', this.engine.hotkeyManager._Process, false);
+    this.engine.hardKeyboard?.off('keyevent', this.hotkeyKeyEventHandler);
   }
 }
