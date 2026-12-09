@@ -17,14 +17,14 @@
   - remove unused functions
   - add warning/errormessages
   - add .filter(Boolean)[0]; to split()
-  - look through regex and consolidate ( can I use fewer regexes; recycle for multiple use?)
-  - put the following in another module( as it is used in other conversions as well)
+  - maybe put the following in another module( as it is used in other conversions as well)
       keylayoutKmnConverter.isAcceptableKeymanModifier
       keylayoutKmnConverter.checkIfCapsIsUsed
       static readonly SKIP_COMMENTED_LINES = false;
       static readonly MAX_CTRL_CHARACTER = 0x20; 
       static readonly MAX_KEY_IDENTIFIER = 49;
       export class Rule {}
+      regexes
 */
 
 import * as path from 'node:path';
@@ -157,24 +157,17 @@ export class XkbToKmnConverter {
     this.options = { ...options };
   };
 
-  //finds a group name e.g. name[group1]="German"
-  public static regex_groupname = /name\[group[1-4]]="([^"]+)"/g;
-
   // match and extract [key, value] pairs  e.g. ['level_name[Level1]', 'Base']
   // or ['level_name[Level2]', 'Shift']  or ['map[Shift]','Level2;']
   public static regex_pairs = /([^={}]+)=([^;]+);/g;
 
   // TODO-kmc-convert we might not need all capturing groups
+  // TODO-kmc-convert check which keys do we need? <UP>? <VOL+>?
   // Key names are 3-4 uppercase chars and Nr (<AE01> vs <ESC>, <CAPS>, <RTSH>, etc.).
   // capturing group for key names e.g. <AB01>
   public static regex_key = /(<[A-Z0-9]{3,4}>)/gm;
   // e.g. <AB01> at the start of a line
   public static regex_key_start = /^(<[A-Z0-9]{3,4}>)/;
-
-  // capturing group for blocks starting with xkb_types (=definition of Level types)
-  // followed by  xkb_symbols (=definition of output symbols)
-  // finds block xkb_types"(unnamed)"{....}; followed by block xkb_symbols"(unnamed)"{...};
-  public static regex_block_all = /(xkb_types.*)(xkb_symbols.*)/gm;
 
   // TODO-kmc-convert we might not need all capturing groups
   // capturing groups for group and LEVEL e.g. type[group1]="FOUR_LEVEL"
@@ -228,7 +221,6 @@ export class XkbToKmnConverter {
 
     const kmnFileWriter = new KmnFileWriter(this.callbacks, this.options);
 
-    // TODO-kmc-convert: needed or already checked in convert?
     if (!processedData) {
       this.callbacks.reportMessage(ConverterMessages.Error_UnableToConvert({ inputFilename: inputFilename }));
       return null;
@@ -237,7 +229,7 @@ export class XkbToKmnConverter {
     kmnFileWriter.writeToFile(processedData);
 
     // write to object/ConverterToKmnResult
-    const outputKmn = processedData ? kmnFileWriter.write(processedData) : null;
+    const outputKmn = kmnFileWriter.write(processedData);
 
     if (!processedData || !outputKmn) {
       return null;
@@ -249,16 +241,6 @@ export class XkbToKmnConverter {
       }
     };
     return result;
-  }
-
-  /**
-   * read used groups from XKB file. XKB data contains up to 4 Groups.
-   * @param cleaned_data XKB data, with whitespaces removed
-   * @returns an array of names of created layouts (e.g. English, Franch,...)
-   */
-  private getLayouts(cleaned_data: string): string[] {
-    // get group of languages (e.g. 'German')
-    return Array.from(cleaned_data.matchAll(XkbToKmnConverter.regex_groupname), match => match[1]);
   }
 
   /**
@@ -285,17 +267,23 @@ export class XkbToKmnConverter {
     // find up to 4 names of used layouts (e.g. 'German')
     const layoutGroupNames = xkb_data.groups;
 
+    // if desired group does not exist use fallback
+    const fallbackgroup = layoutGroupNames[group] ? group : 0;
+
     // fill dataObject with filenames. If no output file name is specified, create it
     dataObject.in_filename = inputfilename;
 
+
     if (!outputFilename)
-      dataObject.out_filename = path.join(path.dirname(inputfilename), (layoutGroupNames[group] + XkbToKmnConverter.OUTPUT_FILE_EXTENSION));
+      dataObject.out_filename = path.join(path.dirname(inputfilename), (layoutGroupNames[fallbackgroup] + XkbToKmnConverter.OUTPUT_FILE_EXTENSION));
     else
       dataObject.out_filename = outputFilename;
     // TODO-kmc-convert use this.callbacks.reportMessage somewhere
     // fill rules into 'rules' of dataObject
-    const out = this.createRuleData(dataObject, xkb_data, group);
+    const out = this.createRuleData(dataObject, xkb_data, fallbackgroup);
+
     if (!out) {
+      this.callbacks.reportMessage(ConverterMessages.Error_UnableToConvert({ inputFilename: inputfilename }));
       return null;
     }
     return out;
@@ -310,11 +298,11 @@ export class XkbToKmnConverter {
    * @returns an object containing the name of the input file, an array of behaviors and a populated array of Rules[]
    */
 
-  private createRuleData(dataObject: ProcessedData, xkb_data: Xkb_DataObject, group: number = 0): ProcessedData {
+  private createRuleData(dataObject: ProcessedData, xkb_data: Xkb_DataObject, group: number = 0): ProcessedData | null {
 
     // create an array of modifier combinations(behaviours) and store in dataObject
     const dataSet = this.collectData(xkb_data, group);
-    if (!dataSet) {
+    if ((!dataSet) || dataSet?.length === 0) {
       return null;
     }
 
@@ -578,21 +566,21 @@ export class XkbToKmnConverter {
   }
 
   /**
-   * replace symbol names with characters (e.g. 1,exclam,onesuperior,exclamdown -> 1,!,¹,¡ )
+   * replace symbol names with characters (e.g. 1,exclam,onesuperior,exclamdown ->[ '1','!','¹','¡'] )
    * @param symbolsList string containing list of names of characters
-   * @returns string containing list of characters
+   * @returns string[] containing list of characters
    */
-  private replaceNamesWithCharacter(symbolsList: string): string {
-    let replacedSymbolsList: string = '';
+  private replaceNamesWithCharacter(symbolsList: string): string[] {
+    const replacedSymbolsList: string[] = [];
     // SPLIT BY ,  THEN remove ws in each element and filter out empty elements
     const symbolsArray = symbolsList.split(',')
       .map(s => s.trim())
       .filter(s => s.length > 0);
 
     for (let i = 0; i < symbolsArray.length; i++) {
-      replacedSymbolsList += this.keysymNameToChar(symbolsArray[i]) + ',';
+      replacedSymbolsList.push(this.keysymNameToChar(symbolsArray[i]));
     }
-    return replacedSymbolsList.slice(0, -1);
+    return replacedSymbolsList;
   }
 
   /**
@@ -654,7 +642,7 @@ export class XkbToKmnConverter {
    * @returns an array of line data each element containing an object of keyname, level name, modifiers and output
    */
   private collectData(xkbData: Xkb_DataObject, group = 0): Data_xkb[] {
-    const dataAllKeys: Data_xkb[] = [];
+    const dataKey: Data_xkb[] = [];
 
     const block_types = xkbData.xkb_types;
 
@@ -677,11 +665,6 @@ export class XkbToKmnConverter {
       if ((key.length === 0) || (array_sym.length === 0))
         continue;
 
-      // TODO-kmc-convert 
-      // validate only after real parsed data exists i.e. 
-      //  - nr of level = level count in LEVEL definition e.g. 'FOUR_LEVEL_ALPHABETIC'.count=== 4;
-      //  - nr of level = nr output
-
       // if not all types are defined explicitly -> add a type generated from output data and add
       if (array_typ.length !== array_sym.length) {
         const completedType = this.completeType(key[0] ?? '', array_typ, array_sym);
@@ -690,9 +673,11 @@ export class XkbToKmnConverter {
         array_typ = completedType;
       }
 
-      //e.g. '2,at' -> '2,@'
-      if (array_sym?.[group])
-        array_sym[group][3] = this.replaceNamesWithCharacter(array_sym[group][3]);
+      //e.g. '2,at' -> ['2','@']
+      let output_elements: string[] = [];
+      if (array_sym?.[group]) {
+        output_elements = this.replaceNamesWithCharacter(array_sym[group][3]);
+      }
       else
         continue;
 
@@ -705,11 +690,24 @@ export class XkbToKmnConverter {
       // get modifiers of this keytype e.g. 'Base','Shift' from TWO_LEVEL
       const modi_Data = this.getModifierObject(block_types, level_type ?? '');
 
-      // get output e.g. '1,exclam'
-      const output_elements = array_sym[group]?.[3]?.split(',') ?? ['', '', '', ''];
+      // check if we have apporpriate count of output characters if not we skip
+      // get filtered array containing only elements with existing modifiers (modifierCombination)
+      const filteredModiData = { ...modi_Data, maps: modi_Data.maps.filter(item => item.modifierCombination.length > 0) };
+
+      // Todo kmc-convert check do I use (error without return null and continue) or (warning) or (something else) here?
+      if (output_elements.length !== filteredModiData.maps.length) {
+        this.callbacks.reportMessage(ConverterMessages.Error_InvalidData(
+          {
+            key: key[0],
+            behaviours: filteredModiData.maps.length,
+            symbols: output_elements.join(',')
+          }));
+        //return null;
+        continue;
+      }
 
       if (keyname && level_type && modi_Data && output_elements) {
-        dataAllKeys.push({
+        dataKey.push({
           xkb_keyname: keyname as string,
           xkb_keytype: level_type,
           xkb_behaviours: modi_Data.maps,
@@ -717,7 +715,7 @@ export class XkbToKmnConverter {
         });
       }
     }
-    return dataAllKeys;
+    return dataKey;
   }
 
   /**
@@ -777,7 +775,7 @@ export class XkbToKmnConverter {
       "<AB09>": 'K_PERIOD',
       "<AB10>": 'K_SLASH',
       "<BKSL>": 'K_BKSLASH',
-      "<LSGT>": 'K_oE2', /*TODO-kmc-convert K_RIGHTSHIFT correct? No: some other key?I think K_oE2*/
+      "<LSGT>": 'K_oE2', /*TODO-kmc-convert check K_RIGHTSHIFT correct? No: some other key?I think K_oE2*/
       "<SPCE>": 'K_SPACE',
     };
 
@@ -830,7 +828,6 @@ export class XkbToKmnConverter {
   // the functions needed for unit tests.
   /** @internal */
   public unitTestEndpoints = {
-    getLayouts: this.getLayouts.bind(this),
     convert: this.convert.bind(this),
     createRuleData: this.createRuleData.bind(this),
     getModifierObject: this.getModifierObject.bind(this),

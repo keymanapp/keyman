@@ -77,4 +77,10 @@ export class ConverterMessages {
     `Input data could not be parsed.`
   );
 
+  static ERROR_InvalidData = SevError | 0x000D;
+  static Error_InvalidData = (o: { key: string, behaviours: number, symbols: string; }) => m(
+    this.ERROR_InvalidData,
+    `Number of output characters does not match number of behaviours: key '${def(o.key)}' has '${def(o.behaviours)}' behaviours but output of '${def(o.symbols)}'.`
+  );
+
 }

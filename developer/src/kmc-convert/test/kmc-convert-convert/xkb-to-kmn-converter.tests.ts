@@ -16,7 +16,7 @@ import { XkbFileReader } from '../../src/kmc-convert-read/xkb-file-reader.js';
 
 describe('XkbToKmnConverter', function () {
 
-  before(function () {
+  beforeEach(function () {
     compilerTestCallbacks.clear();
   });
 
@@ -26,7 +26,8 @@ describe('XkbToKmnConverter', function () {
       [makePathToFixture('../data/tests-xkb-kmn/XKB_complete.xkb')],
     ].forEach(function (files) {
       it(files + " should give no errors ", async function () {
-        sut.run(files[0]);
+        const result = await sut.run(files[0]);
+        assert.isNotNull(result);
         assert.isTrue(compilerTestCallbacks.messages.length === 0);
       });
     });
@@ -147,7 +148,7 @@ describe('XkbToKmnConverter', function () {
 
   describe('XKB get_KMVirtKC_from_keyname ', function () {
     const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-    const testCases: [string | null | undefined, string][] =
+    const testCases:[string | null | undefined, string | null][] =
       [
         ['<TLDE>', 'K_BKQUOTE'],
         ['<AE06>', 'K_6'],

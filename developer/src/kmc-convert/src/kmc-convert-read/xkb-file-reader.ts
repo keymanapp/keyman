@@ -22,17 +22,12 @@ export interface Xkb_DataObject {
   xkb_symbols: string,
   groups: string[],
   keyDefinitionLines: string[];
-};
+}
 
 
 export class XkbFileReader {
 
-  constructor(private callbacks: CompilerCallbacks /*,private options: CompilerOptions*/) { };
-
-  //finds a complete key definition line containing key, type and symbols
-  // e.g. <AD01>{type[group1]="FOUR_LEVEL_SEMIALPHABETIC",type[group2]="FOUR_LEVEL_SEMIALPHABETIC",symbols[Group1]=[q,Q],symbols[Group2]=[q,Q],};
-  // ToDo kmc-convert Key names aren't always 4 uppercase chars (<AE01> vs <ESC>, <CAPS>, <RTSH>, etc.).
-  //public static regex_def_univ = /(<[A-Z0-9]{4}>)([^;]*);/g;
+  constructor(private callbacks: CompilerCallbacks /*,private options: CompilerOptions*/) { }
 
   // finds a complete key definition line containing key, type and symbols
   //<AC01>{type[group1]="FOUR_LEVEL_ALPHABETIC",type[group2]="ALPHABETIC",symbols[Group1]=[a,A,ae,AE],symbols[Group3]=[q,Q]};
@@ -41,7 +36,7 @@ export class XkbFileReader {
   // capturing group for blocks starting with xkb_types (=definition of Level types)
   // followed by  xkb_symbols (=definition of output symbols)
   // finds block xkb_types"(unnamed)"{....}; followed by block xkb_symbols"(unnamed)"{...};
-  public static regex_block_all = /(xkb_types.*)(xkb_symbols.*)/gm;
+  public static regex_block_all = /(xkb_types.*)(xkb_symbols.*)/g;
 
 
   //finds a group name e.g. in name[group1]="German"
@@ -56,10 +51,15 @@ export class XkbFileReader {
     * @returns true if valid; else returns false
     */
   public validate(data: Xkb_DataObject, inputFilename: string): boolean {
-    //ToDo kmc-convert have more errors instead of having Error_InvalidFile several times
 
     // is it not empty?
     if ((!data) || (!data.input)) {
+      this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({ errorText: inputFilename }));
+      return false;
+    }
+
+    // does it contain whitespaces
+    if (/\s/.test(data.input)) {
       this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({ errorText: inputFilename }));
       return false;
     }
@@ -70,19 +70,39 @@ export class XkbFileReader {
       return false;
     }
 
+    // are necessary fields not empty?
     if ((data.xkb_symbols.length === 0)
       || (data.xkb_types.length === 0)
       || (data.groups.length === 0)
-      || (data.keyDefinitionLines.length === 0))
+      || (data.keyDefinitionLines.length === 0)) {
+      this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({ errorText: inputFilename }));
       return false;
+    }
 
-    // check if structure is like <AC01>{type[group1]="FOUR_LEVEL_ALPHABETIC",symbols[Group1]=[a,A,ae,AE]};
+    // is structure of keyDefinitionLines like
+    // <AC01>{type[group1]="FOUR_LEVEL_ALPHABETIC",symbols[Group1]=[a,A,ae,AE]};
     for (let i = 0; i < data.keyDefinitionLines.length; i++) {
       if (!XkbFileReader.regex_complete.test(data.keyDefinitionLines[i])) {
         this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({ errorText: inputFilename }));
         return false;
       }
     }
+
+    // TODO kmc-convert  // count of modifiers must be more or equal to count of output
+    /*  const matches = [...data.matchAll(XkbFileReader.regex_def_univ)];
+     for (let i = 0; i < matches.length; i++) {
+       const converter = new XkbToKmnConverter(this.callbacks, {} as CompilerOptions);
+
+       // count of modifiers must be more or equal to count of output
+      const modifier_count = converter.getModifier(/([A-Z_]*)(.*)/.exec(matches[i][2])[1])?.length;
+       if ((modifier_count > 0) && (modifier_count < (matches[i][2].split(',').length - 1))) {
+         this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({ errorText: inputFilename }));
+         console.log('third validate ', i, matches[i][2], "--", modifier_count, matches[i][2].split(',').length - 1);
+         return false;
+       }
+     }
+       */
+
     return true;
   }
 
