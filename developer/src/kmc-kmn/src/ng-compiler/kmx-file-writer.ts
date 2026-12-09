@@ -7,7 +7,7 @@
  */
 
 import { KmxModel } from "./kmx-builder.js";
-import { KmxFile } from "./kmx-file.js";
+import { KMX_COMP_GROUP_SIZE, KMX_COMP_STORE_SIZE, KMX_HEADER_SIZE, KmxFile } from "./kmx-file.js";
 
 export interface KMX_WRITER_HEADER {
   dwIdentifier:       number;
@@ -43,7 +43,7 @@ export interface KMX_WRITER_COMP_GROUP {
   fUsingKeys: number;
 }
 
-export interface BUILDER_KMX_FILE {
+export interface KMX_WRITER_FILE {
   header:           KMX_WRITER_HEADER;
   compStores:       KMX_WRITER_COMP_STORE[];
   compStoreStrings: string[];
@@ -52,8 +52,22 @@ export interface BUILDER_KMX_FILE {
 }
 
 export class KmxFileWriter {
-  private build(model: KmxModel): BUILDER_KMX_FILE {
-    return {
+  private build(model: KmxModel): KMX_WRITER_FILE {
+    const kmxFile = new KmxFile();
+    const KMX_COMP_STORES_SIZE        = KMX_COMP_STORE_SIZE * model.cxStoreArray;
+    const KMX_COMP_STORE_STRINGS_SIZE = kmxFile.KMX_COMP_STORE_STRINGS.size(
+      [...model.compStoreStrings]
+    );
+    const KMX_COMP_GROUPS_SIZE        = KMX_COMP_GROUP_SIZE * model.cxGroupArray;
+    const KMX_COMP_GROUP_STRINGS_SIZE = kmxFile.KMX_COMP_GROUP_STRINGS.size(
+      [...model.compGroupStrings]
+    );
+    const compStoresOffset       = KMX_HEADER_SIZE;
+    const compStoreStringsOffset = compStoresOffset + KMX_COMP_STORES_SIZE;
+    const compGroupsOffset       = compStoreStringsOffset + KMX_COMP_STORE_STRINGS_SIZE;
+    const compGroupStringsOffset = compGroupsOffset + KMX_COMP_GROUPS_SIZE;
+    const eofOffset              = compGroupStringsOffset + KMX_COMP_GROUP_STRINGS_SIZE;
+    const binary = {
       header: {
         dwIdentifier:       model.dwIdentifier,
         dwFileVersion:      model.dwFileVersion,
@@ -63,13 +77,13 @@ export class KmxFileWriter {
         version:            model.version,
         cxStoreArray:       model.cxStoreArray,
         cxGroupArray:       model.cxGroupArray,
-        dpStoreArray:       model.dpStoreArray,
-        dpGroupArray:       model.dpGroupArray,
+        dpStoreArray:       compStoresOffset,
+        dpGroupArray:       compGroupsOffset,
         startGroup_ANSI:    model.startGroup_ANSI,
         startGroup_Unicode: model.startGroup_Unicode,
         dwFlags:            model.dwFlags,
         dwHotKey:           model.dwHotKey,
-        dpBitmapOffset:     model.dpBitmapOffset,
+        dpBitmapOffset:     eofOffset,
         dwBitmapSize:       model.dwBitmapSize
       },
       compStores: model.compStores.map(compStore => ({
@@ -80,7 +94,7 @@ export class KmxFileWriter {
       compStoreStrings: [...model.compStoreStrings],
       compGroups: model.compGroups.map(compGroup => ({
         dpName:     compGroup.dpName,
-        dpKeyArray: 0x0,
+        dpKeyArray: eofOffset,
         dpMatch:    compGroup.dpMatch,
         dpNoMatch:  compGroup.dpNoMatch,
         cxKeyArray: compGroup.cxKeyArray,
@@ -88,6 +102,7 @@ export class KmxFileWriter {
       })),
       compGroupStrings: [...model.compGroupStrings]
     };
+    return binary;
   }
 
   public write(model: KmxModel): Uint8Array {

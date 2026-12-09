@@ -8,12 +8,20 @@
 
 import * as r from 'restructure';
 
+export const KMX_HEADER_SIZE     = 64;
+export const KMX_COMP_STORE_SIZE = 12;
+export const KMX_COMP_GROUP_SIZE = 24;
+
 export class KmxFile {
-  public KMX_HEADER:     any;
-  public KMX_COMP_STORE: any;
-  public KMX_COMP_GROUP: any;
-  public KMX_STRING:     any;
-  public KMX_FILE:       any;
+  public readonly KMX_HEADER:             any;
+  public readonly KMX_COMP_STORE:         any;
+  public readonly KMX_COMP_STORES:        any;
+  public readonly KMX_COMP_GROUP:         any;
+  public readonly KMX_COMP_GROUPS:        any;
+  public readonly KMX_STRING:             any;
+  public readonly KMX_COMP_STORE_STRINGS: any;
+  public readonly KMX_COMP_GROUP_STRINGS: any;
+  public readonly KMX_FILE:               any;
 
   constructor() {
     this.KMX_HEADER = new r.Struct({
@@ -41,6 +49,8 @@ export class KmxFile {
       dpString:   r.uint32le
     });
 
+    this.KMX_COMP_STORES = new r.Array(this.KMX_COMP_STORE, 'header.cxStoreArray');
+
     this.KMX_COMP_GROUP = new r.Struct({
       dpName:     r.uint32le,
       dpKeyArray: r.uint32le,
@@ -50,14 +60,20 @@ export class KmxFile {
       fUsingKeys: r.uint32le
     });
 
+    this.KMX_COMP_GROUPS = new r.Array(this.KMX_COMP_GROUP, 'header.cxGroupArray');
+
     this.KMX_STRING = new r.String(null, 'utf16le');
+
+    this.KMX_COMP_STORE_STRINGS = new r.Array(this.KMX_STRING, 'len');
+
+    this.KMX_COMP_GROUP_STRINGS = new r.Array(this.KMX_STRING, 'len');
 
     this.KMX_FILE = new r.Struct({
       header:           this.KMX_HEADER,
-      compStores:       new r.Array(this.KMX_COMP_STORE, 'header.cxStoreArray'),
-      compStoreStrings: new r.Array(this.KMX_STRING, 'len'),
-      compGroups:       new r.Array(this.KMX_COMP_GROUP, 'header.cxGroupArray'),
-      compGroupStrings: new r.Array(this.KMX_STRING, 'len')
+      compStores:       this.KMX_COMP_STORES,
+      compStoreStrings: this.KMX_COMP_STORE_STRINGS,
+      compGroups:       this.KMX_COMP_GROUPS,
+      compGroupStrings: this.KMX_COMP_GROUP_STRINGS,
     });
   }
 }
