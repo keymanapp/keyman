@@ -51,6 +51,22 @@ export interface KMX_WRITER_FILE {
   compGroupStrings: string[];
 }
 
+const CRC32_POLYNOMIAL = 0xEDB88320;
+
+const CRC_TABLE = new Uint32Array(256);
+
+for (let i = 0; i < 256; i++) {
+  let crc = i;
+
+  for (let j = 8; j >= 1; j--) {
+    crc = (crc & 1)
+      ? (crc >>> 1) ^ CRC32_POLYNOMIAL
+      : crc >>> 1;
+  }
+
+  CRC_TABLE[i] = crc;
+}
+
 export class KmxFileWriter {
   private build(model: KmxModel): KMX_WRITER_FILE {
     const kmxFile = new KmxFile();
@@ -73,7 +89,7 @@ export class KmxFileWriter {
       header: {
         dwIdentifier:       model.dwIdentifier,
         dwFileVersion:      model.dwFileVersion,
-        dwCheckSum:         model.dwCheckSum,
+        dwCheckSum:         0x0,
         keyboardID:         model.keyboardID,
         isRegistered:       model.isRegistered,
         version:            model.version,
@@ -108,11 +124,17 @@ export class KmxFileWriter {
   }
 
   public write(model: KmxModel): Uint8Array {
-    const binary  = this.build(model);
-    const kmxFile = new KmxFile();
-    const file    = new Uint8Array(kmxFile.KMX_FILE.size(binary));
-    const data    = kmxFile.KMX_FILE.toBuffer(binary);
-    file.set(data, 0);
+    const binary   = this.build(model);
+    const kmxFile  = new KmxFile();
+    const file     = kmxFile.KMX_FILE.toBuffer(binary);
+
+    const checksum = this.crc32(file);
+    new DataView(
+      file.buffer,
+      file.byteOffset,
+      file.byteLength
+    ).setUint32(8, checksum, true);
+
     return file;
   }
 
@@ -125,5 +147,18 @@ export class KmxFileWriter {
       offset += kmxFile.KMX_STRING.size(string);
     });
     return offsets;
+  }
+
+  private crc32(buffer: Uint8Array): number {
+    let crc = 0xFFFFFFFF;
+
+    for (const byte of buffer) {
+      const temp1 = (crc >>> 8) & 0x00FFFFFF;
+      const temp2 = CRC_TABLE[(crc ^ byte) & 0xFF];
+
+      crc = (temp1 ^ temp2) >>> 0;
+    }
+
+    return crc >>> 0;
   }
 }

@@ -10,7 +10,7 @@ import 'mocha';
 import { assert } from 'chai';
 import { ASTNode } from '../../src/ng-compiler/tree-construction.js';
 import { CompGroup, CompKey, CompStore, KmxBuilder } from '../../src/ng-compiler/kmx-builder.js';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { baselineKeyboardNames, PATH_TO_BASELINE} from './keyboard-names.js';
 import { readFile } from './token-buffer.tests.js';
 import { TokenBuffer } from '../../src/ng-compiler/token-buffer.js';
@@ -307,7 +307,8 @@ describe("KmxBuilder Tests", () => {
         const model   = builder.build()
         const writer  = new KmxFileWriter();
         const file    = writer.write(model);
-        assert.isNotNull(file, `${name}.kmn`);
+        const kmx     = readFileSync(`${PATH_TO_BASELINE}${name}.kmx`);
+        assert.isTrue(kmx.equals(file));
       });
     });
   });
