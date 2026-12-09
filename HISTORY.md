@@ -1,5 +1,10 @@
 # Keyman Version History
 
+## 20.0.16 alpha 2026-12-09
+
+* docs: add reference to shared-sites in websites docs (#17089)
+* refactor(web): cleanup imports, variable names and jsdoc comments (#17071)
+
 ## 20.0.15 alpha 2026-12-08
 
 * chore(windows): use static libraries for utility apps (#17006)
