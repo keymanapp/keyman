@@ -8,48 +8,6 @@
 
 import * as r from 'restructure';
 
-export interface BUILDER_KMX_HEADER {
-  dwIdentifier:       number;
-  dwFileVersion:      number;
-  dwCheckSum:         number;
-  keyboardID:         number;
-  isRegistered:       number;
-  version:            number;
-  cxStoreArray:       number;
-  cxGroupArray:       number;
-  dpStoreArray:       number;
-  dpGroupArray:       number;
-  startGroup_ANSI:    number;
-  startGroup_Unicode: number;
-  dwFlags:            number;
-  dwHotKey:           number;
-  dpBitmapOffset:     number;
-  dwBitmapSize:       number;
-}
-
-export interface BUILDER_KMX_COMP_STORE {
-  dwSystemID: number;
-  dpName:     number;
-  dpString:   number;
-}
-
-export interface BUILDER_KMX_COMP_GROUP {
-  dpName:     number;
-  dpKeyArray: number;
-  dpMatch:    number;
-  dpNoMatch:  number;
-  cxKeyArray: number;
-  fUsingKeys: number;
-}
-
-export interface BUILDER_KMX_FILE {
-  header:           BUILDER_KMX_HEADER;
-  compStores:       BUILDER_KMX_COMP_STORE[];
-  compStoreStrings: string[];
-  compGroups:       BUILDER_KMX_COMP_GROUP[];
-  compGroupStrings: string[];
-}
-
 export class KmxFile {
   public KMX_HEADER:     any;
   public KMX_COMP_STORE: any;

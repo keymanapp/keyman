@@ -7,7 +7,49 @@
  */
 
 import { KmxModel } from "./kmx-builder.js";
-import { BUILDER_KMX_FILE, KmxFile } from "./kmx-file.js";
+import { KmxFile } from "./kmx-file.js";
+
+export interface KMX_WRITER_HEADER {
+  dwIdentifier:       number;
+  dwFileVersion:      number;
+  dwCheckSum:         number;
+  keyboardID:         number;
+  isRegistered:       number;
+  version:            number;
+  cxStoreArray:       number;
+  cxGroupArray:       number;
+  dpStoreArray:       number;
+  dpGroupArray:       number;
+  startGroup_ANSI:    number;
+  startGroup_Unicode: number;
+  dwFlags:            number;
+  dwHotKey:           number;
+  dpBitmapOffset:     number;
+  dwBitmapSize:       number;
+}
+
+export interface KMX_WRITER_COMP_STORE {
+  dwSystemID: number;
+  dpName:     number;
+  dpString:   number;
+}
+
+export interface KMX_WRITER_COMP_GROUP {
+  dpName:     number;
+  dpKeyArray: number;
+  dpMatch:    number;
+  dpNoMatch:  number;
+  cxKeyArray: number;
+  fUsingKeys: number;
+}
+
+export interface BUILDER_KMX_FILE {
+  header:           KMX_WRITER_HEADER;
+  compStores:       KMX_WRITER_COMP_STORE[];
+  compStoreStrings: string[];
+  compGroups:       KMX_WRITER_COMP_GROUP[];
+  compGroupStrings: string[];
+}
 
 export class KmxFileWriter {
   private build(model: KmxModel): BUILDER_KMX_FILE {
