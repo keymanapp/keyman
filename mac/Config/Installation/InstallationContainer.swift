@@ -848,6 +848,9 @@ public class InstallationContainer : ObservableObject {
     }
   }
   
+  /**
+   * returned by the function below to indicate the result when attempting to move the config app to the trash 
+   */
   enum FinderTrashResult {
     case success
     case userCanceled      // User clicked Cancel on Finder's password/confirmation prompt (-128)
@@ -904,6 +907,10 @@ public class InstallationContainer : ObservableObject {
     }.value
   }
   
+  /**
+   * Now that it is confirmed that the config app can be trashed, remove all the other
+   * Keyman components and settings.
+   */
   @MainActor
   private func performCleanupAndQuit() {
     
@@ -929,12 +936,22 @@ public class InstallationContainer : ObservableObject {
     self.terminateConfigAppAfterDelay()
   }
   
+  /**
+   * returned by the function below to indicate whether the config app
+   * has access to control the Finder via AppleEvents
+   */
   enum FinderAutomationStatus {
       case authorized
       case denied
       case notDetermined
   }
 
+  /**
+   * Before attempting to send an AppleScript, check and see if the user denied access for
+   * the config app to control the Finder.
+   * The is important to check beforehand so we can tell the user to add the access
+   * instead of silently failing to trash the config app.
+   */
   func checkFinderAutomationPermission() -> FinderAutomationStatus {
     let finderBundleID = "com.apple.finder"
     var targetDesc = AEAddressDesc()

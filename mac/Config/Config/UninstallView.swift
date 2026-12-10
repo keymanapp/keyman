@@ -67,14 +67,13 @@ struct UninstallView: View {
               installation.cancelUninstallWithDelay(delayInSeconds: 0.5)
             }
             .keyboardShortcut(.cancelAction)
-            .disabled(installation.uninstallInProgress)
             
             Button("Uninstall", role: .destructive) {
               installation.uninstall()
             }
             .keyboardShortcut(.defaultAction)
-            .disabled(installation.uninstallInProgress)
           }
+          .disabled(installation.uninstallInProgress)
           .padding(.top, 8)
         }
         .transition(contentTransition)
@@ -156,7 +155,6 @@ struct UninstallView: View {
             }
             .keyboardShortcut(.defaultAction)
           }
-          .disabled(installation.uninstallInProgress)
           .padding(.top, 8)
         }
         .transition(contentTransition)
