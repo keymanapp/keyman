@@ -121,6 +121,7 @@ test.describe('Typing with hardware keyboard', function () {
     await beforeEach(page);
     const inputLocator = page.getByLabel('input1');
     await inputLocator.click();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeTruthy();
 
     // Execute
     await inputLocator.press('s');
@@ -134,6 +135,7 @@ test.describe('Typing with hardware keyboard', function () {
     await beforeEach(page);
     const inputLocator = page.getByLabel('input3');
     await inputLocator.click();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeTruthy();
 
     // Execute
     await inputLocator.press('e');
@@ -147,6 +149,7 @@ test.describe('Typing with hardware keyboard', function () {
     await beforeEach(page);
     const inputLocator = page.getByLabel('input4');
     await inputLocator.click();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeTruthy();
 
     // Execute
     await inputLocator.press('y');
@@ -173,6 +176,7 @@ test.describe('Typing with OSK', function () {
     await beforeEach(page);
     const inputLocator = page.getByLabel('input1');
     await inputLocator.click();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeTruthy();
 
     // Execute
     await pressKeyOnOsk(page, 'K_S');
@@ -186,6 +190,7 @@ test.describe('Typing with OSK', function () {
     await beforeEach(page);
     const inputLocator = page.getByLabel('input3');
     await inputLocator.click();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeTruthy();
 
     // Execute
     await pressKeyOnOsk(page, 'K_E');
@@ -199,6 +204,7 @@ test.describe('Typing with OSK', function () {
     await beforeEach(page);
     const inputLocator = page.getByLabel('input4');
     await inputLocator.click();
+    await expect.poll(() => page.evaluate(() => keyman.osk.isVisible()), "osk isVisible").toBeTruthy();
 
     // Execute
     await pressKeyOnOsk(page, 'K_Y');

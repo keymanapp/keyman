@@ -4,7 +4,7 @@ title: Keyman Minimum Versions
 
 Changes in [minimum-versions.inc.sh](minimum-versions.inc.sh) should manually be propagated to the linked help files below:
 
-## Keyman 19.0
+## Keyman 20.0
 
 Target Operating System and Platform Versions
 
@@ -63,8 +63,8 @@ https://help.keyman.com/developer/engine/android/latest-version/
 | KEYMAN_MIN_VERSION_CPP | 17 |
 | KEYMAN_MIN_VERSION_EMSCRIPTEN | 3.1.64 |
 | KEYMAN_MIN_VERSION_MESON | 1.0.0 |
-| KEYMAN_MIN_VERSION_NODE_MAJOR | 20 |
-| KEYMAN_MIN_VERSION_NPM | 10.5.1 |
+| KEYMAN_MIN_VERSION_NODE_MAJOR | 26 |
+| KEYMAN_MIN_VERSION_NPM | 11.21.3 |
 | KEYMAN_MIN_VERSION_VISUAL_STUDIO | 2022 |
 | KEYMAN_VERSION_CLDR | 46 |
 | KEYMAN_VERSION_GRADLE | 8.12 |

@@ -36,7 +36,6 @@
   },
   "devDependencies": {
     "@keymanapp/developer-test-helpers": "*",
-    "c8": "^7.12.0",
     "chalk": "^2.4.2",
     "typescript": "^5.4.5"
   },

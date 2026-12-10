@@ -1,5 +1,5 @@
-declare module 'promise-status-async' {
-  export type PromisePredicate = (p: Promise<any>) => Promise<boolean>
+declare module 'promise-status-async'; /*{
+export type PromisePredicate = (p: Promise<any>) => Promise<boolean>
 
   export enum PromiseStatuses {
       PROMISE_PENDING = 'pending',
@@ -44,4 +44,4 @@ declare module 'promise-status-async' {
   const isPromiseNotPending: PromisePredicate
   const isPromiseNotResolved: PromisePredicate
   const isPromiseNotRejected: PromisePredicate
-}
+}*/
