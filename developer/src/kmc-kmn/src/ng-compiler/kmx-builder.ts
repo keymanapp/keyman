@@ -225,6 +225,25 @@ export class KmxBuilder {
       } else if (noMatchNode) {
         //TODO-NG-COMPILER: complete nomatch processing
       } else if (
+          lhsNode.numberOfChildren() === 2 &&
+          lhsNode.hasSoleChildOfType(NodeType.INPUT_CONTEXT) &&
+          lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT).hasSoleChild() &&
+          lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT).hasSoleChildOfType(NodeType.STRING) &&
+          lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE) &&
+          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChild() &&
+          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.STRING) &&
+          rhsNode.hasSoleChild() &&
+          rhsNode.hasSoleChildOfType(NodeType.STRING)) {
+        // e.g. 'b' + 'a' > 'c'
+        //TODO-NG-COMPILER: check key is single character
+        const keyStringNode    = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).getSoleChildOfType(NodeType.STRING);
+        const keyString        = this.stripQuoteMarks(keyStringNode.getText());
+        const key              = keyString.charCodeAt(0);
+        const dpOutput         = this.stripQuoteMarks(rhsNode.getTextOfType(NodeType.STRING));
+        const inputContextNode = lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT);
+        const dpContext        = this.stripQuoteMarks(inputContextNode.getTextOfType(NodeType.STRING));
+        this.addCompKey(key, keyStringNode.token.lineNum, 0x0, dpOutput, dpContext);
+      } else if (
           lhsNode.hasSoleChild() &&
           lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE) &&
           lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChild() &&
