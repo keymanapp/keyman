@@ -22,6 +22,10 @@ builder_describe_outputs \
 
 builder_parse "$@"
 
+if [[ -f "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh" ]]; then
+  . "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh"
+fi
+
 function do_build() {
   # Generate version.inc.ts
   echo "
@@ -41,6 +45,10 @@ export class KEYMAN_VERSION {
   static readonly VERSION_ENVIRONMENT = \"$KEYMAN_VERSION_ENVIRONMENT\";
   static readonly VERSION_GIT_TAG = \"$KEYMAN_VERSION_GIT_TAG\";
 }
+
+// Exporting only the DSNs used in Typescript modules at this time
+export const SENTRY_DSN_KEYMAN_DEVELOPER = \"${SENTRY_DSN_KEYMAN_DEVELOPER-}\";
+export const SENTRY_DSN_KEYMAN_WEB = \"${SENTRY_DSN_KEYMAN_WEB-}\";
 
 // Also provides it as a 'default' export.
 export default KEYMAN_VERSION;

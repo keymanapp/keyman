@@ -38,6 +38,10 @@ builder_parse "$@"
 
 . "$KEYMAN_ROOT/resources/build/win/environment.inc.sh"
 
+if [[ -f "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh" ]]; then
+  . "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh"
+fi
+
 #-------------------------------------------------------------------------------------------------------------------
 
 function clean_server() {

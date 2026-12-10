@@ -7,6 +7,7 @@ THIS_SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
 
 builder_describe "Legacy keyboard source analysis tool" \
   @/common/include \
+  @/common/windows/cpp \
   clean configure build test publish install
 
 builder_parse "$@"

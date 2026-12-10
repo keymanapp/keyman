@@ -78,14 +78,11 @@ uses
   RegistryKeys,
   utilexecute;
 
-const
-  SENTRY_DSN_DESKTOP = 'https://92eb58e6005d47daa33c9c9e39458eb7@o1005580.ingest.sentry.io/5983518';
-  SENTRY_DSN_DEVELOPER = 'https://39b25a09410349a58fe12aaf721565af@o1005580.ingest.sentry.io/5983519';
+{$I keymansentry_dsns.inc}
 
+const
   SENTRY_PROJECT_NAME_DESKTOP = 'keyman-windows';
   SENTRY_PROJECT_NAME_DEVELOPER = 'keyman-developer';
-
-  //SENTRY_DSN = 'https://7b1ff1dae2c8495b84f90dadcf512b84@sentry.io/4853461'; <-- this is a testing-only host
 
   // Settings valid on development machines only:
   KEYMAN_ROOT = 'KEYMAN_ROOT'; // environment variable

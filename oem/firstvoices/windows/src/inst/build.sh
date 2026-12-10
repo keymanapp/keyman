@@ -29,6 +29,10 @@ if [[ -z ${KEYMAN_TIER+x} ]]; then
   KEYMAN_TIER=alpha
 fi
 
+if [[ -f "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh" ]]; then
+  . "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh"
+fi
+
 # TODO: why are we not bundling CEF?
 # We use different directories so that heat generates
 # different identifiers for the various folders

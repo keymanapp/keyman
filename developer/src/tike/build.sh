@@ -16,6 +16,10 @@ builder_parse "$@"
 
 #-------------------------------------------------------------------------------------------------------------------
 
+if [[ -f "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh" ]]; then
+  . "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh"
+fi
+
 source "$KEYMAN_ROOT/resources/build/win/environment.inc.sh"
 WIN32_TARGET="$WIN32_TARGET_PATH/tike.exe"
 KEYMANCORE_DLL=keymancore-2.dll
