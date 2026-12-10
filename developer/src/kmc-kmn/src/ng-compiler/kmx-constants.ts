@@ -677,3 +677,6 @@ export enum ShiftFlags {
   ISVIRTUALKEY   = 0x00004000,
   VIRTUALCHARKEY = 0x00008000,
 };
+
+export const U_CODE_SENTINEL = '\uFFFF';
+export const U_CODE_NUL      = '\u0004';

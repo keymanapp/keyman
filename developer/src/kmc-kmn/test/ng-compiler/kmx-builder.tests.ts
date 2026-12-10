@@ -298,7 +298,7 @@ describe("KmxBuilder Tests", () => {
       if (!existsSync(PATH_TO_BASELINE)) {
         this.skip();
       }
-      baselineKeyboardNames().slice(0,1).forEach((name) => {
+      baselineKeyboardNames().slice(0,2).forEach((name) => {
         const buffer  = readFile(`${PATH_TO_BASELINE}${name}.kmn`);
         tokenBuffer   = stringToTokenBuffer(buffer);
         const parser  = new Parser(tokenBuffer);
@@ -308,6 +308,17 @@ describe("KmxBuilder Tests", () => {
         const writer  = new KmxFileWriter();
         const file    = writer.write(model);
         const kmx     = readFileSync(`${PATH_TO_BASELINE}${name}.kmx`);
+        const cppCopy = Uint8Array.from(kmx);
+        cppCopy.fill(0, 8, 12);
+        const tsCopy = Uint8Array.from(file);
+        tsCopy.fill(0, 8, 12);
+        const differences: number[] = [];
+        for (let i = 0; i < kmx.length; i++) {
+          if (kmx[i] !== file[i] && (i < 8 || i >= 12)) {
+            differences.push(i);
+          }
+        }
+        assert.deepEqual(differences, []);
         assert.isTrue(kmx.equals(file));
       });
     });

@@ -132,7 +132,7 @@ export class KmxFileWriter {
       compStoreStrings: [...model.compStoreStrings],
       compGroups: model.compGroups.map(compGroup => ({
         dpName:     compGroupStringsOffsets[compGroup.dpName],
-        dpKeyArray: eofOffset,
+        dpKeyArray: compKeysOffset,
         dpMatch:    compGroup.dpMatch   > 0x0 ? compGroupStringsOffsets[compGroup.dpMatch]   : 0x0,
         dpNoMatch:  compGroup.dpNoMatch > 0x0 ? compGroupStringsOffsets[compGroup.dpNoMatch] : 0x0,
         cxKeyArray: compGroup.cxKeyArray,

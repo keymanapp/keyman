@@ -7,7 +7,7 @@
  */
 
 import { ASTNode } from './tree-construction.js';
-import { DwFileVersion, DwSystemID, DW_FILE_VERSION_MAP, KMX_FILEID_COMPILED, DwFlags, DwHotKey, VKEY_NAME_MAP } from './kmx-constants.js';
+import { DwFileVersion, DwSystemID, DW_FILE_VERSION_MAP, KMX_FILEID_COMPILED, DwFlags, DwHotKey, VKEY_NAME_MAP, U_CODE_SENTINEL, U_CODE_NUL } from './kmx-constants.js';
 import { NodeType } from './node-type.js';
 import { VKeyName } from './kmx-constants.js'
 
@@ -224,6 +224,22 @@ export class KmxBuilder {
         //TODO-NG-COMPILER: complete match processing
       } else if (noMatchNode) {
         //TODO-NG-COMPILER: complete nomatch processing
+      } else if (
+          lhsNode.numberOfChildren() === 2 &&
+          lhsNode.hasSoleChildOfType(NodeType.NUL) &&
+          lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE) &&
+          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChild() &&
+          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.STRING) &&
+          rhsNode.hasSoleChild() &&
+          rhsNode.hasSoleChildOfType(NodeType.STRING)) {
+        // e.g. nul + 'a' > 'b'
+        //TODO-NG-COMPILER: check key is single character
+        const keyStringNode    = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).getSoleChildOfType(NodeType.STRING);
+        const keyString        = this.stripQuoteMarks(keyStringNode.getText());
+        const key              = keyString.charCodeAt(0);
+        const dpOutput         = this.stripQuoteMarks(rhsNode.getTextOfType(NodeType.STRING));
+        const dpContext        = `${U_CODE_SENTINEL}${U_CODE_NUL}`;
+        this.addCompKey(key, keyStringNode.token.lineNum, 0x0, dpOutput, dpContext);
       } else if (
           lhsNode.numberOfChildren() === 2 &&
           lhsNode.hasSoleChildOfType(NodeType.INPUT_CONTEXT) &&
