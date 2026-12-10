@@ -1,5 +1,10 @@
 # Keyman Version History
 
+## 20.0.17 alpha 2026-12-10
+
+* fix(developer): use byteOffset when accessing ttfmeta's DataView inner buffer (#17079)
+* feat(windows): allow log of keyman.exe host debug messages to file (#17007)
+
 ## 20.0.16 alpha 2026-12-09
 
 * docs: add reference to shared-sites in websites docs (#17089)
