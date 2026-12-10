@@ -11,6 +11,8 @@ import Combine
 import KeymanSettings
 import Carbon
 import OSLog
+import ApplicationServices
+import AppKit
 
 // in-app notifications sent
 public extension Notification.Name {
@@ -27,6 +29,7 @@ public extension Notification.Name {
 enum UninstallState: String, CaseIterable, Identifiable {
   case idle
   case permissionDenied
+  case permissionDeniedPreviously
   case canceled
   case complete
   case dismissed
@@ -38,6 +41,8 @@ enum UninstallState: String, CaseIterable, Identifiable {
     case .idle:
       return ""
     case .permissionDenied:
+      return "Permission to uninstall denied"
+    case .permissionDeniedPreviously:
       return "Permission to uninstall denied"
     case .canceled:
       return "Uninstall canceled"
@@ -758,6 +763,15 @@ public class InstallationContainer : ObservableObject {
       }
     }
   }
+  
+  /**
+   * Cancel the uninstall and pause to notify user that it was due
+   * to permission being denied, then dismiss dialog
+   */
+  func uninstallPermissionDeniedPreviously() {
+    Logger.app.debug("uninstallPermissionDeniedPreviously")
+    self.uninstallState = .permissionDeniedPreviously
+  }
 
   /**
    * Reset the state of uninstall to idle after canceled uninstall
@@ -784,16 +798,20 @@ public class InstallationContainer : ObservableObject {
   @MainActor
   private func moveConfigAppToTrashAndCleanup() {
     let configAppUrl = Bundle.main.bundleURL
-    let configAppBundleId = ConfigAppUtil.configBundleId
-    let groupID = InputMethodUtil.groupId
-    let inputMethodBundleID = InputMethodUtil.keymanBundleId
-    let inputMethodAppName = InputMethodUtil.keymanInputMethodApplicationName
     
-    Logger.app.debug("moveConfigAppToTrashAndCleanup")
+    Logger.app.debug("moveConfigAppToTrashAndCleanup, configAppUrl: \(configAppUrl)")
     
     Task { @MainActor in
+      
       // Try NSWorkspace first; succeeds silently if the user owns the app bundle.
       if (try? await NSWorkspace.shared.recycle([configAppUrl])) == nil {
+        // if the ability to access Finder was denied earlier provide a specific notification
+        guard self.checkFinderAutomationPermission() != .denied else {
+          Logger.app.error("moveToTrashUsingFinder denied Finder automation permission earlier")
+          self.uninstallPermissionDeniedPreviously()
+          return
+        }
+        
         // Fall back to Finder for root-owned .pkg installs, which triggers the macOS password/Touch ID prompt.
         let result: FinderTrashResult = await self.moveToTrashUsingFinder(url: configAppUrl)
         
@@ -819,12 +837,7 @@ public class InstallationContainer : ObservableObject {
         }
       }
       
-      self.performCleanupAndQuit(
-        bundleID: configAppBundleId,
-        groupID: groupID,
-        inputMethodBundleID: inputMethodBundleID,
-        inputMethodAppName: inputMethodAppName
-      )
+      self.performCleanupAndQuit()
     }
   }
   
@@ -836,8 +849,8 @@ public class InstallationContainer : ObservableObject {
   }
   
   /**
-   * Execute AppleScript that instructs Finder to trash the app.
-   * Deteremine if it was trashed successfully, canceled or denied permissions to talk to Finder.
+   * Execute AppleScript that instructs Finder to trash the app and determine
+   * whether it was trashed successfully, canceled or denied permissions to talk to Finder.
    */
   func moveToTrashUsingFinder(url: URL) async -> FinderTrashResult {
     let escapedPath = url.path
@@ -875,7 +888,7 @@ public class InstallationContainer : ObservableObject {
       }
       
       // In some cases, the Finder operation may be canceled by the user without returning an error.
-      // If the app still exists, then assume that the user canceled event though errorDict was nil.
+      // If the app still exists, then assume that the user canceled even though errorDict was nil.
       if FileManager.default.fileExists(atPath: url.path) {
         return .userCanceled
       }
@@ -885,10 +898,7 @@ public class InstallationContainer : ObservableObject {
   }
   
   @MainActor
-  private func performCleanupAndQuit(bundleID: String,
-                                     groupID: String,
-                                     inputMethodBundleID: String,
-                                     inputMethodAppName: String) {
+  private func performCleanupAndQuit() {
     
     Logger.app.debug("performCleanupAndQuit")
     
@@ -898,13 +908,8 @@ public class InstallationContainer : ObservableObject {
     // remove the Input Method bundle first so launchd does not find respawn it
     self.inputMethodUtil.deleteKeymanInputMethod()
     
-    // terminate the input method using the bundle ID
-    let runningInputMethods = NSRunningApplication.runningApplications(withBundleIdentifier: inputMethodBundleID)
-    for app in runningInputMethods {
-      if !app.terminate() {
-        app.forceTerminate()
-      }
-    }
+    // terminate the input method
+    _ = self.inputMethodUtil.killKeymanInputMethod()
     
     // remove all UserDefaults for group and app
     self.defaultsRepository.clearDefaults()
@@ -915,5 +920,50 @@ public class InstallationContainer : ObservableObject {
     // update published state to show checkmark, then quit
     self.uninstallState = .complete
     self.terminateConfigAppAfterDelay()
+  }
+  
+  enum FinderAutomationStatus {
+      case authorized
+      case denied
+      case notDetermined
+  }
+
+  func checkFinderAutomationPermission() -> FinderAutomationStatus {
+    let finderBundleID = "com.apple.finder"
+    var targetDesc = AEAddressDesc()
+    
+    // Create an Apple Event target descriptor for Finder
+    let createStatus = finderBundleID.withCString { cString in
+      AECreateDesc(
+        DescType(typeApplicationBundleID),
+        cString,
+        strlen(cString),
+        &targetDesc
+      )
+    }
+    
+    guard createStatus == noErr else {
+      return .notDetermined
+    }
+    defer { AEDisposeDesc(&targetDesc) }
+    
+    // askUserIfNeeded = false ensures no prompt is triggered during the check
+    let status = AEDeterminePermissionToAutomateTarget(
+      &targetDesc,
+      typeWildCard,
+      typeWildCard,
+      false
+    )
+    
+    switch status {
+    case noErr:
+      return .authorized
+    case OSStatus(errAEEventNotPermitted): // -1743
+      return .denied
+    case -1744: // errAEEventWouldRequireUserPrompt
+      return .notDetermined
+    default:
+      return .notDetermined
+    }
   }
 }

@@ -116,6 +116,9 @@
     "Open Settings" : {
 
     },
+    "Open System Settings" : {
+
+    },
     "Package Installation Failed" : {
 
     },
@@ -159,6 +162,9 @@
 
     },
     "This will remove Keyman and all associated Keyman keyboards from your system." : {
+
+    },
+    "To allow Keyman to uninstall, enable Finder access for this app in System Settings > Privacy & Security > Automation." : {
 
     },
     "To use Keyman, enable the Keyman input method in System Settings." : {
