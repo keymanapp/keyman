@@ -90,6 +90,21 @@
 * chore(common): remove `clearcontext`,`fix`,`switch`,`key` statements (#16726)
 * chore: move to 20.0-alpha (#16739)
 
+## 19.0.332 beta 2026-12-09
+
+* fix(windows): add arm64 tip registration to setup (#17005)
+* fix(mac): remove old unused Crowdin strings (#17091)
+
+## 19.0.331 beta 2026-12-07
+
+* chore(ios): Update keyboard versions for FirstVoices app (#17072)
+
+## 19.0.330 beta 2026-12-04
+
+* chore(common): escape failing targets when reporting error on TC (#17047)
+* fix(developer): cleanup source path trailing slash in `kmc copy` (#16973)
+* fix(windows): increase LowLevelHookWatchdog timeout to 5000ms (#17019)
+
 ## 19.0.329 beta 2026-12-03
 
 * maint: add comment to GHA for clarification (#17048)
