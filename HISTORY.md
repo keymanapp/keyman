@@ -1,5 +1,10 @@
 # Keyman Version History
 
+## 19.0.333 beta 2026-12-10
+
+* fix(web): fix tokenization-transition handling of inputs spanning multiple tokens (#17084)
+* fix(web): patch up tokenization mocking for predictive text unit tests (#17085)
+
 ## 19.0.332 beta 2026-12-09
 
 * fix(windows): add arm64 tip registration to setup (#17005)
