@@ -20,7 +20,7 @@ RUN apt-get update && \
 RUN apt-get install -qy  libevent-2.1-7t64 libxslt1.1 libwoff1 libvpx9 \
   libgstreamer-plugins-bad1.0-0 libwebpdemux2 libharfbuzz-icu0 \
   libenchant-2-2 libsecret-1-0 libhyphen0 libmanette-0.2-0 libflite1 \
-  gstreamer1.0-libav
+  gstreamer1.0-libav libavif16 libwayland-server0
 
 COPY run-tests.sh /usr/bin/run-tests.sh
 
