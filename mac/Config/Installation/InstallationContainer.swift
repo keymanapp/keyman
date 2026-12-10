@@ -24,6 +24,31 @@ public extension Notification.Name {
   static let inputMethodEnabled = Notification.Name("input.method.enabled")
 }
 
+enum UninstallState: String, CaseIterable, Identifiable {
+  case idle
+  case permissionDenied
+  case canceled
+  case complete
+  case dismissed
+
+  var id: Self { self }
+  
+  var label: LocalizedStringKey {
+    switch self {
+    case .idle:
+      return ""
+    case .permissionDenied:
+      return "Permission to uninstall denied"
+    case .canceled:
+      return "Uninstall canceled"
+    case .complete:
+      return "Uninstall complete"
+    case .dismissed:
+      return ""
+    }
+  }
+}
+
 private let installationArgument = "installation"
 
 @MainActor // run on the main actor since data is published directly to the UI
@@ -34,6 +59,8 @@ public class InstallationContainer : ObservableObject {
   @Published var invalidInputMethod: Bool = false
   // have made request to enable input method
   @Published var awaitingInputMethodEnabledConfirmation: Bool
+  // the current state of uninstallation
+  @Published var uninstallState: UninstallState
 
   public var installationPhase: InstallationPhase {
     return self.installationCheck.installationPhase
@@ -93,6 +120,8 @@ public class InstallationContainer : ObservableObject {
       self.invalidInputMethod = true
     }
     self.installInProgress = installationPhase.isActiveInstallation
+
+    self.uninstallState = .idle
 
     self.awaitingInputMethodEnabledConfirmation = false
     
@@ -701,6 +730,52 @@ public class InstallationContainer : ObservableObject {
   }
 
   /**
+   * Cancel the uninstall and pause to notify user before dismissing dialog
+   * Variable delay amount provided because we don't really need much when the user
+   * has directly clicked the cancel button on the Uninstall window, but a longer
+   * delay is helpful if the cancel happened in response to a security check.
+   */
+  func cancelUninstallWithDelay(delayInSeconds: Double) {
+    Logger.app.debug("user canceled uninstall")
+    self.uninstallState = .canceled
+    DispatchQueue.main.asyncAfter(deadline: .now() + delayInSeconds) { [weak self] in
+      if self?.uninstallState == .canceled {
+        self?.uninstallState = .dismissed
+      }
+    }
+  }
+  
+  /**
+   * Cancel the uninstall and pause to notify user that it was due
+   * to permission being denied, then dismiss dialog
+   */
+  func uninstallPermissionDenied() {
+    Logger.app.debug("uninstallPermissionDenied")
+    self.uninstallState = .permissionDenied
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+      if self?.uninstallState == .permissionDenied {
+        self?.uninstallState = .dismissed
+      }
+    }
+  }
+
+  /**
+   * Reset the state of uninstall to idle after canceled uninstall
+   */
+  func resetUninstallState(){
+    self.uninstallState = .idle
+  }
+  
+  /**
+   * Pause to notify the user that the uninstall was a success before terminating the app.
+   */
+  private func terminateConfigAppAfterDelay() {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+      NSApp.terminate(nil)
+    }
+  }
+  
+  /**
    * Move the config app to the trash, and if it suceeds, then clean up everything else.
    * In the default case (provided the user has not moved the config app to a user-owned directory),
    * trashing the config app will prompt the user for permission. We must be sure to not
@@ -717,11 +792,29 @@ public class InstallationContainer : ObservableObject {
     Logger.app.debug("moveConfigAppToTrashAndCleanup")
     
     Task { @MainActor in
-      // Try NSWorkspace first; it succeeds silently if the user owns the app bundle.
+      // Try NSWorkspace first; succeeds silently if the user owns the app bundle.
       if (try? await NSWorkspace.shared.recycle([configAppUrl])) == nil {
         // Fall back to Finder for root-owned .pkg installs, which triggers the macOS password/Touch ID prompt.
-        guard await self.moveToTrashUsingFinder(url: configAppUrl) else {
-          Logger.app.debug("moveConfigAppToTrashAndCleanup canceled or failed via Finder.")
+        let result: FinderTrashResult = await self.moveToTrashUsingFinder(url: configAppUrl)
+        
+        switch result {
+        case .success:
+          // proceed to cleanup below
+          break
+          
+        case .userCanceled:
+          Logger.app.debug("moveToTrashUsingFinder canceled by user via Finder")
+          self.cancelUninstallWithDelay(delayInSeconds: 1.2)
+          return
+          
+        case .permissionDenied:
+          Logger.app.error("moveToTrashUsingFinder denied Finder automation permission")
+          self.uninstallPermissionDenied()
+          return
+          
+        case .failed(let message):
+          Logger.app.error("moveToTrashUsingFinder failed via Finder: \(message)")
+          self.cancelUninstallWithDelay(delayInSeconds: 1.2)
           return
         }
       }
@@ -735,57 +828,60 @@ public class InstallationContainer : ObservableObject {
     }
   }
   
-  @MainActor
-  private func moveToTrashUsingFinder(url: URL) async -> Bool {
+  enum FinderTrashResult {
+    case success
+    case userCanceled      // User clicked Cancel on Finder's password/confirmation prompt (-128)
+    case permissionDenied  // User denied "Control Finder" TCC prompt (-1743)
+    case failed(String)    // Any other error
+  }
+  
+  /**
+   * Execute AppleScript that instructs Finder to trash the app.
+   * Deteremine if it was trashed successfully, canceled or denied permissions to talk to Finder.
+   */
+  func moveToTrashUsingFinder(url: URL) async -> FinderTrashResult {
     let escapedPath = url.path
       .replacingOccurrences(of: "\\", with: "\\\\")
       .replacingOccurrences(of: "\"", with: "\\\"")
     
     let source = """
-    tell application "Finder"
-      delete POSIX file "\(escapedPath)"
-    end tell
-    """
+      tell application "Finder"
+          delete POSIX file "\(escapedPath)"
+      end tell
+      """
     
-    var errorDict: NSDictionary?
-    guard let script = NSAppleScript(source: source) else {
-      Logger.app.debug("moveToTrashUsingFinder: failed to create script")
-      return false
-    }
-    script.executeAndReturnError(&errorDict)
-    
-    if let errorDict = errorDict {
-      Logger.app.debug("Finder delete error: \(errorDict, privacy: .public)")
-      return false
-    }
-    
-    let originalPath = url.path
-    var sawSecurityAgent = false
-    
-    // Poll until the app no longer exists in /Applications (success) or
-    // until SecurityAgent closes without moving it (Cancel)
-    for _ in 0..<300 { // up to 60 seconds max
-      if !FileManager.default.fileExists(atPath: originalPath) {
-        return true
+    // run AppleScript off the main actor so it doesn't block UI updates while waiting for the prompt
+    return await Task.detached(priority: .userInitiated) {
+      var errorDict: NSDictionary?
+      guard let script = NSAppleScript(source: source) else {
+        return .failed("Could not initialize AppleScript.")
       }
       
-      let isAuthPromptVisible = !NSRunningApplication
-        .runningApplications(withBundleIdentifier: "com.apple.SecurityAgent")
-        .isEmpty
+      script.executeAndReturnError(&errorDict)
       
-      if isAuthPromptVisible {
-        sawSecurityAgent = true
-      } else if sawSecurityAgent {
-        // The Touch ID / password sheet was shown and has now closed, but the config app is still in /Applications.
-        // Give Finder 0.4s to finish the file move; if it's still there, the user clicked Cancel.
-        try? await Task.sleep(for: .milliseconds(400))
-        return !FileManager.default.fileExists(atPath: originalPath)
+      if let error = errorDict,
+         let errorNumber = error[NSAppleScript.errorNumber] as? Int {
+        switch errorNumber {
+        case -128:
+          // User clicked Cancel on the Finder authentication/trash dialog
+          return .userCanceled
+        case -1743:
+          // User clicked "Don't Allow" on the Automation TCC prompt
+          return .permissionDenied
+        default:
+          let message = error[NSAppleScript.errorMessage] as? String ?? "Unknown error (\(errorNumber))"
+          return .failed(message)
+        }
       }
       
-      try? await Task.sleep(for: .milliseconds(200))
-    }
-    
-    return !FileManager.default.fileExists(atPath: originalPath)
+      // In some cases, the Finder operation may be canceled by the user without returning an error.
+      // If the app still exists, then assume that the user canceled event though errorDict was nil.
+      if FileManager.default.fileExists(atPath: url.path) {
+        return .userCanceled
+      }
+      
+      return .success
+    }.value
   }
   
   @MainActor
@@ -793,15 +889,15 @@ public class InstallationContainer : ObservableObject {
                                      groupID: String,
                                      inputMethodBundleID: String,
                                      inputMethodAppName: String) {
-
+    
     Logger.app.debug("performCleanupAndQuit")
-
+    
     // disable and unregister the input method
     _ = self.disableKeymanInputMethod()
     
     // remove the Input Method bundle first so launchd does not find respawn it
     self.inputMethodUtil.deleteKeymanInputMethod()
-
+    
     // terminate the input method using the bundle ID
     let runningInputMethods = NSRunningApplication.runningApplications(withBundleIdentifier: inputMethodBundleID)
     for app in runningInputMethods {
@@ -809,14 +905,15 @@ public class InstallationContainer : ObservableObject {
         app.forceTerminate()
       }
     }
-
+    
     // remove all UserDefaults for group and app
     self.defaultsRepository.clearDefaults()
-
+    
     // remove all Keyman data from disk
     self.packageRepository.deleteGroupContainer()
-
-    // quit immediately without touching UserDefaults or Bundle.main afterward
-    NSApp.terminate(nil)
+    
+    // update published state to show checkmark, then quit
+    self.uninstallState = .complete
+    self.terminateConfigAppAfterDelay()
   }
 }
