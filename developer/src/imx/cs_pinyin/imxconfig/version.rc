@@ -20,7 +20,7 @@
         VALUE "LegalCopyright", KV_LEGAL_COPYRIGHT
         VALUE "LegalTrademarks", KV_LEGAL_TRADEMARKS
         VALUE "OriginalFilename", "imxconfig.exe\0"
-        VALUE "ProductName", "Keyman Developer\0"
+        VALUE "ProductName", "Keyman\0"
         VALUE "ProductVersion", KV_VERSION_STRING
         VALUE "Comments", "\0"
       END

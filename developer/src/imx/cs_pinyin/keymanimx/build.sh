@@ -69,7 +69,7 @@ function do_build_arm64() {
 
 
 function do_publish_x86() {
-  wrap-signcode //d "Keyman Engine for Windows" "$DEVELOPER_PROGRAM/imx/KeymnIMX.dll"
+  wrap-signcode //d "Keyman for Windows" "$DEVELOPER_PROGRAM/imx/KeymnIMX.dll"
   wrap-symstore "$DEVELOPER_PROGRAM/imx/KeymnIMX.dll" //t keyman-developer
   wrap-symstore "$DEVELOPER_DEBUGPATH/KeymnIMX.pdb" //t keyman-developer
 }

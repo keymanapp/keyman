@@ -3,7 +3,7 @@ This project provides an Input Method Composition (IMX) window with a DLL
 interface used by the Simplified Chinese `cs_pinyin` keyboard. The output
 artifacts are `KeymnIMX.dll`, `KeymnIMX.x64.dll`, and `KeymnIMX.arm64.dll`.
 ### imxconfig
-There a configurtion program that goes with the dll with the file name
+There is a configuration program that goes with the dll with the filename
 imxconfig.exe.
 ### imxreload
 There is a project imxreload also in this directory, it is not inegrated into
