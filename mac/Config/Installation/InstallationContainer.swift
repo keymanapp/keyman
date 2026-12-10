@@ -62,11 +62,15 @@ public class InstallationContainer : ObservableObject {
   @Published var installInProgress: Bool = false
   // should the installation window be displayed with error
   @Published var invalidInputMethod: Bool = false
+  
   // have made request to enable input method
   @Published var awaitingInputMethodEnabledConfirmation: Bool
+  
   // the current state of uninstallation
   @Published var uninstallState: UninstallState
-
+  // set when uninstall is happening, used to enabled buttons
+  @Published private(set) var uninstallInProgress = false
+  
   public var installationPhase: InstallationPhase {
     return self.installationCheck.installationPhase
   }
@@ -731,6 +735,9 @@ public class InstallationContainer : ObservableObject {
   @MainActor
   public func uninstall() {
     Logger.app.debug("uninstall")
+    guard !uninstallInProgress else { return }   // blocks double-click
+    
+    uninstallInProgress = true
     self.moveConfigAppToTrashAndCleanup()
   }
 
@@ -802,7 +809,8 @@ public class InstallationContainer : ObservableObject {
     Logger.app.debug("moveConfigAppToTrashAndCleanup, configAppUrl: \(configAppUrl)")
     
     Task { @MainActor in
-      
+      defer { self.uninstallInProgress = false }
+
       // Try NSWorkspace first; succeeds silently if the user owns the app bundle.
       if (try? await NSWorkspace.shared.recycle([configAppUrl])) == nil {
         // if the ability to access Finder was denied earlier provide a specific notification

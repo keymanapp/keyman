@@ -10,8 +10,8 @@ import SwiftUI
 
 struct UninstallView: View {
   @EnvironmentObject var installation: InstallationContainer
-  @State private var taskText: String = "[task]"
   @Environment(\.dismiss) private var dismiss
+  @State private var taskText: String = "[task]"
 
   private var contentTransition: AnyTransition {
     .asymmetric(
@@ -66,11 +66,13 @@ struct UninstallView: View {
               installation.cancelUninstallWithDelay(delayInSeconds: 0.5)
             }
             .keyboardShortcut(.cancelAction)
+            .disabled(installation.uninstallInProgress)
             
             Button("Uninstall", role: .destructive) {
               installation.uninstall()
             }
             .keyboardShortcut(.defaultAction)
+            .disabled(installation.uninstallInProgress)
           }
           .padding(.top, 8)
         }
@@ -142,6 +144,7 @@ struct UninstallView: View {
           HStack(spacing: 12) {
             Spacer()
 
+            if installation.uninstallInProgress { ProgressView().controlSize(.small) }
             Button("Cancel") {
               installation.cancelUninstallWithDelay(delayInSeconds: 0.5)
             }
@@ -153,6 +156,7 @@ struct UninstallView: View {
             }
             .keyboardShortcut(.defaultAction)
           }
+          .disabled(installation.uninstallInProgress)
           .padding(.top, 8)
         }
         .transition(contentTransition)
