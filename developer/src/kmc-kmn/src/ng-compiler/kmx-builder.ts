@@ -23,7 +23,8 @@ export class KmxBuilder {
   private groupNameIndex         = 0;
   private storeStringIndex       = 0;
   private groupStringIndex       = 0;
-  //private keyStringIndex         = 0;
+  private keyIndex               = 0;
+  private keyStringIndex         = 0;
   private readonly storeHandlers = new Map<NodeType, (storeNode: ASTNode) => void>([
     //TODO-NG-COMPILER: all the other system stores and normal stores
     [NodeType.CAPSALWAYSOFF,  this.capsAlwaysOffHandler.bind(this) ],
@@ -193,12 +194,53 @@ export class KmxBuilder {
 
   private buildGroups(debug: boolean=true) {
     this.root.getChildrenOfType(NodeType.GROUP).forEach(groupNode => {
-      const groupName  = groupNode.getTextOfType(NodeType.GROUPNAME);
-      const fUsingKeys = groupNode.getSoleChildOfType(NodeType.USING_KEYS) ? 0x1 : 0x0;
-      //TODO-NG-COMPILER: process production rules
-      this.addCompGroup(groupName, 0, '', '', 0x0, fUsingKeys, debug, groupNode.token.lineNum);
+      const groupName            = groupNode.getTextOfType(NodeType.GROUPNAME);
+      const fUsingKeys           = groupNode.getSoleChildOfType(NodeType.USING_KEYS) ? 0x1 : 0x0;
+      const startKeyIndex        = this.keyIndex;
+      const [dpMatch, dpNoMatch] = this.buildProductions(groupNode);
+      this.addCompGroup(
+        groupName,
+        startKeyIndex,
+        dpMatch,
+        dpNoMatch,
+        this.keyIndex-startKeyIndex,
+        fUsingKeys,
+        debug,
+        groupNode.token.lineNum
+      );
     });
     this.model.cxGroupArray = this.model.compGroups.length;
+  }
+
+  private buildProductions(groupNode: ASTNode, debug: boolean=true): [string, string] {
+    const dpMatch   = '';
+    const dpNoMatch = '';
+    groupNode.getChildrenOfType(NodeType.PRODUCTION).forEach(prodNode => {
+      const lhsNode     = prodNode.getSoleChildOfType(NodeType.LHS);
+      const rhsNode     = prodNode.getSoleChildOfType(NodeType.RHS);
+      const matchNode   = lhsNode.getSoleChildOfType(NodeType.MATCH);
+      const noMatchNode = lhsNode.getSoleChildOfType(NodeType.NOMATCH);
+      if (matchNode) {
+        //TODO-NG-COMPILER: complete match processing
+      } else if (noMatchNode) {
+        //TODO-NG-COMPILER: complete nomatch processing
+      } else if (
+          lhsNode.hasSoleChild() &&
+          lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE) &&
+          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChild() &&
+          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.STRING) &&
+          rhsNode.hasSoleChild() &&
+          rhsNode.hasSoleChildOfType(NodeType.STRING)) {
+        // e.g. + 'a' > 'd'
+        //TODO-NG-COMPILER: check key is single character
+        const keyStringNode = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).getSoleChildOfType(NodeType.STRING);
+        const keyString     = this.stripQuoteMarks(keyStringNode.getText());
+        const key           = keyString.charCodeAt(0);
+        const dpOutput      = this.stripQuoteMarks(rhsNode.getTextOfType(NodeType.STRING));
+        this.addCompKey(key, keyStringNode.token.lineNum, 0x0, dpOutput, '');
+      }
+    });
+    return [dpMatch, dpNoMatch];
   }
 
   private addCompGroup(
@@ -244,6 +286,30 @@ export class KmxBuilder {
       }
       this.groupNameIndex += 1;
     }
+  }
+
+  private addCompKey(
+    key:        number,
+    line:       number,
+    shiftFlags: number,
+    dpOutput:   string,
+    dpContext:  string
+  ) {
+    //TODO: error if dpOutput, dpContext are null or undefined
+    this.model.compKeyStrings.push(dpOutput);
+    const dpOutputIndex  = this.keyStringIndex;
+    this.keyStringIndex += 1;
+    this.model.compKeyStrings.push(dpContext);
+    const dpContextIndex = this.keyStringIndex;
+    this.keyStringIndex += 1;
+    this.model.compKeys.push(new CompKey(
+      key,
+      line,
+      shiftFlags,
+      dpOutputIndex,
+      dpContextIndex
+    ));
+    this.keyIndex += 1;
   }
 
   private buildBegins(debug: boolean=true) {
