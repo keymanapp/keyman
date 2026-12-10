@@ -772,8 +772,7 @@ public class InstallationContainer : ObservableObject {
   }
   
   /**
-   * Cancel the uninstall and pause to notify user that it was due
-   * to permission being denied, then dismiss dialog
+   * Notify that permission was already denied before this request occurred
    */
   func uninstallPermissionDeniedPreviously() {
     Logger.app.debug("uninstallPermissionDeniedPreviously")
@@ -797,7 +796,7 @@ public class InstallationContainer : ObservableObject {
   }
   
   /**
-   * Move the config app to the trash, and if it suceeds, then clean up everything else.
+   * Move the config app to the trash, and if it succeeds, then clean up everything else.
    * In the default case (provided the user has not moved the config app to a user-owned directory),
    * trashing the config app will prompt the user for permission. We must be sure to not
    * uninstall any Keyman elements until that permission is provided.
