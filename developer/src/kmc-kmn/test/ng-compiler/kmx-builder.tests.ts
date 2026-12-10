@@ -298,7 +298,7 @@ describe("KmxBuilder Tests", () => {
       if (!existsSync(PATH_TO_BASELINE)) {
         this.skip();
       }
-      baselineKeyboardNames().slice(0,2).forEach((name) => {
+      baselineKeyboardNames().slice(0,3).forEach((name) => {
         const buffer  = readFile(`${PATH_TO_BASELINE}${name}.kmn`);
         tokenBuffer   = stringToTokenBuffer(buffer);
         const parser  = new Parser(tokenBuffer);
