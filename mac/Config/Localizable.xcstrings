@@ -17,6 +17,9 @@
     "Are you sure you want to delete the Keyman package '%@'?" : {
 
     },
+    "Are you sure you want to uninstall Keyman?" : {
+
+    },
     "Author:" : {
 
     },
@@ -161,10 +164,10 @@
     "Show keyboard help" : {
 
     },
-    "This will remove Keyman and all associated Keyman keyboards from your system." : {
+    "This will also remove all Keyman keyboards and settings.\nYou can't undo this action." : {
 
     },
-    "To allow Keyman to uninstall, enable Finder access for this app in System Settings > Privacy & Security > Automation." : {
+    "To allow Keyman to uninstall, go to System Settings > Privacy & Security > Automation and enable Finder access for Keyman Configuration." : {
 
     },
     "To use Keyman, enable the Keyman input method in System Settings." : {
