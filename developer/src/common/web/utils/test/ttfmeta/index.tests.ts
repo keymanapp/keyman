@@ -1,9 +1,11 @@
 import "mocha";
-import fs from "fs";
+import fs from "node:fs";
 import assert from "assert";
-import ttfMeta from "../index.mjs";
+import ttfMeta from "../../src/ttfmeta/lib/index.js";
 
-const fontFile = "./assets/font/Myanmar3.ttf";
+import { makePathToFixture } from '../helpers/index.js';
+
+const fontFile = makePathToFixture('ttfmeta', 'Myanmar3.ttf');
 
 describe("ttfMeta", () => {
   it("Using callback", () => {
@@ -46,6 +48,7 @@ describe("ttfMeta", () => {
     ttfMeta
       .promise("./test/none.ttf")
       .then(function(info) {
+        // @ts-ignore
         assert.throws(info);
       })
       .catch(function(error) {
