@@ -38,6 +38,10 @@ if builder_is_debug_build; then
   TEST_FLAGS="-x assembleDebug lintDebug testDebug"
 fi
 
+if [[ -f "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh" ]]; then
+  . "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh"
+fi
+
 ARTIFACT="firstvoices-${KEYMAN_VERSION_FOR_FILENAME}.apk"
 
 KEYBOARD_PACKAGE_ID="fv_all"
