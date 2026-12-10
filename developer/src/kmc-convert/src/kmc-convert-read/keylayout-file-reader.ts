@@ -166,4 +166,11 @@ export class KeylayoutFileReader {
       return null;
     }
   }
+  /** @internal */
+  public unitTestEndpoints = {
+    findMapIndexinKeymap: this.findMapIndexinKeymap.bind(this),
+    findIndexinKeymapSelect: this.findIndexinKeymapSelect.bind(this),
+    checkForCorrespondingElements: this.checkForCorrespondingElements.bind(this),
+    boxArray: this.boxArray.bind(this),
+  };
 }
