@@ -26,6 +26,8 @@ android {
         minSdkVersion 21
         targetSdkVersion 36
 
+        manifestPlaceholders.sentryDsn = System.getenv("SENTRY_DSN_FIRSTVOICES_ANDROID")
+
         // KEYMAN_VERSION_CODE and KEYMAN_VERSION_NAME from version.gradle
         versionCode KEYMAN_VERSION_CODE as Integer
         versionName KEYMAN_VERSION_NAME
