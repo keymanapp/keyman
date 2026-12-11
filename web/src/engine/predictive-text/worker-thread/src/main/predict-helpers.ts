@@ -496,11 +496,6 @@ export function determineSuggestionRange(
    */
   deleteLeft: number
 } {
-  // Add null/undefined guards to the equality checker.
-  const equalityChecker = (a: ContextToken, b: ContextToken) => {
-    return a && b && a.spaceId == b.spaceId
-  }
-
   const deleteLeftCalc = (tokenSet: ContextToken[], predictCount: number) => {
     // TODO (epic/boundary-correction):  once we start activating
     // multi-tokenization for real, only the 'reduce' component should remain.
@@ -512,8 +507,8 @@ export function determineSuggestionRange(
   const tokenSetA = userContextTokenization.slice();
   const tokenSetB = variantForSuggestions.slice();
 
-  let aHeadIndexInB = tokenSetB.findIndex((t) => equalityChecker(t, tokenSetA[0]));
-  let bHeadIndexInA = tokenSetA.findIndex((t) => equalityChecker(t, tokenSetB[0]));
+  let aHeadIndexInB = tokenSetB.findIndex((t) => t && tokenSetA[0] && t.spaceId == tokenSetA[0].spaceId);
+  let bHeadIndexInA = tokenSetA.findIndex((t) => t && tokenSetB[0] && t.spaceId == tokenSetB[0].spaceId);
 
   if(aHeadIndexInB == -1 && bHeadIndexInA == -1) {
     // Both are full replacements.
@@ -527,8 +522,12 @@ export function determineSuggestionRange(
   }
 
   let tailOffset = 0;
-  while(equalityChecker(tokenSetA[bHeadIndexInA + tailOffset], tokenSetB[aHeadIndexInB + tailOffset])) {
+  let tokenA = tokenSetA[bHeadIndexInA + tailOffset];
+  let tokenB = tokenSetB[aHeadIndexInB + tailOffset];
+  while(tokenA && tokenB && tokenA.spaceId == tokenB.spaceId) {
     tailOffset++;
+    tokenA = tokenSetA[bHeadIndexInA + tailOffset];
+    tokenB = tokenSetB[aHeadIndexInB + tailOffset];
   }
 
   const tokensToRemove: ContextToken[] = tokenSetA.slice(bHeadIndexInA + tailOffset);
