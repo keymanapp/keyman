@@ -1,5 +1,10 @@
 # Keyman Version History
 
+## 19.0.334 beta 2026-12-11
+
+* fix(web): improve `preprocessKeyboardEvent` for `keydown` event (#17012)
+* fix(ios): remove InputBackground color-definition requirement from engine (#17093)
+
 ## 19.0.333 beta 2026-12-10
 
 * fix(web): fix tokenization-transition handling of inputs spanning multiple tokens (#17084)
