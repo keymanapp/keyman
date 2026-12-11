@@ -144,10 +144,12 @@ final class UninstallPresenter: NSObject, NSWindowDelegate {
     activePresenter = presenter
     
     let rootView = UninstallView()
-        .environmentObject(installation)
-
+      .environmentObject(installation)
+      .frame(width: 480) // lock width only
+      .fixedSize(horizontal: false, vertical: true) // force SwiftUI to report exact intrinsic height
+    
     let hostingController = NSHostingController(rootView: rootView)
-    hostingController.sizingOptions = []
+    // leave sizingOptions at default so the window resizes when UninstallView changes height
 
     let window = NSWindow(contentViewController: hostingController)
     window.title = "Uninstall Keyman"
@@ -155,7 +157,9 @@ final class UninstallPresenter: NSObject, NSWindowDelegate {
     window.isReleasedWhenClosed = false
     window.isExcludedFromWindowsMenu = true
     window.delegate = presenter
-    window.setContentSize(NSSize(width: 480, height: 240))
+
+    // force an initial layout pass so window.frame has the exact SwiftUI height before centering
+    window.layoutIfNeeded()
     window.center()
     
     NSApp.runModal(for: window)
