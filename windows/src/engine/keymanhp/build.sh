@@ -7,6 +7,7 @@ THIS_SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
 
 builder_describe "Keyman main host process (64-bit)" \
   @/common/include \
+  @/common/windows/cpp \
   clean configure build test publish install \
   :x64 :arm64
 

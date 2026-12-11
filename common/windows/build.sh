@@ -14,7 +14,10 @@ builder_describe "Keyman common Windows modules" \
   clean \
   configure \
   build \
-  test
+  test \
+  :cpp \
+  :data \
+  :delphi
 
 builder_parse "$@"
 

@@ -1,6 +1,10 @@
+/*
+ * Keyman is copyright (C) SIL Global. MIT License.
+ */
 // TODO: this is duplicated in server.js
 import Sentry from "@sentry/node";
 import KEYMAN_VERSION from "@keymanapp/keyman-version";
+import { SENTRY_DSN_KEYMAN_DEVELOPER } from "@keymanapp/keyman-version";
 import { getOption } from "./options.js";
 
 export type SentryNodeOptions = Sentry.NodeOptions;
@@ -30,7 +34,7 @@ export class KeymanSentry {
     options = options ?? {};
     Sentry.init({
       ...options,
-      dsn: 'https://39b25a09410349a58fe12aaf721565af@o1005580.ingest.sentry.io/5983519',  // Keyman Developer
+      dsn: SENTRY_DSN_KEYMAN_DEVELOPER,
       environment: KEYMAN_VERSION.VERSION_ENVIRONMENT,
       release: KEYMAN_VERSION.VERSION_GIT_TAG,
     });

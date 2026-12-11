@@ -16,6 +16,11 @@ builder_parse "$@"
 #-------------------------------------------------------------------------------------------------------------------
 
 source "$KEYMAN_ROOT/resources/build/win/environment.inc.sh"
+
+if [[ -f "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh" ]]; then
+  . "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh"
+fi
+
 WIN32_TARGET="$WIN32_TARGET_PATH/kmshell.exe"
 
 builder_describe_outputs \

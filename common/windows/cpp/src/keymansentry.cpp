@@ -8,10 +8,7 @@
 #include <shlobj.h>
 #include <string.h>
 #include <KnownFolders.h>
-
-#define SENTRY_DSN_DESKTOP   "https://92eb58e6005d47daa33c9c9e39458eb7@o1005580.ingest.sentry.io/5983518"
-#define SENTRY_DSN_DEVELOPER "https://39b25a09410349a58fe12aaf721565af@o1005580.ingest.sentry.io/5983519"
-//#define SENTRY_DSN_DEVELOPER "https://7b1ff1dae2c8495b84f90dadcf512b84@sentry.io/4853461" // testing only
+#include "../include/keymansentry_dsns.h"
 
 bool g_report_exceptions, g_report_messages;
 char *g_logger;

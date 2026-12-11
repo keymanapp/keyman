@@ -7,6 +7,7 @@ THIS_SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
 
 builder_describe "Helper app to refresh Windows language settings" \
   @/common/include \
+  @/common/windows/cpp \
   clean configure build test publish install
 
 builder_parse "$@"

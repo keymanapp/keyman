@@ -7,4 +7,8 @@ delphi/**/*.~*
 delphi/**/__recovery/
 delphi/**/__history/
 delphi/general/keymanversion_build.inc
+delphi/general/keymansentry_dsns.inc
 delphi/ext/cef4delphi/packages/CEF4Delphi.res
+
+# Built by cpp/build.sh:
+cpp/include/keymansentry_dsns.h
