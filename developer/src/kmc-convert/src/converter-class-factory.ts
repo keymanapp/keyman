@@ -6,8 +6,12 @@
 import { KeylayoutToKmnConverter } from './kmc-convert-convert/keylayout-to-kmn-converter.js';
 import { XkbToKmnConverter } from './kmc-convert-convert/xkb-to-kmn-converter.js';
 
+// Todo kmc-convert add import
+//import { KvkToKvksConverter } from './kvk-to-kvks/kvk-to-kvks-converter.js';
+
 const converters = [
   KeylayoutToKmnConverter,
+  //KvkToKvksConverter,
   XkbToKmnConverter,
 ];
 
