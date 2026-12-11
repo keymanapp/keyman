@@ -163,6 +163,7 @@ wrap-mt() {
 
 create-developer-output-folders() {
   mkdir -p "$DEVELOPER_PROGRAM/xml"
+  mkdir -p "$DEVELOPER_PROGRAM/imx"
   mkdir -p "$DEVELOPER_DEBUGPATH"
 }
 
