@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package>
+  <System>
+    <KeymanDeveloperVersion>19.0.266.0</KeymanDeveloperVersion>
+    <FileVersion>7.0</FileVersion>
+  </System>
+  <Options>
+    <ReadMeFile>readme.htm</ReadMeFile>
+    <LicenseFile>..\LICENSE.md</LicenseFile>
+    <WelcomeFile>welcome.htm</WelcomeFile>
+    <FollowKeyboardVersion/>
+  </Options>
+  <Info>
+    <Name URL="">space_to_period_16929</Name>
+    <Copyright URL="">© space_to_period_16929</Copyright>
+    <Author URL="">space_to_period_16929</Author>
+    <Description URL="">space_to_period_16929</Description>
+  </Info>
+  <Files>
+    <File>
+      <Name>..\build\space_to_period_16929.kmx</Name>
+    </File>
+    <File>
+      <Name>..\build\space_to_period_16929.js</Name>
+    </File>
+    <File>
+      <Name>..\build\space_to_period_16929.kvk</Name>
+    </File>
+    <File>
+      <Name>welcome.htm</Name>
+    </File>
+    <File>
+      <Name>readme.htm</Name>
+    </File>
+    <File>
+      <Name>..\LICENSE.md</Name>
+    </File>
+  </Files>
+  <Keyboards>
+    <Keyboard>
+      <ID>space_to_period_16929</ID>
+      <Languages>
+        <Language ID="en">English</Language>
+      </Languages>
+    </Keyboard>
+  </Keyboards>
+</Package>
