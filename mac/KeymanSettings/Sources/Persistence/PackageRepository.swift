@@ -304,6 +304,21 @@ public class PackageRepository: PackageRepo {
   }
   
   /**
+   * delete the entire container for uninstall
+   */
+  public func deleteGroupContainer() {
+    let containerUrl = self.pathUtil.keyman19ContainerDirectory
+    do {
+      try FileManager.default.removeItem(at: containerUrl)
+      Logger.data.info("deleted container: \(containerUrl.cleanUrlPath(), privacy: .public)")
+      LogUtil.infoBreadcrumb("deleted container: \(containerUrl.cleanUrlPath())", category: .data)
+    } catch {
+      Logger.data.error("could not delete directory: \(error as NSError, privacy: .public)")
+      LogUtil.errorBreadcrumb("could not delete directory: \(error as NSError)", category: .data)
+    }
+  }
+  
+  /**
    * returns true if a directory exists at the specified URL
    */
   func directoryExistsAtPath(directoryUrl: URL) -> Bool {

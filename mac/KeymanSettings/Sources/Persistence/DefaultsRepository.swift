@@ -18,6 +18,7 @@ public class DefaultsRepository: DefaultsRepo {
   fileprivate let pathUtil: KeymanPaths
   let defaultsSuiteName: String
   let groupDefaults: UserDefaults
+  let configDefaults: UserDefaults
 
   let kEnabledKeyboardsKey = "KMEnabledKeyboardsKey"
   let kSelectedKeyboardKey = "KMSelectedKeyboardKey"
@@ -40,6 +41,8 @@ public class DefaultsRepository: DefaultsRepo {
     }
     
     self.groupDefaults = userDefaults
+    
+    self.configDefaults = UserDefaults.standard
   }
   
   /**
@@ -152,12 +155,26 @@ public class DefaultsRepository: DefaultsRepo {
   }
   
   /**
-   * for debugging: clear all the entries for the app group UserDefaults
-   * unlike standard application-level UserDefaults, there is no way to view from the command line
+   * clear all UserDefaults for uninstall
    */
   public func clearDefaults() {
-    self.groupDefaults.dictionaryRepresentation().keys.forEach { key in
-      self.groupDefaults.removeObject(forKey: key)
+    self.clearGroupDefaults()
+    self.clearConfigDefaults()
+  }
+  
+  /**
+   * clear group UserDefaults for uninstall
+   */
+  private func clearGroupDefaults() {
+    UserDefaults.standard.removePersistentDomain(forName: defaultsSuiteName)
+  }
+
+  /**
+   * clear config application UserDefaults for uninstall
+   */
+  private func clearConfigDefaults() {
+    if let bundleID = Bundle.main.bundleIdentifier {
+        UserDefaults.standard.removePersistentDomain(forName: bundleID)
     }
   }
 }

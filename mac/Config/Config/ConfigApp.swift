@@ -71,6 +71,11 @@ struct ConfigApp: App {
         } label: {
           Label("About Keyman Configuration", systemImage: "info.circle")
         }
+        Button {
+          UninstallPresenter.showUninstallWindow(installation: installation)
+        } label: {
+          Label("Uninstall Keyman...", systemImage: "trash")
+        }
       }
       // include an invisible command group to run when the app boots
       CommandGroup(after: .appInfo) {
@@ -124,5 +129,46 @@ private enum AboutPanelPresenter {
     window.isReleasedWhenClosed = false
     window.backgroundColor = .windowBackgroundColor
     return window
+  }
+}
+
+@MainActor
+final class UninstallPresenter: NSObject, NSWindowDelegate {
+  private static var activePresenter: UninstallPresenter?
+  
+  static func showUninstallWindow(installation: InstallationContainer) {
+    // Prevent opening duplicate modals if already running
+    guard activePresenter == nil else { return }
+    
+    let presenter = UninstallPresenter()
+    activePresenter = presenter
+    
+    let rootView = UninstallView()
+      .environmentObject(installation)
+      .frame(width: 480) // lock width only
+      .fixedSize(horizontal: false, vertical: true) // force SwiftUI to report exact intrinsic height
+    
+    let hostingController = NSHostingController(rootView: rootView)
+    // leave sizingOptions at default so the window resizes when UninstallView changes height
+
+    let window = NSWindow(contentViewController: hostingController)
+    window.title = "Uninstall Keyman"
+    window.styleMask = [.titled, .closable]
+    window.isReleasedWhenClosed = false
+    window.isExcludedFromWindowsMenu = true
+    window.delegate = presenter
+
+    // force an initial layout pass so window.frame has the exact SwiftUI height before centering
+    window.layoutIfNeeded()
+    window.center()
+    
+    NSApp.runModal(for: window)
+    window.orderOut(nil)
+    activePresenter = nil
+  }
+  
+  // Stops the modal loop when dismissed via @Environment(\.dismiss) or the close button
+  func windowWillClose(_ notification: Notification) {
+    NSApp.stopModal()
   }
 }
