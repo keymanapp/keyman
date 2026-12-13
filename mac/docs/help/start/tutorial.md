@@ -1,17 +1,17 @@
 ---
-title: Getting started with Keyman for macOS
+title: Getting started with Keyman for Mac
 ---
 
-Follow these steps for a basic introduction to Keyman for macOS:
+Follow these steps for a basic introduction to Keyman for Mac:
 
-**Note:** *Keyman for macOS* must be installed first. For help on
-installing *Keyman for macOS*, please see: [Install Keyman for macOS](install-keyman).
+**Note:** *Keyman for Mac* must be installed first. For help on
+installing *Keyman for Mac*, please see: [Install Keyman for Mac](install-keyman).
 
 ## Step 1: Is Keyman active?
 
 ![Keyman menu bar](../mac_images/menu-bar-with-keyman.png)
 
-Check the menu bar near the date and time to see if Keyman for macOS is
+Check the menu bar near the date and time to see if Keyman for Mac is
 active. If it is active you will see the Keyman icon: ![Keyman icon](../mac_images/icon-keyman.png)
 
 * If the Keyman icon is in the menu bar near the date/time, continue on to **Step 4**.
@@ -26,12 +26,12 @@ menu bar and continue on to **Step 4**.
 The Input menu appears in the menu bar only if you enable 'Show Input menu in menu bar'
 under Keyboard settings > Input Sources > Edit. The Input source currently in use is represented in the menu bar by an icon or a symbol containing one or more characters.
 
-If Keyman is not listed in the Input menu, then Keyman for macOS has not been added as an input source.
-Follow **Step 3** to add Keyman for macOS as an input source.
+If Keyman is not listed in the Input menu, then Keyman for Mac has not been added as an input source.
+Follow **Step 3** to add Keyman for Mac as an input source.
 
-## Step 3: Add Keyman for macOS
+## Step 3: Add Keyman for Mac
 
-To add Keyman for macOS as an input source:
+To add Keyman for Mac as an input source:
 
 1. On the Apple menu, click System Settings
 

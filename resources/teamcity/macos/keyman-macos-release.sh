@@ -23,11 +23,11 @@ THIS_SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
 ################################ Main script ################################
 
 builder_describe \
-  "Build release of Keyman for macOS" \
+  "Build release of Keyman for Mac" \
   "all            run all actions" \
   "clean          clean artifact directories" \
-  "build          build Keyman for macOS" \
-  "publish        publish Keyman for macOS" \
+  "build          build Keyman for Mac" \
+  "publish        publish Keyman for Mac" \
   "--rsync-path=RSYNC_PATH              rsync path on remote server" \
   "--rsync-user=RSYNC_USER              rsync user on remote server" \
   "--rsync-host=RSYNC_HOST              rsync host on remote server" \
@@ -45,7 +45,7 @@ function _publish_to_downloads_keyman_com() {
 
   # Note that the `rsync` tool that exists on Macs by default is a very old version and must be updated to a newer version, e.g. by using Homebrew.
 
-  UPLOAD_DIR="Keyman4MacIM/output/upload/${KEYMAN_VERSION}"
+  UPLOAD_DIR="${KEYMAN_ROOT}/mac/build/upload/${KEYMAN_VERSION}"
 
   # Set permissions as required on download site
   builder_echo "Setting upload file permissions for downloads.keyman.com"
@@ -64,7 +64,7 @@ function _publish_to_downloads_keyman_com() {
 
 function do_publish() {
   _publish_to_downloads_keyman_com
-  tc_upload_help "Keyman for macOS" mac
+  tc_upload_help "Keyman for Mac" mac
 }
 
 ba_mac_unlock_keychain

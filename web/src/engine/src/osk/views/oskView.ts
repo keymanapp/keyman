@@ -1,3 +1,6 @@
+/*
+ * Keyman is copyright (C) SIL Global. MIT License.
+ */
 import { EventEmitter } from 'eventemitter3';
 
 import { BannerView } from '../banner/bannerView.js';
@@ -1277,12 +1280,11 @@ export abstract class OSKView
    * @return      {boolean}
    *
    */
-  doShow(p: {
+  protected doShow(p: {
     x: number,
     y: number,
     userLocated: boolean
   }) {
-    // Newer style 'doShow' emitted from .present by default.
     this.legacyEvents.callEvent('show', p);
   }
 
@@ -1293,7 +1295,7 @@ export abstract class OSKView
    * @return      {void}
    *
    */
-  doHide(hiddenByUser: boolean) {
+  protected doHide(hiddenByUser: boolean) {
     const p={
       HiddenByUser: hiddenByUser
     };

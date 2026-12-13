@@ -20,7 +20,7 @@ behavior of Keyman, regardless of which keyboard is active:
   information yourself using the Console utility, by filtering to show
   only messages from the Keyman process (although it probably won't be
   very meaningful to you unless you are a computer programmer and you are
-  looking at the Keyman for macOS source code). Console is a log viewer
+  looking at the Keyman for Mac source code). Console is a log viewer
   developed by Apple Inc. and included with macOS.
 
 ## Related Topics

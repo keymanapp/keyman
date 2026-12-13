@@ -1,13 +1,13 @@
 ---
-title: Install Keyman for macOS
+title: Install Keyman for Mac
 ---
 
-*Keyman for macOS* is available for [download](https://keyman.com/mac/download) as a standard
+*Keyman for Mac* is available for [download](https://keyman.com/mac/download) as a standard
 Apple Disk Image (.dmg) file. It should be installed according to the following instructions.
 
 ![Play](../mac_images/video.png) Watch Video (0:33)
 
-:<img class="video-thumbnail" data-video="https://www.youtube.com/embed/7Ax71QeUNfo" src="https://img.youtube.com/vi/7Ax71QeUNfo/maxresdefault.jpg" width="600px" alt="Tutorial: Install Keyman for macOS">
+:<img class="video-thumbnail" data-video="https://www.youtube.com/embed/7Ax71QeUNfo" src="https://img.youtube.com/vi/7Ax71QeUNfo/maxresdefault.jpg" width="600px" alt="Tutorial: Install Keyman for Mac">
 
 1. Double click the DMG file to open it in Finder.
 2. Double click the **Install Keyman** icon to open the Keyman installer.
@@ -46,9 +46,9 @@ brew install --cask keyman
 2. Configure the macOS [security permissions](../troubleshooting/configure-security) for Keyman to run.
 
 ----
-## How To - Updating Keyman for macOS
+## How To - Updating Keyman for Mac
 
 When a new version of Keyman is released, you can update by following the instructions
 above.
 
-**Note**: To uninstall Keyman for macOS, follow the steps in [Uninstall Keyman](../troubleshooting/uninstall-keyman).
+**Note**: To uninstall Keyman for Mac, follow the steps in [Uninstall Keyman](../troubleshooting/uninstall-keyman).

@@ -2,7 +2,7 @@
 title: Does Keyman run on a Mac?
 ---
 
-Yes. Please visit [Keyman for macOS](https://keyman.com/macos/) for more
+Yes. Please visit [Keyman for Mac](https://keyman.com/macos/) for more
 information. Also note that there are two other ways you can use Keyman
 keyboards on a Mac:
 

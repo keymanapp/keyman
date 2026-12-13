@@ -14,7 +14,7 @@
   Todo:
   Notes:
   History:          01 Aug 2006 - mcdurdin - Clean up SelectKeyboard and Visual Keyboard updating
-                    14 Sep 2006 - mcdurdin - Fix bugs with multiple InitialiseProcess calls causing Keyman to fail to start up correctly
+                    14 Sep 2006 - mcdurdin - Fix bugs with multiple InitProcess calls causing Keyman to fail to start up correctly
                     14 Sep 2006 - mcdurdin - Fix buffer overflow with Keyman_ForceKeyboard causing shift states to be flushed in Keyman Developer debugger
                     04 Dec 2006 - mcdurdin - Add Vista support
                     04 Dec 2006 - mcdurdin - Add Keyman_IsProductLoaded function
@@ -198,8 +198,7 @@ void DoChangeWindowMessageFilter()
   FreeLibrary(hUser32);
 }
 
-BOOL InitThread()
-{
+BOOL InitThread() {
   PKEYMAN64THREADDATA _td = ThreadGlobals();
   if(!_td)
   {
@@ -219,6 +218,8 @@ BOOL InitThread()
 
   _td->FInitialising = TRUE;  // Control re-entrancy, this is thread safe because the variable is per-thread
 
+  ISerialKeyEventClient::Startup();
+
 	LoadKeyboardSettings();
 
   _td->FInitialising = FALSE;  // Control re-entrancy, this is thread safe because the variable is per-thread
@@ -227,19 +228,28 @@ BOOL InitThread()
 }
 
 /*
-  Compatibility flags. Search for the use of these for
-  more documentation on why they exist.
+  Compatibility flags. Search for the use of these for more documentation on why
+  they exist.
+
+  TODO: this is only used by serialkeyeventserver and lowlevelkeyboardhook,
+        which both run in the keyman32/keyman64/keymanarm64 process context, so
+        we should make it private to that context
 */
 void Initialise_Flag_ShouldSerializeInput() {
   flag_ShouldSerializeInput = Reg_GetDebugFlag(REGSZ_Flag_ShouldSerializeInput, TRUE);
 }
 
-BOOL InitialiseProcess() {
+/**
+ * Initialize this library's process state once Keyman has been initialized
+ * system-wide. This is called by each thread, so the first thread to run it
+ * will do initialization. It finishes by doing the thread-specific init also.
+ */
+BOOL InitProcess() {
 	SendDebugEntry();
 
 	if(InterlockedExchange(&FStartedInitialise, TRUE))
 	{
-		//SendDebugMessage("InitialiseProcess: Failed because process is already initialising");
+		//SendDebugMessage("InitProcess: Failed because process is already initialising");
     BOOL result = InitThread();
     return_SendDebugExit(result);
 	}
@@ -275,41 +285,16 @@ extern "C" BOOL _declspec(dllexport) WINAPI Keyman_GetInitialised(BOOL *FSingleA
 	return Globals::get_Keyman_Initialised();
 }
 
-#ifndef _WIN64
-BOOL InitLowLevelHook() {
-  HINSTANCE hinst = GetModuleHandle(LIBRARY_NAME);
-
-  *Globals::hhookLowLevelKeyboardProc() = SetWindowsHookExW(WH_KEYBOARD_LL, (HOOKPROC) kmnLowLevelKeyboardProc, hinst, Globals::get_FSingleThread());   // I4124
-  return Globals::get_hhookLowLevelKeyboardProc() != NULL;
-}
-
-BOOL UninitLowLevelHook() {
-  BOOL RetVal = TRUE;
-  if(Globals::get_hhookLowLevelKeyboardProc() && !UnhookWindowsHookEx(Globals::get_hhookLowLevelKeyboardProc()))    // I4124
-    RetVal = FALSE;
-
-  *Globals::hhookLowLevelKeyboardProc() = NULL;
-  return RetVal;
-}
-#endif
-
 BOOL InitHooks()
 {
   HINSTANCE hinst = GetModuleHandle(LIBRARY_NAME);
 
 	*Globals::hhookGetMessage()   = SetWindowsHookExW(WH_GETMESSAGE,  (HOOKPROC) kmnGetMessageProc, hinst, Globals::get_FSingleThread());
   *Globals::hhookCallWndProc()  = SetWindowsHookExW(WH_CALLWNDPROC, (HOOKPROC) kmnCallWndProc,    hinst, Globals::get_FSingleThread());
-#ifndef _WIN64
-  InitLowLevelHook();
-#endif;
 
   return
     Globals::get_hhookGetMessage() != NULL
-    && Globals::get_hhookCallWndProc() != NULL
-#ifndef _WIN64
-    && Globals::get_hhookLowLevelKeyboardProc() != NULL   // I4124
-#endif
-    ;
+    && Globals::get_hhookCallWndProc() != NULL;
 }
 
 BOOL UninitHooks()
@@ -323,10 +308,6 @@ BOOL UninitHooks()
 	if(Globals::get_hhookCallWndProc() && !UnhookWindowsHookEx(Globals::get_hhookCallWndProc()))
     RetVal = FALSE;
   *Globals::hhookCallWndProc() = NULL;
-
-#ifndef _WIN64
-  RetVal = UninitLowLevelHook() && RetVal;
-#endif
 
 	return RetVal;
 }
@@ -345,9 +326,9 @@ extern "C" BOOL _declspec(dllexport) WINAPI Keyman_Initialise(HWND Handle, BOOL 
 {
 	HINSTANCE hinst;
 
-  SendDebugEntry();
-
   Globals::LoadDebugSettings();
+
+  SendDebugEntry();
 
 	if(Globals::get_Keyman_Initialised())
  	{
@@ -355,6 +336,12 @@ extern "C" BOOL _declspec(dllexport) WINAPI Keyman_Initialise(HWND Handle, BOOL 
     SetLastError(ERROR_ALREADY_INITIALIZED);  // I3143   // I3523
 		return_SendDebugExit(FALSE);
 	}
+
+  // Note: we don't get the main thread reported to the debug log, because we
+  // call this before debugging is initialized. The main thread is pretty easy
+  // to identify as any message with Keyman_Initialise in the log will be on
+  // that thread.
+  KeymanThreadSafety::setThreadId(TV_MAIN, GetCurrentThreadId());
 
   if(Globals::get_Keyman_Shutdown() || !ThreadGlobals())  // I3108   // I3127
   {
@@ -390,15 +377,17 @@ extern "C" BOOL _declspec(dllexport) WINAPI Keyman_Initialise(HWND Handle, BOOL 
     return_SendDebugExit(FALSE);
   }
 
-	if(!InitialiseProcess())
+	if(!InitProcess())
  	{
  	  SendDebugMessage("Failed to initialise for current process");
-    // SetLastError: InitialiseProcess will return an error code  // I3143   // I3523
+    // SetLastError: InitProcess will return an error code  // I3143   // I3523
 		return_SendDebugExit(FALSE);	/* Failed to verify certificate */
 	}
 
 #ifndef _WIN64
   ISerialKeyEventServer::Startup();
+  // KeymanLowLevelKeyboardHook must be started after SerialKeyEventServer
+  KeymanLowLevelKeyboardHook::Startup();
 #endif
 
   InitHooks();
@@ -406,11 +395,6 @@ extern "C" BOOL _declspec(dllexport) WINAPI Keyman_Initialise(HWND Handle, BOOL 
   DWORD dwLastError = GetLastError();
   SendDebugMessageFormat("GetMessage=%x CallWndProc=%x GetLastError=%d",
     Globals::get_hhookGetMessage(), Globals::get_hhookCallWndProc(), dwLastError);
-
-#ifndef _WIN64
-	SendDebugMessageFormat("Keyboard_LL=%x",    // I4124
-    Globals::get_hhookLowLevelKeyboardProc());
-#endif
 
 	UpdateActiveWindows();
 
@@ -437,10 +421,6 @@ extern "C" BOOL _declspec(dllexport) WINAPI Keyman_Exit(void)
     return FALSE;
   }
 
-#ifndef _WIN64
-  Hotkeys::Unload();
-#endif
-
   *Globals::InitialisingThread() = 0;
 
   BOOL RetVal = TRUE;
@@ -464,10 +444,10 @@ extern "C" BOOL _declspec(dllexport) WINAPI Keyman_Exit(void)
 	UninitDebugging();
 
 #ifndef _WIN64
+  // KeymanLowLevelKeyboardHook must be stopped before SerialKeyEventServer
+  KeymanLowLevelKeyboardHook::Shutdown();
   ISerialKeyEventServer::Shutdown();
 #endif
-
-  //if(RetVal) ;
 
 	return RetVal;
 }
@@ -482,31 +462,6 @@ extern "C" BOOL _declspec(dllexport) WINAPI Keyman_RestartEngine()
   }
 
   return TRUE;
-}
-
-BOOL RestartLowLevelHook() {
-  BOOL result=true;
-
-#ifndef _WIN64
-  if(!Globals::get_Keyman_Initialised()) {
-    return FALSE;
-  }
-
-  if(!UninitLowLevelHook()) {
-    DWORD error = GetLastError();
-    Globals::PostMasterController(wm_keyman_control, MAKELONG(KMC_WATCHDOG_HOOK_REINSTALL, WHR_UNINIT_FAILURE), error);
-    SendDebugMessageFormat("Failed to uninstall low level hook.  GetLastError = %d", error);
-    result = FALSE;
-  }
-  if(!InitLowLevelHook()) {
-    DWORD error = GetLastError();
-    Globals::PostMasterController(wm_keyman_control, MAKELONG(KMC_WATCHDOG_HOOK_REINSTALL, WHR_INIT_FAILURE), error);
-    SendDebugMessageFormat("Failed to install low level hook.  GetLastError = %d", error);
-    result = FALSE;
-  }
-
-#endif
-  return result;
 }
 
 //---------------------------------------------------------------------------------------------------------
@@ -704,13 +659,14 @@ void RefreshThreadKeyboardsIfRequired() {
  * Read the keyboard switch hotkeys, and base layout settings
  */
 void LoadKeyboardSettings() {
-#ifndef _WIN64
-  Hotkeys::Reload();   // I4326   // I4390
-#endif
-
   // Read global underlying keyboard flags
 
   if(Globals::get_InitialisingThread() == GetCurrentThreadId()) {
+    // TODO - this really doesn't belong here?
+#ifndef _WIN64
+    KeymanLowLevelKeyboardHook::RequestReloadHotkeys();
+#endif
+
     LoadBaseLayoutSettings();   // I4583
   }
 }

@@ -49,7 +49,7 @@ private:
 
   // Thread Local data
   BYTE m_ModifierKeyboardState[256];
-  HANDLE m_hKeyEvent, m_hKeyMutex, m_hMMF;
+  HANDLE m_hKeyEvent, m_hKeyMutex, m_hMMF, m_hResetEvent;
   HWND m_hwnd;
   int m_nInputs;
   PINPUT m_pInputs;
@@ -62,10 +62,12 @@ private:
 public:
 
   SerialKeyEventServer() {
+    KeymanThreadSafety_assertThread(TV_MAIN);
     m_idThread = 0;
     m_hThread = NULL;
     m_hThreadExitEvent = NULL;
     memset(m_ModifierKeyboardState, 0, 256);
+    m_hResetEvent = NULL;
     m_hKeyEvent = NULL;
     m_hKeyMutex = NULL;
     m_hMMF = NULL;
@@ -87,6 +89,12 @@ public:
       return;
     }
 
+    m_hResetEvent = CreateEvent(NULL, FALSE, FALSE, NULL);
+    if(!m_hResetEvent) {
+      DebugLastError("CreateEvent");
+      return;
+    }
+
     m_hThread = CreateThread(NULL, 0, ServerThreadProc, (LPVOID)this, 0, &m_idThread);
     if (!m_hThread) {
       DebugLastError("CreateThread");
@@ -94,6 +102,7 @@ public:
   }
 
   virtual ~SerialKeyEventServer() {
+    KeymanThreadSafety_assertThread(TV_MAIN);
     if (m_hThreadExitEvent != NULL) {
       if (!SetEvent(m_hThreadExitEvent)) {
         DebugLastError("SetEvent");
@@ -123,7 +132,13 @@ public:
 
   virtual HWND GetWindow() const {
     // At destruction time, m_hwnd may be NULL
+    // TODO: this is not actually thread safe?
+    KeymanThreadSafety_assertThread(TV_ANY);
     return m_hwnd;
+  }
+
+  virtual void RequestModifierReset() {
+    SetEvent(m_hResetEvent);
   }
 
 private:
@@ -138,6 +153,8 @@ private:
     even if we haven't completed startup of the local thread.
   */
   BOOL InitSharedData() {
+    KeymanThreadSafety_assertThread(TV_MAIN);
+
     m_hMMF = CreateFileMapping(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE | SEC_COMMIT, 0, sizeof(SerialKeyEventSharedData), GLOBAL_FILE_MAPPING_NAME);
     if (!m_hMMF) {
       DebugLastError("CreateFileMapping");
@@ -181,6 +198,10 @@ private:
   }
 
   BOOL CloseSharedData() {
+    // Note: this is called in an error situation when the thread
+    // does not clean up after itself. Generally, this is TV_SKES
+    KeymanThreadSafety_assertThread(TV_ANY);
+
     BOOL bRet = TRUE;
 
     if (m_hKeyMutex != NULL && !CloseHandle(m_hKeyMutex)) {
@@ -207,6 +228,12 @@ private:
     }
     m_hMMF = NULL;
 
+    if (m_hResetEvent != NULL && !CloseHandle(m_hResetEvent)) {
+      DebugLastError("CloseHandle(m_hResetEvent)");
+      bRet = FALSE;
+    }
+    m_hResetEvent = NULL;
+
     return bRet;
   }
 
@@ -227,6 +254,8 @@ private:
     Thread main procedure
   */
   DWORD ThreadMain() {
+    KeymanThreadSafety::setThreadId(TV_SKES, GetCurrentThreadId());
+
     if (!InitThread()) {
       return 1;
     }
@@ -246,6 +275,8 @@ private:
     buffers
   */
   BOOL InitThread() {
+    KeymanThreadSafety_assertThread(TV_SKES);
+
     m_pInputs = new INPUT[MAX_KEYEVENT_INPUTS];
 
     GetKeyboardState(m_ModifierKeyboardState);
@@ -275,6 +306,8 @@ private:
     Cleanup when thread main finishes
   */
   void CleanupThread() {
+    KeymanThreadSafety_assertThread(TV_SKES);
+
     // Slightly naive way of locking out m_hwnd use
     HWND hwnd = m_hwnd;
     m_hwnd = NULL;
@@ -301,16 +334,20 @@ private:
     a client app.
   */
   void MessageLoop() {
-    HANDLE events[2] = { m_hThreadExitEvent, m_hKeyEvent };
+    KeymanThreadSafety_assertThread(TV_SKES);
+    HANDLE events[3] = { m_hThreadExitEvent, m_hKeyEvent, m_hResetEvent };
     while (TRUE) {
-      switch (MsgWaitForMultipleObjectsEx(2, events, INFINITE, QS_ALLINPUT, 0)) {
+      switch (MsgWaitForMultipleObjectsEx(3, events, INFINITE, QS_ALLINPUT, 0)) {
       case WAIT_OBJECT_0: // m_hThreadExitEvent signaled
         // Thread has been signalled, return
         return;
       case WAIT_OBJECT_0 + 1: // m_hKeyEvent signaled
         PostMessage(m_hwnd, WM_USER, 0, 0);
         break;
-      case WAIT_OBJECT_0 + 2: // Windows message received
+      case WAIT_OBJECT_0 + 2: // m_hResetEvent signaled
+        ResetModifierState();
+        break;
+      case WAIT_OBJECT_0 + 3: // Windows message received
         MSG msg;
         while (PeekMessage(&msg, NULL, NULL, NULL, PM_REMOVE)) {
           DispatchMessage(&msg);
@@ -324,10 +361,35 @@ private:
   }
 
   /**
+   * Reset the keyboard modifiers to 0, e.g. after a unhook/sethook
+   * reset.
+   */
+  void ResetModifierState() {
+    SendDebugMessageFormat("Before reset: m_ModifierKeyboardState=[LS:%x LC:%x LA:%x RS:%x RC:%x RA:%x]",
+      m_ModifierKeyboardState[VK_LSHIFT], m_ModifierKeyboardState[VK_LCONTROL], m_ModifierKeyboardState[VK_LMENU],
+      m_ModifierKeyboardState[VK_RSHIFT], m_ModifierKeyboardState[VK_RCONTROL], m_ModifierKeyboardState[VK_RMENU]);
+
+    m_nInputs = 0;
+    keybd_shift(m_pInputs, &m_nInputs, FALSE, m_ModifierKeyboardState);
+    SendDebugMessageFormat("Sending %d events", m_nInputs);
+    if(m_nInputs > 0) {
+      if (SendInput(m_nInputs, m_pInputs, sizeof(INPUT)) == 0) {
+        DebugLastError("SendInput");
+      }
+      m_nInputs = 0;
+    }
+
+    // And now clear the modifier state to start fresh
+    memset(m_ModifierKeyboardState, 0, 256);
+  }
+
+  /**
     Reads input events from the shared buffer and sends them to the
     focused window with the SendInput API.
   */
   BOOL ProcessQueuedKeyEvents() {
+    KeymanThreadSafety_assertThread(TV_SKES);
+
     SendDebugMessage("Processing queued key events");
 
     HANDLE handles[2] = { m_hThreadExitEvent, m_hKeyMutex };
@@ -382,6 +444,8 @@ private:
     events from the shared buffer
   */
   void PrepareInjectedInput() {
+    KeymanThreadSafety_assertThread(TV_SKES);
+
     DWORD nInputs = min(m_pSharedData->nInputs, MAX_KEYEVENT_INPUTS);
 
     m_nInputs = 0;
@@ -415,6 +479,8 @@ private:
     Process window messages for the key event sender window
   */
   LRESULT WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    KeymanThreadSafety_assertThread(TV_SKES);
+
     if (msg == WM_USER) {
       ProcessQueuedKeyEvents();
     }
@@ -552,6 +618,8 @@ private:
    reality.
   */
   void UpdateLocalModifierState(BYTE bVk, BOOL fIsExtendedKey, BYTE bScan, BOOL fIsUp) {
+    KeymanThreadSafety_assertThread(TV_SKES);
+
     switch (bVk) {
     case VK_CONTROL:
       // Left and right control are distinguished by a 0xE0 prefix byte
@@ -585,11 +653,14 @@ private:
 ISerialKeyEventServer *ISerialKeyEventServer::sm_server = NULL;
 
 void ISerialKeyEventServer::Startup() {
+  KeymanThreadSafety_assertThread(TV_MAIN);
   ISerialKeyEventServer::sm_server = new SerialKeyEventServer();
 }
 
 void ISerialKeyEventServer::Shutdown() {
+  KeymanThreadSafety_assertThread(TV_MAIN);
   delete ISerialKeyEventServer::sm_server;
+  ISerialKeyEventServer::sm_server = nullptr;
 }
 
 #endif // !_WIN64

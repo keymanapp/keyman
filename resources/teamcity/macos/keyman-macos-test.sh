@@ -22,10 +22,10 @@ THIS_SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
 ################################ Main script ################################
 
 builder_describe \
-  "Build Keyman for macOS" \
+  "Build Keyman for Mac" \
   "all            run all actions" \
   "clean          clean artifact directories" \
-  "build          build Keyman for macOS"
+  "build          build Keyman for Mac"
 
 builder_parse "$@"
 

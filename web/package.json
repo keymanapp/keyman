@@ -103,10 +103,9 @@
   "homepage": "https://github.com/keymanapp/keyman#readme",
   "devDependencies": {
     "@keymanapp/resources-gosh": "*",
-    "@playwright/test": "1.46.1",
+    "@playwright/test": "1.65.1",
     "@sentry/cli": "^2.31.0",
     "@zip.js/zip.js": "^2.7.32",
-    "c8": "^7.12.0",
     "express": "^5.2.1",
     "jsdom": "^23.0.1",
     "promise-status-async": "^1.2.10",

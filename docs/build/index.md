@@ -18,7 +18,7 @@ Older notes:
 
 * [Keyman for Android notes](old/android-notes.md)
 * [Keyman for iOS notes](old/ios-notes.md)
-* [Keyman for macOS notes](old/macos-notes.md)
+* [Keyman for Mac notes](old/macos-notes.md)
 * [KeymanWeb notes](old/web-notes.md)
 * [Keyman Core Desktop notes](old/core-desktop-notes.md)
 

@@ -93,6 +93,7 @@ const
   SRegKey_KeymanEngine_LM     = SRegKey_KeymanEngineRoot_LM;     // LM
   SRegKey_KeymanEngine_CU     = SRegKey_KeymanEngineRoot_CU;     // CU
   SRegKey_KeymanEngineDiag_CU = SRegKey_KeymanEngine_CU + '\Diag';                     // CU
+  SRegKey_KeymanEngineDiagReports_CU = SRegKey_KeymanEngineDiag_CU + '\Reports';       // CU
 
   SregKey_KeymanHotkeys_CU    = SRegKey_KeymanEngine_CU + '\hotkeys';
 
@@ -106,6 +107,7 @@ const
   SRegValue_Legacy_Default_UnknownLayoutID = '000005FE';   // I4220
 
   SRegValue_KeymanDebug             = 'debug';                                      // CU
+  SRegValue_KeymanExeDebugLogfile   = 'keyman.exe debug logfile';                   // CU
 
   SRegValue_DefaultCustomisation    = 'default customisation';                      // LM
 
@@ -282,6 +284,8 @@ const
   SRegValue_WindowsRunOnce_Setup       = 'keyman-setup.exe';                                // CU
 
   SRegValue_WindowsRun_Keyman          = 'Keyman';
+
+  SRegKey_StartupApproved_Run = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run';  // CU
 
   SRegValue_LanguageCheckDisabledItems = 'language check disabled items'; // CU
 

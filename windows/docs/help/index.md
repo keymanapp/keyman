@@ -1,5 +1,5 @@
 ---
-title: Keyman for Windows 19.0 Help
+title: Keyman for Windows 20.0 Help
 ---
 
 Need help using Keyman for Windows? You'll find everything you need here, including product documentation,
@@ -48,5 +48,5 @@ frequently asked questions, tutorials, and videos.
 * [Knowledge Base](https://help.keyman.com/kb)
 * [Keyman Developer Help](https://help.keyman.com/developer)
 * [KeymanWeb Help](https://help.keyman.com/products/web)
-* [Keyman for macOS Help](https://help.keyman.com/products/mac)
+* [Keyman for Mac Help](https://help.keyman.com/products/mac)
 * [Keyman for Linux Help](https://help.keyman.com/products/linux)

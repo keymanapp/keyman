@@ -119,9 +119,24 @@ export class LMLayerWorker {
   }
 
   public error(message: string, error?: any) {
-    // error isn't a fan of being cloned across the worker boundary.
+    // Error is not a transferable object, so extract relevant properties:
+    // https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects
     this.cast('error', {
       log: message,
+      error: (error && error.stack) ? error.stack : undefined
+    });
+  }
+
+  public modelError(message: string, url: string, error?: any) {
+    // TODO: we may use this in the future to provide more details to the
+    //       user when the error occurs in a model rather than in our code.
+    // For now, we capture at least the URL of the model we attempted to load.
+
+    // Error is not a transferable object, so extract relevant properties:
+    // https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects
+    this.cast('error', {
+      log: message,
+      url,
       error: (error && error.stack) ? error.stack : undefined
     });
   }
@@ -266,8 +281,12 @@ export class LMLayerWorker {
     // If built correctly, the model's script file will auto-register the model with loadModel() above.
     try {
       this._importScripts(url);
-    } catch (err) {
-      this.error("Error occurred when attempting to load dictionary", err);
+    } catch (err: any) {
+      // Does not catch errors thrown within the imported script.
+      // Does catch errors with the model script's file-path.
+      this.modelError((err?.message ?? `Unknown error`), url, err);
+
+      // Remain in the model-unloaded state; the load attempt was unsuccessful.
     }
   }
 
@@ -312,7 +331,14 @@ export class LMLayerWorker {
     this.state = {
       name: 'modelless',
       handleMessage: (payload) => {
-        // ...that message must have been 'load'!
+        // It is possible to remain in this state after a model loading error.
+        // In such cases, the hosting engine may signal a model-unload.
+        if (payload.message === 'unload') {
+          // We are already in a "model unloaded" state; no work needed!
+          return;
+        }
+
+        // ...otherwise, that message must have been 'load'!
         if (payload.message !== 'load') {
           throw new Error(`invalid message; expected 'load' but got ${payload.message}`);
         }

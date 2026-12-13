@@ -95,7 +95,7 @@ const
       ValueType: kstInteger
   );
 
-  BaseKeymanSettings: array[0..31] of TKeymanSettingBase = (
+  BaseKeymanSettings: array[0..32] of TKeymanSettingBase = (
 
     // TIKE:UTikeDebugMode.TikeDebugMode
     (
@@ -431,7 +431,7 @@ const
     // keyman32:k32_globals.Globals::LoadDebugSettings
     (
       ID: 'engine.diagnostics.debug_log';
-      Name: 'debug';
+      Name: SRegValue_KeymanDebug;
       RootKey: HKCU;
       Key: SRegKey_KeymanEngine_CU;
       Description: 'Set to 1 to enable debug logging';
@@ -445,6 +445,15 @@ const
       Key: SRegKey_KeymanEngine_CU;
       Description: 'Set to 1 to enable debug logging to debug console';
       ValueType: kstInteger
+    ),
+
+    (
+      ID: 'engine.diagnostics.keyman_exe_debug_logfile';
+      Name: SRegValue_KeymanExeDebugLogfile;
+      RootKey: HKCU;
+      Key: SRegKey_KeymanEngineDiag_CU;
+      Description: 'Set to a fully-qualified path to a text log file to log keyman.exe debug to the file; engine.diagnostics.debug_log must also be enabled';
+      ValueType: kstString
     )
   );
 

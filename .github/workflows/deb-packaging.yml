@@ -233,7 +233,7 @@ jobs:
         # Tests are defined in linux/debian/tests/test-build
         cd "${GITHUB_WORKSPACE}/artifacts"
         DIST="$(lsb_release -c -s)"
-        autopkgtest -B *${DIST}*.deb keyman_*.dsc -- qemu autopkgtest-${DIST}-amd64.img
+        autopkgtest --apt-upgrade --no-built-binaries *${DIST}*.deb keyman_*.dsc -- qemu autopkgtest-${DIST}-amd64.img
 
   deb_signing:
     name: Sign source and binary packages

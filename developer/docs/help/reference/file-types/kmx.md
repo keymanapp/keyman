@@ -4,7 +4,7 @@ title: KMX files
 
 Used by:
 :   Keyman Core in <span class="application">Keyman for Windows</span>,
-    <span class="application">Keyman for macOS</span>, and
+    <span class="application">Keyman for Mac</span>, and
     <span class="application">Keyman for Linux</span>.
 
 Description:

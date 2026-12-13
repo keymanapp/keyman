@@ -210,6 +210,10 @@ HICON CTrayIcon::InternalGetIcon() const
 	return m_hIcon ? m_hIcon : ::LoadIcon(NULL, IDI_APPLICATION);
 }
 
+#ifndef max
+#define max(a,b) ((a) < (b) ? (b) : (a))
+#endif
+
 bool CTrayIcon::AddIcon()
 {
 	NOTIFYICONDATAA data;

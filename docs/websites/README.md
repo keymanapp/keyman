@@ -22,8 +22,16 @@ Docker tends to throttle Docker image downloads, so some developer offices may w
   ]
 ```
 
+### Centralized management of keyman.com sites - `shared-sites` repository
+You can clone the individual keyman.com sites as needed. However, the
+local `build.sh` script in the `shared-sites` repository allows you to clone, build,
+start, stop, and test all keyman.com sites with a single command.
+
 ### Using Website-Local-Proxy
-Rather than remembering localhost port values below, you can clone and run [website-local-proxy](https://github.com/keymanapp/website-local-proxy).
+Rather than remembering the localhost port values below, you can clone and run
+[website-local-proxy](https://github.com/keymanapp/website-local-proxy). If
+you use the `shared-sites` repository, it will already have cloned
+`website-local-proxy` as well.
 
 Refer to the [port lookup table](#port-lookup-table) to access the local websites at
 http://*keyman.com.localhost

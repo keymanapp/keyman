@@ -226,6 +226,8 @@ type
     FInputPane: TFrameworkInputPane;
     FIsInputPaneVisible: Boolean;
 
+    LastLowLevelHookInstallResult, LastLowLevelHookUninstallResult: DWORD;
+
     //TOUCH      FCurrentContext: string;
 
     function AddTaskbarIcon: Boolean;
@@ -278,6 +280,8 @@ type
     function IsSysTrayWindow(AHandle: THandle): Boolean;
     procedure GetTrayIconHandle;   // I4731
     procedure WatchDogKeyEvent;
+    procedure LogWatchdogHookReinstall(WParam: Word; LParam: DWord);
+    procedure LogDiagReports;
 
   protected
     procedure DoInterfaceHotkey(Target: Integer);
@@ -390,6 +394,7 @@ uses
   RegistryKeys,
   klog,
   GetOsVersion,
+  Sentry.Client,
   System.StrUtils,
   System.Win.ComObj,
   VistaMessages,
@@ -486,6 +491,8 @@ procedure TfrmKeyman7Main.FormCreate(Sender: TObject);
 begin
   TKeymanSentryClient.Breadcrumb('trace', 'TfrmKeyman7Main.FormCreate');
 
+  LogDiagReports;
+
   frmKeymanMenu := TfrmKeymanMenu.Create(Self);
 
   FLangSwitchManager := TLangSwitchManager.Create;   // I3933
@@ -525,7 +532,7 @@ begin
   finally
     Free;
   end;
-  if Assigned(frmVisualKeyboard) then // I1096 - silent exception when Keyman closes
+  if VisualKeyboardVisible then // I1096 - silent exception when Keyman closes
   begin
     FreeAndNil(frmVisualKeyboard);  // I2692
   end;
@@ -678,7 +685,7 @@ begin
   end
   else if Message.Msg = WM_FONTCHANGE then  // 1374 - Support font helper
   begin
-    if Assigned(frmVisualKeyboard) then
+    if VisualKeyboardVisible then
       frmVisualKeyboard.Dispatch(Message);
     Result := False;
   end
@@ -818,11 +825,7 @@ begin
       WatchDogKeyEvent;
 
     KMC_WATCHDOG_HOOK_REINSTALL:
-      case wParam of
-        WHR_TIMING:         TKeymanSentryClient.ReportMessage('Watchdog: low level hook reinstalled, threshold exceeded at '+IntToStr(lParam)+' msec');
-        WHR_INIT_FAILURE:   TKeymanSentryClient.ReportMessage('Watchdog: low level hook install failed with error '+IntToStr(lParam));
-        WHR_UNINIT_FAILURE: TKeymanSentryClient.ReportMessage('Watchdog: low level hook uninstall failed with error '+IntToStr(lParam));
-      end;
+      LogWatchdogHookReinstall(wParam, lParam);
 
     KMC_WATCHDOG_FAKEFREEZE:
       begin
@@ -831,6 +834,33 @@ begin
         TDebugLogClient.Instance.WriteMessage('kmc_fakefreeze end', []);
       end;
   end;
+end;
+
+procedure TfrmKeyman7Main.LogWatchdogHookReinstall(WParam: Word; LParam: DWord);
+var
+  message: string;
+begin
+  if wParam = WHR_TIMING then
+  begin
+    message := Format('WatchdogHookReinstall: low level hook reinstalled, threshold exceeded at %d msec; hook uninstall result = %d; hook install result = %d', [lParam, LastLowLevelHookUninstallResult, LastLowLevelHookInstallResult]);
+    LastLowLevelHookUninstallResult := 0;
+    LastLowLevelHookInstallResult := 0;
+  end
+  else if wParam = WHR_INIT_FAILURE then
+  begin
+    message := Format('ERROR: WatchdogHookReinstall: low level hook install failed with error %d', [lParam]);
+    LastLowLevelHookInstallResult := lParam;
+  end
+  else if wParam = WHR_UNINIT_FAILURE then
+  begin
+    message := Format('ERROR: WatchdogHookReinstall: low level hook uninstall failed with error %d', [lParam]);
+    LastLowLevelHookUninstallResult := lParam;
+  end
+  else
+    message := Format('ERROR: LogWatchdogHookReinstall: unknown message %d / %d', [wParam, lParam]);
+
+  TDebugLogClient.Instance.WriteMessage(message, []);
+  TKeymanSentryClient.ReportMessage(message);
 end;
 
 procedure TfrmKeyman7Main.WatchDogKeyEvent;
@@ -1448,7 +1478,7 @@ begin
     UpdateOSKVisibility;
   end;
 
-  if Assigned(frmVisualKeyboard) then   // I3949
+  if VisualKeyboardVisible then   // I3949
   begin
     frmVisualKeyboard.RefreshSelectedKeyboard;  // I2398
   end;
@@ -1675,7 +1705,7 @@ procedure TfrmKeyman7Main.HideVisualKeyboard;
 begin
   if not Assigned(kmcom) and not StartKeymanEngine then Exit;
 
-  if Assigned(frmVisualKeyboard) then // I1274 - Avoid crash when closing OSK when already closed!
+  if VisualKeyboardVisible then // I1274 - Avoid crash when closing OSK when already closed!
     frmVisualKeyboard.Release;
 end;
 
@@ -1683,7 +1713,7 @@ procedure TfrmKeyman7Main.ShowVisualKeyboard(Page: TOSKActivePage);
 begin
   if not Assigned(kmcom) and not StartKeymanEngine then Exit;
 
-  if not Assigned(frmVisualKeyboard) then  // I1274 - Related, don't recreate OSK if already exists
+  if not VisualKeyboardVisible then  // I1274 - Related, don't recreate OSK if already exists
   begin
     frmVisualKeyboard := TfrmVisualKeyboard.Create(nil);
     frmVisualKeyboard.FreeNotification(Self);
@@ -1832,11 +1862,65 @@ begin
   if FInUpdateOSKVisibility then Exit;
   FInUpdateOSKVisibility := True;
 
-  if (ActiveKeymanID  <> KEYMANID_NONKEYMAN) and not Assigned(frmVisualKeyboard) then   // I3949
+  if (ActiveKeymanID  <> KEYMANID_NONKEYMAN) and not VisualKeyboardVisible then   // I3949
     ShowVisualKeyboard;
 
   FInUpdateOSKVisibility := False;
 end;
+
+
+(**
+ * Log diagnostic reports from keyman32 (which have been temporarily stored in
+ * the registry), to Sentry. The related function in keyman32 is
+ * `LogDiagReportToRegistry`. Deletes log entries after sending them.
+ *)
+procedure TfrmKeyman7Main.LogDiagReports;
+var
+  r: TRegistryErrorControlled;
+  s: TStringList;
+  i: Integer;
+  log: string;
+  data: TArray<string>;
+  level: TSentryLevel;
+begin
+  r := TRegistryErrorControlled.Create;
+  try
+    if r.OpenKey(SRegKey_KeymanEngineDiagReports_CU, False) then
+    begin
+      s := TStringList.Create;
+      try
+        r.GetValueNames(s);
+        for i := 0 to s.Count - 1 do
+        begin
+          log := r.ReadString(s[i]);
+          r.DeleteValue(s[i]);
+          if TKeymanSentryClient.Enabled then
+          begin
+            data := log.Split(['|']);
+            level := TSentryLevel.SENTRY_LEVEL_WARNING;
+            if Length(data) >= 3 then
+            begin
+              if data[0] = 'INFO' then level := TSentryLevel.SENTRY_LEVEL_INFO
+              else if data[0] = 'ERROR' then level := TSentryLevel.SENTRY_LEVEL_ERROR;
+
+              // Capture the timestamp as a breadcrumb, because it may be before
+              // the time the event is actually sent
+              TKeymanSentryClient.Breadcrumb('timestamp', data[1], 'timestamp');
+
+              log := String.Join('|', data, 2, Length(data)-2);
+            end;
+            TKeymanSentryClient.Client.MessageEvent(level, log, False);
+          end;
+        end;
+      finally
+        s.Free;
+      end;
+    end;
+  finally
+    r.Free;
+  end;
+end;
+
 
 type
   TLangSwitchRefreshWatcher = class(TThread)

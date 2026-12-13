@@ -28,7 +28,7 @@ Keyman Core is the component of Keyman Engine that implements keyboarding rules.
 It is platform independent and allows support for different keyboard formats to
 be implemented within Keyman Engine. Eventually, Keyman Core will be used in
 Keyman on all platforms. As of writing, Keyman for Linux, Keyman for Windows,
-Keyman for macOS, and Keyman Developer use Keyman Core.
+Keyman for Mac, and Keyman Developer use Keyman Core.
 
 This is an internal API intended for use only within Keyman Engine.
 

@@ -1,4 +1,6 @@
 /*
+ * Keyman is copyright (C) SIL Global. MIT License.
+ *
  * Integration tests for the model compositor with the trie model.
  */
 
@@ -266,9 +268,11 @@ describe('ModelCompositor', function() {
 
         let inputTransform = {
           insert: ' ',
-          deleteLeft: 0
+          deleteLeft: 0,
+          id: 1
         };
 
+        compositor.initContextTracker(context, 0);
         let suggestions = await compositor.predict(inputTransform, context);
         suggestions.forEach(function(suggestion) {
           // After a space, predictions are based on a new, zero-length root.
@@ -287,9 +291,11 @@ describe('ModelCompositor', function() {
         // Basically, an implied (but nonexistent) ` `.
         let inputTransform = {
           insert: "a",
-          deleteLeft: 0
+          deleteLeft: 0,
+          id: 1
         };
 
+        compositor.initContextTracker(context, 0);
         let suggestions = await compositor.predict(inputTransform, context);
         suggestions.forEach(function(suggestion) {
           // Suggestions always delete the full root of the suggestion.

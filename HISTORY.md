@@ -1,5 +1,368 @@
 # Keyman Version History
 
+## 20.0.17 alpha 2026-12-10
+
+* fix(developer): use byteOffset when accessing ttfmeta's DataView inner buffer (#17079)
+* feat(windows): allow log of keyman.exe host debug messages to file (#17007)
+
+## 20.0.16 alpha 2026-12-09
+
+* docs: add reference to shared-sites in websites docs (#17089)
+* refactor(web): cleanup imports, variable names and jsdoc comments (#17071)
+
+## 20.0.15 alpha 2026-12-08
+
+* chore(windows): use static libraries for utility apps (#17006)
+
+## 20.0.14 alpha 2026-12-07
+
+* chore(web): fix indentation (#17077)
+
+## 20.0.13 alpha 2026-12-04
+
+* chore(linux): upgrade image before running tests (#17045)
+* fix(windows): move low level keyboard hook into its own thread (#17004)
+* maint: upgrade to Node.js 26.14.0 (#17030)
+* chore(deps): bump minimatch and node-gyp in /developer/src/server/src/win32/trayicon/addon-src (#16999)
+* chore(deps): bump ws from 8.21.0 to 8.23.0 (#17068)
+* chore(deps-dev): bump js-yaml from 3.14.2 to 3.15.2 (#17069)
+* chore(deps): bump qs from 6.16.0 to 6.17.1 (#16920)
+* chore(deps): bump fast-uri from 3.1.7 to 3.1.9 (#16896)
+* chore(deps): bump body-parser from 2.3.0 to 2.4.0 (#16897)
+* chore(deps): bump proxy-addr from 2.0.7 to 2.0.8 (#16797)
+* chore(deps-dev): bump cross-spawn from 7.0.6 to 7.1.2 (#17070)
+* chore(deps): bump multer from 2.4.0 to 2.5.0 (#16898)
+
+## 20.0.12 alpha 2026-12-01
+
+* chore: automate retrieval of node version for Windows ARM build (#17037)
+* chore: add bash script name to arm64 windows test action (#17039)
+
+## 20.0.11 alpha 2026-11-23
+
+* fix(resources): auto retry for pr-build-status github API calls (#16997)
+
+## 20.0.10 alpha 2026-11-18
+
+* docs(common): add dependencies document (#16967)
+
+## 20.0.9 alpha 2026-10-29
+
+* chore(deps): bump brace-expansion from 5.0.9 to 5.0.12 in /developer/src/server/src/win32/trayicon/addon-src (#16798)
+* chore(deps): bump ip-address from 10.7.2 to 10.7.4 in /developer/src/server/src/win32/trayicon/addon-src (#16880)
+* chore(deps): bump serialize-javascript and mocha in /resources/build/pr-build-status (#16899)
+* chore(deps-dev): bump git-diff from 2.0.6 to 2.0.7 (#16919)
+
+## 20.0.8 alpha 2026-10-27
+
+* fix(developer): strip markers correctly in ldml to kvk compiler (#16901)
+
+## 20.0.7 alpha 2026-10-21
+
+* chore(web): add Keyman header to test files (#16857)
+
+## 20.0.6 alpha 2026-10-19
+
+* docs(common): move legacy history (#16799)
+
+## 20.0.5 alpha 2026-10-17
+
+* fix: set alpha tier after merge (#16841)
+
+## 20.0.4 alpha 2026-10-14
+
+* refactor(web): clarify scope of `doShow`/`doHide` (#16589)
+* refactor(web): update function comments and cleanup (#16591)
+
+## 20.0.3 alpha 2026-10-09
+
+* maint(ios): new iOS certificate (alpha-20.0) (#16771)
+
+## 20.0.2 alpha 2026-10-07
+
+* fix(mac): lower case 'k' for .pkg.download_info (#16744)
+
+## 20.0.1 alpha 2026-10-06
+
+* chore: add epics to HISTORY.md (#16729)
+* fix(android): refresh current keyboard when resuming main activity (#16645)
+* fix(mac): apply backspace to correct location (#16634)
+* docs: add acceptance tests from dokimion (#16693)
+* chore(developer): warn on v19 deprecated language features (#16710)
+* fix(developer): check `any()` and `index()` for invalid use of virtual keys (#16717)
+* fix(developer): emit compile error when unsupported statements encountered in stores (#16723)
+* chore(common): move CODE__SIZE declaration to common (#16724)
+* chore(common): remove `clearcontext`,`fix`,`switch`,`key` statements (#16726)
+* chore: move to 20.0-alpha (#16739)
+
+## 19.0.332 beta 2026-12-09
+
+* fix(windows): add arm64 tip registration to setup (#17005)
+* fix(mac): remove old unused Crowdin strings (#17091)
+
+## 19.0.331 beta 2026-12-07
+
+* chore(ios): Update keyboard versions for FirstVoices app (#17072)
+
+## 19.0.330 beta 2026-12-04
+
+* chore(common): escape failing targets when reporting error on TC (#17047)
+* fix(developer): cleanup source path trailing slash in `kmc copy` (#16973)
+* fix(windows): increase LowLevelHookWatchdog timeout to 5000ms (#17019)
+
+## 19.0.329 beta 2026-12-03
+
+* maint: add comment to GHA for clarification (#17048)
+
+## 19.0.328 beta 2026-12-02
+
+* maint(web): always install playwright when configuring web (#17031)
+* chore(common): Update to Unicode 18.0 (#17028)
+* fix(windows): reset modifier state when reinstalling low level keyboard hook (#17008)
+* fix(mac): simplified installation success message (#17042)
+
+## 19.0.327 beta 2026-12-01
+
+* maint(ios): meet Xcode 27 UIScene-use requirements and push iOS deployment target to 15.0 (#16715)
+* docs(developer): add extra fields for .keyman-touch-layout docs (#17026)
+* change(mac): app name change to Keyman for Mac (#17029)
+
+## 19.0.326 beta 2026-11-23
+
+* fix(linux): return DBus error if ordered output is not available (#16978)
+* fix(linux): prevent queue overflow and keystroke lockup (#16979)
+
+## 19.0.325 beta 2026-11-21
+
+* fix(linux): don't abort on error (#16977)
+
+## 19.0.324 beta 2026-11-20
+
+* fix(linux): automatically load `uinput` kernel module (#16976)
+
+## 19.0.323 beta 2026-11-18
+
+* feat(developer): convert .kvk to .kvks (decompile) (#16931)
+* fix(developer): add <id> parameter for `kmc copy` (#16935)
+* fix(web): provide url for errors in models (#16938)
+
+## 19.0.322 beta 2026-11-17
+
+* fix(linux): allow to specify tests as arguments (#16968)
+
+## 19.0.321 beta 2026-11-16
+
+* chore(mac): update minimum supported version to macOS 13 Ventura (#16942)
+* fix(android): capture all keyboard webview console messages in Engine (#16829)
+* chore(developer): track console messages to Sentry in Server (#16937)
+
+## 19.0.320 beta 2026-11-06
+
+* fix(windows): change init order so threads don't init before Keyman (#16883)
+* fix(windows): reset modifiers when destroying OSK (#16940)
+* refactor(windows): add comment about why OSK close hint only shows in one context (#16941)
+
+## 19.0.319 beta 2026-11-02
+
+* chore(developer): cleanup `kmc --help` (#16801)
+* fix(mac): add timeout for accessibility permissions check (#16878)
+
+## 19.0.318 beta 2026-10-30
+
+* fix(mac): show package disclosure groups in macOS Ventura (#16911)
+* fix(developer): disable http compression in Server to mitigate Node2Shell (#16908)
+* docs(windows): clean api index formatting (#16913)
+* fix(developer): cast as unsigned to avoid ERangeError (#16823)
+* fix(ios): remove Liquid Glass blur effect seen in iOS 27 from system-keyboard mode (#16885)
+
+## 19.0.317 beta 2026-10-29
+
+* fix(ios): add workaround for iOS 27+ blank keyboard (#16873)
+* change(ios): improve styling under iOS's Liquid Glass UI (#16818)
+* chore: logging for pr-build-status (#16918)
+
+## 19.0.316 beta 2026-10-28
+
+* fix(mac): double-click on .kmp begins package installation (#16881)
+* change(mac): use common name for certificate when code-signing installer package (#16915)
+
+## 19.0.315 beta 2026-10-27
+
+* docs(windows): document engine apis MCompileForBaseKeyboard and Install3 (#16877)
+* fix(developer): strip markers correctly in ldml to kvk compiler (#16900)
+
+## 19.0.314 beta 2026-10-23
+
+* fix(windows): attempt to reinitialize Keyman on each keystroke in TIP (#16862)
+* docs(developer): add caution for on-screen to use Fill from layout, add Design and Code view sections, and update images (#16756)
+
+## 19.0.313 beta 2026-10-22
+
+* fix(mac): installer directly launches config app (#16755)
+* fix(android): pass on backspace keyevent when pressed at start of context (#16856)
+
+## 19.0.312 beta 2026-10-21
+
+* change(ios): select suggestion mode based on input context (#16806)
+* fix(ios): prevent clear-text crash under Liquid Glass (#16814)
+
+## 19.0.311 beta 2026-10-20
+
+* fix(android): load sentry earlier so we capture script errors in keymanweb-webview.js (#16826)
+* chore(linux): Update debian changelog (#15812)
+
+## 19.0.310 beta 2026-10-19
+
+* fix(developer): handle xml parser errors in LDML imports (#16808)
+* refactor(developer): remove unused `throws` from LDML test harnesses (#16846)
+* fix(developer): Avoid clearing child window list in destructor to streamline shutdown (#16812)
+* fix(developer): guard access to possibly-nil `FChildWindows` (#16820)
+* fix(ios): load sentry earlier so we capture script errors in keymanweb-webview.js (#16828)
+* chore(linux): quote search team in upload-to-debian.sh so we find existing pull requests (#16850)
+* maint(linux): detect beta phase in `upload-to-debian.sh` (#16853)
+* fix(web): correctly handle base key selection during fat-finger calculation in subkey popup (#16832)
+* fix(web): fix multilayer-multitap correction to non-multitap sequence (#16842)
+* fix(android): selectively disable autocorrect based on context intent (#16644)
+
+## 19.0.309 beta 2026-10-17
+
+* docs(linux): update instructions for building with Java (#16835)
+
+## 19.0.308 beta 2026-10-16
+
+* fix(web): use `key.displayLayer` rather than `key.layer` to look up corrections (#16831)
+
+## 19.0.307 beta 2026-10-15
+
+* fix(developer): address range check error in bitmap editor (#16815)
+* maint(common): remove history-utils.sh (#16796)
+* docs(web): improve documentation on `addKeyboards`/`addKeyboardsForLanguage` (#16020)
+
+## 19.0.306 beta 2026-10-12
+
+* fix(web): don't crash on gestures when banner disabled (#16788)
+* maint(common): add lint for unitTestEndpoints usage (#16769)
+
+## 19.0.305 beta 2026-10-09
+
+* docs: remove repeated clean up instructions (#16745)
+* fix(web): prevent crash adding log entry for keystroke with `inputBreadCrumb` (#16762)
+* maint(ios): new iOS certificate (beta-19.0) (#16772)
+* docs(developer): fix typo in whatsnew (#16774)
+* fix(web): fix crash applying suggestions (#16786)
+
+## 19.0.304 beta 2026-10-08
+
+* docs(common): add `sentry-cli` version and update documentation (#16752)
+* chore(linux): update changelog with Debian version (#16758)
+
+## 19.0.303 beta 2026-10-07
+
+* fix(resources): export KEYMAN_TIER so we get beta tagging on release build (#16751)
+
+## 19.0.302 beta 2026-10-07
+
+* fix(mac): lower case 'k' for .pkg.download_info (#16743)
+* docs: update v19 whats-new (#16748)
+
+## 19.0.300 beta 2026-10-06
+
+* chore: move to beta
+
+## 19.0.299 alpha 2026-10-05
+
+* chore(deps): bump ip-address from 10.5.0 to 10.7.2 in /developer/src/server/src/win32/trayicon/addon-src (#16698)
+* chore(deps): bump ip-address from 10.4.0 to 10.7.2 (#16696)
+* chore(deps-dev): bump brace-expansion from 2.0.2 to 2.1.7 in /resources/build/pr-build-status (#16721)
+* chore(deps): bump multer from 2.3.0 to 2.4.0 (#16692)
+* chore(deps): bump brace-expansion (#16728)
+* fix(mac): show or hide the OSK from the Keyman menu (#16708)
+* chore(deps-dev): bump brace-expansion from 2.1.1 to 2.1.7 in /core/tests/unit/wasm (#16730)
+
+## 19.0.298 alpha 2026-10-03
+
+* chore(linux): update Debian standards version (#16714)
+
+## 19.0.297 alpha 2026-10-02
+
+* fix(windows): add warning when system startup disabled (#16603)
+* docs(windows): add startup app disabled warning help (#16695)
+
+## 19.0.296 alpha 2026-09-30
+
+* fix(developer): handle missing `&name` store in package compiler (#16697)
+* fix(developer): handle out-of-range return values from `GetExitCodeProcess` (#16702)
+* fix(developer): handle .gitignore in npm-based installations of kmc-generate (#16686)
+* fix(developer): transform unpaired surrogates in editor to U+FFFD (#16694)
+* chore(web): allow to open guide example from TC artifacts (#16689)
+
+## 19.0.295 alpha 2026-09-29
+
+* fix(mac): open config app from input method (#16676)
+* maint(web): improve build perf and test params (#16582)
+* fix(developer): support Rich Edit in Charmap drag + drop (#16685)
+
+## 19.0.294 alpha 2026-09-28
+
+* fix(mac): disable the help button entirely in the title bar of OSK (#16679)
+
+## 19.0.293 alpha 2026-09-25
+
+* fix(mac): change .pkg name to lower case (#16659)
+* chore(deps-dev): bump grunt from 1.4.1 to 1.5.3 in /developer/src/tike/xml/layoutbuilder/src/ext/jquery-ui (#16648)
+* chore(deps): bump multer from 2.2.0 to 2.3.0 (#16543)
+* chore(web): clarify `LanguageProcessorSpec` usage (#16662)
+* docs(web): deprecate `keyman.moveToElement(elem)` API (#16661)
+* chore(developer): cleanup tike build.sh for touch-layout-editor (#16665)
+* change(mac): remove unused minizip code (#16639)
+
+## 19.0.292 alpha 2026-09-24
+
+* chore(windows): use ✕ U+2715 consistently in localizations (#16566)
+* docs(windows): replace 'keep in touch' tab with 'update' tab to help … (#16544)
+* chore(web): improve reporting on dictionary load errors (#16647)
+* maint(mac): use build/upload as upload path for downloads.keyman.com (#16654)
+
+## 19.0.291 alpha 2026-09-24
+
+* epic: mac-config (#15328)
+* chore(common): fix TC reporter reporting failures (#16643)
+* chore(android): remove unused map-polyfill.js and es6-shim.min.js polyfills (#16637)
+* fix(developer): address crashes in touch layout editor (#16572)
+* feat(mac): remove obsolete configuration UI (#16570)
+* change(developer): reorganize touch layout editor files (#16517)
+* change(developer): move touch layout editor to typescript (#16520)
+
+## 19.0.290 alpha 2026-09-23
+
+* fix(windows): set basekeyboard as current user not the admin user on an elevated process (#16162)
+* fix(windows): add non-admin user install with different base keyboard (#16528)
+
+## 19.0.289 alpha 2026-09-21
+
+* fix(android): suppress autocorrection of hardware keystroke input (#16606)
+* change(web): add lexical weighting to prediction search (#16600)
+
+## 19.0.288 alpha 2026-09-18
+
+* change(web): remove TokenizationCorrector class only used in epic/boundary-correction (#16581)
+
+## 19.0.287 alpha 2026-09-17
+
+* fix(web): support autocorrection of transposed text (#16450)
+* fix(web): allow to set default keyboard to 'off' (#16524)
+
+## 19.0.286 alpha 2026-09-16
+
+* fix(developer): trim new words entered into the wordlist editor (#16538)
+* chore(windows): remove references to unused extensions .kma and .kxx (#16569)
+* refactor(web): add header to osk views files (#16568)
+
+## 19.0.285 alpha 2026-09-11
+
+* fix(web): handle 'unload' message while attempting model 'load' (#16548)
+* fix(android): load KMP files from app-external sources (#16392)
+
 ## 19.0.284 alpha 2026-09-10
 
 * maint(developer): remove unused ajv dependency from kmc-convert (#16539)
@@ -618,6 +981,7 @@
 
 ## 19.0.182 alpha 2025-12-22
 
+* epic: ARM support for Windows
 * maint(common): Fix crowdin sync version to v2.7.0 (#15373)
 * chore(linux): Update keyman-config.pot strings (#15366)
 * chore(windows): show architecture in support texteditor (#15378)
@@ -1718,6 +2082,50 @@
 
 * refactor(windows): rename `TKeymanMutex.MutexOwned` to `TakeOwnership` and add `ReleaseOwnership` (#13168)
 * chore: increment to alpha 19.0 (#13187)
+
+## 18.0.255 stable 2026-11-06
+
+* maint(linux): support uninitialized DIST and EXTRA_ARGS variables in debian.sh (#16847)
+* chore(linux): quote search team in upload-to-debian.sh so we find existing pull requests (#16851)
+* chore(linux): Update debian changelog (#15811)
+* fix(developer): handle .gitignore in npm-based installations of kmc-generate (#16869)
+* fix(developer): disable http compression in Server to mitigate Node2Shell (#16905)
+* fix(ios): add workaround for iOS 27+ blank keyboard (#16903)
+* fix(ios): remove Liquid Glass blur effect seen in iOS 27 from system-keyboard mode (#16902)
+
+## 18.0.254 stable 2026-10-16
+
+* chore(linux): replace deprecated `parse_version` (#16736)
+* chore(linux): update Debian standards version (#16713)
+* chore(linux): update changelog with Debian version (#16735)
+* fix(web): prevent crash adding log entry for keystroke with `inputBreadCrumb` (#16761)
+* maint(ios): new iOS certificate (stable-18.0) (#16773)
+* fix(web): don't crash if model isn't fully loaded yet (#16784)
+
+## 18.0.253 stable 2026-10-02
+
+* fix(mac): disable the help button entirely in the title bar of OSK (#16680)
+
+## 18.0.252 stable 2026-09-22
+
+* change(android): use webview asset loader (#16628)
+* chore: revert "fix(web): retry importScripts NetworkErrors in attempt to mitigate errors loading models" (#16630)
+
+## 18.0.251 stable 2026-09-21
+
+* maint(android): update Android Target API to 36 (#16620)
+
+## 18.0.250 stable 2026-09-21
+
+* fix(linux): fix memory problem (#15828)
+* chore: update fast-xml-parser to 5.8.0 (#15953)
+* fix(linux): add dependency on `procps` (#15980)
+* chore(ios): update first voices distribution certificate (#16007)
+* chore(linux): release v18 on Ubuntu 26.04 Resolute (#16078)
+* chore: update multi-labeler to 5.0.0 (#16101)
+* chore(android): log legacy cloud keyboards (#16243)
+* fix(web): handle 'unload' message while attempting model 'load' (#16609)
+* fix(web): retry importScripts NetworkErrors in attempt to mitigate errors loading models (#16604)
 
 ## 18.0.249 stable 2026-03-27
 
