@@ -2,15 +2,15 @@
 title: Install a Keyman Keyboard on macOS
 ---
 
-You must have a Keyman keyboard installed to type with Keyman for macOS in your language.
+You must have a Keyman keyboard installed to type with Keyman for Mac in your language.
 
-## Downloading and Installing a Keyman Keyboard within Keyman for macOS
+## Downloading and Installing a Keyman Keyboard within Keyman for Mac
 
-Here's how to download and install a Keyman keyboard within Keyman for macOS:
+Here's how to download and install a Keyman keyboard within Keyman for Mac:
 
-![](../mac_images/video.png) Watch this video for installing the Khmer Angkor keyboard for Keyman for macOS (0:51)
+![](../mac_images/video.png) Watch this video for installing the Khmer Angkor keyboard for Keyman for Mac (0:51)
 
-:<img class="video-thumbnail" data-video="https://www.youtube.com/embed/VirHygx8iqg" src="https://img.youtube.com/vi/VirHygx8iqg/maxresdefault.jpg" width="600px" alt="Tutorial: Install Khmer Angkor Keyboard on Keyman for macOS">
+:<img class="video-thumbnail" data-video="https://www.youtube.com/embed/VirHygx8iqg" src="https://img.youtube.com/vi/VirHygx8iqg/maxresdefault.jpg" width="600px" alt="Tutorial: Install Khmer Angkor Keyboard on Keyman for Mac">
 
 1. Choose Keyman from the Input menu in the menu bar.
 2. Open Keyman Configuration, from the Configuration link under Keyman in the Input menu.

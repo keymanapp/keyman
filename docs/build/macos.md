@@ -10,7 +10,7 @@ On macOS, you can build the following projects:
 
 * Keyman for Android ([additional details](../../android/README.md))
 * Keyman for iOS ([additional details](../../ios/README.md))
-* Keyman for macOS ([additional details](../../mac/README.md))
+* Keyman for Mac ([additional details](../../mac/README.md))
 * KeymanWeb ([additional details](../../web/README.md))
 * Keyman Developer Command Line Tools (kmc)
 
@@ -31,7 +31,7 @@ The following projects **cannot** be built on macOS:
 (For using Xcode 26.2 or 26.3 macOS Sequoia 15.6 or later is required.
 Make sure bash 4.0 is installed and used as modern macOS defaults to Zsh as its primary system shell)
 
-**Note:** to make a fully M1-compatible release build of Keyman for macOS (for
+**Note:** to make a fully M1-compatible release build of Keyman for Mac (for
 the setup Applescript), Big Sur 11.0 is required, as osacompile on earlier
 versions does not build for arm64 (M1). The build will still work on earlier
 versions, but the installer won't be able to run on M1 Macs that do not have
@@ -42,7 +42,7 @@ Rosetta 2 installed.
 Many dependencies are only required for specific projects.
 
 * XCode (iOS, macOS) 26.2 or 26.3 (not higher at this time, see #16416)
-  is needed only for Keyman for macOS and Keyman for iOS ().
+  is needed only for Keyman for Mac and Keyman for iOS ().
 
   * Install from App Store
   * Accept the Xcode license: `sudo xcodebuild -license accept`

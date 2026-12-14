@@ -17,7 +17,7 @@ The following projects **cannot** be built on Linux:
 
 - Keyman for Windows
 - Keyman Developer (Windows components - IDE, setup, Server - has Windows components currently)
-- Keyman for macOS
+- Keyman for Mac
 - Keyman for iOS
 
 ## Requirements

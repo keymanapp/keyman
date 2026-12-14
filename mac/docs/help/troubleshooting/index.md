@@ -1,6 +1,6 @@
 ---
-title: Keyman for macOS Troubleshooting
+title: Keyman for Mac Troubleshooting
 ---
 
 * [Configure macOS security for Keyman](configure-security)
-* [Uninstall Keyman for macOS](uninstall-keyman)
+* [Uninstall Keyman for Mac](uninstall-keyman)

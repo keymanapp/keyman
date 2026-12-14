@@ -319,15 +319,15 @@ describe('ContextState', () => {
         insert: ' ',
         deleteLeft: 0
       }
-      let newContext = {
+      let slidContext = {
         left: "apple a day keeps the doctor", startOfBuffer: false, endOfBuffer: true
       };
-      let rawTokens = ["apple", " ", "a", " ", "day", " ", "keeps", " ", "the", " ", "doctor", " ", ""];
+      let rawTargetTokens = ["apple", " ", "a", " ", "day", " ", "keeps", " ", "the", " ", "doctor", " ", ""];
 
       let baseState = new ContextState(existingContext, plainModel);
-      let newContextMatch = baseState.analyzeTransition(newContext, toWrapperDistribution(transform));
+      let newContextMatch = baseState.analyzeTransition(slidContext, toWrapperDistribution(transform));
       assert.isNotNull(newContextMatch?.final);
-      assert.deepEqual(newContextMatch.final.tokenization.tokens.map(token => token.exampleInput), rawTokens);
+      assert.deepEqual(newContextMatch.final.tokenization.tokens.map(token => token.exampleInput), rawTargetTokens);
       // We want to preserve the added whitespace when predicting a token that follows after it.
       assert.deepEqual(newContextMatch.final.tokenization.taillessTrueKeystroke, { insert: ' ', deleteLeft: 0 });
 
@@ -391,6 +391,36 @@ describe('ContextState', () => {
       let state = newContextMatch.final;
       assert.equal(state.tokenization.tokens[state.tokenization.tokens.length - 2].searchModule.inputCount, 1);
       assert.equal(state.tokenization.tokens[state.tokenization.tokens.length - 1].searchModule.inputCount, 1);
+    });
+
+    it("properly matches and aligns when tail whitespace is replaced and prior token edited", function() {
+      let existingContext = {
+        left: "an apple a day keeps the doctot ", startOfBuffer: true, endOfBuffer: true
+      };
+      let transform = {
+        insert: 'r ',
+        deleteLeft: 2
+      }
+
+      let slidContext = {
+        left: "apple a day keeps the doctot ", startOfBuffer: false, endOfBuffer: true
+      };
+
+      let rawTargetTokens = ["apple", " ", "a", " ", "day", " ", "keeps", " ", "the", " ", "doctor", " ", ""];
+
+      let baseState = new ContextState(existingContext, plainModel);
+      let newContextMatch = baseState.analyzeTransition(slidContext, toWrapperDistribution(transform));
+      assert.isNotNull(newContextMatch?.final);
+      assert.deepEqual(newContextMatch.final.tokenization.tokens.map(token => token.exampleInput), rawTargetTokens);
+      // We want to preserve the added whitespace when predicting a token that follows after it.
+      assert.deepEqual(newContextMatch.final.tokenization.taillessTrueKeystroke, { insert: 'r ', deleteLeft: 2 });
+
+      // The 'wordbreak' transform
+      let state = newContextMatch.final;
+      assert.equal(state.tokenization.tokens[state.tokenization.tokens.length - 2].searchModule.inputCount, 1);
+      assert.equal(
+        state.tokenization.tokens[state.tokenization.tokens.length - 1].searchModule.inputCount, 1
+      );
     });
 
     it('handles case where tail token is split into three rather than two', function() {

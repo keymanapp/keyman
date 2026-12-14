@@ -75,6 +75,8 @@ builder_run_child_actions clean
 
 builder_run_child_actions configure
 
+builder_run_action configure   npx playwright install
+
 ## Build actions
 
 precompile() {

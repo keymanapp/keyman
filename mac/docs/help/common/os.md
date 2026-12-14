@@ -1,5 +1,5 @@
 ---
-title: Which versions does Keyman for macOS work with?
+title: Which versions does Keyman for Mac work with?
 ---
 
 ## Supported Mac Operating Systems

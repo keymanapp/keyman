@@ -12,7 +12,7 @@ Target Operating System and Platform Versions
 
 Helpfile: [os.md](../windows/docs/help/common/os.md)
 
-### Keyman for macOS
+### Keyman for Mac
 
 Helpfile: [requirements.md](../mac/docs/help/about/requirements.md)
 

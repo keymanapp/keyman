@@ -1,5 +1,5 @@
 ---
-title: Does Keyman for macOS include adware or spyware?
+title: Does Keyman for Mac include adware or spyware?
 ---
 
 Simple answer: No!

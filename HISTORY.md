@@ -1,5 +1,70 @@
 # Keyman Version History
 
+## 19.0.334 beta 2026-12-11
+
+* fix(web): improve `preprocessKeyboardEvent` for `keydown` event (#17012)
+* fix(ios): remove InputBackground color-definition requirement from engine (#17093)
+
+## 19.0.333 beta 2026-12-10
+
+* fix(web): fix tokenization-transition handling of inputs spanning multiple tokens (#17084)
+* fix(web): patch up tokenization mocking for predictive text unit tests (#17085)
+
+## 19.0.332 beta 2026-12-09
+
+* fix(windows): add arm64 tip registration to setup (#17005)
+* fix(mac): remove old unused Crowdin strings (#17091)
+
+## 19.0.331 beta 2026-12-07
+
+* chore(ios): Update keyboard versions for FirstVoices app (#17072)
+
+## 19.0.330 beta 2026-12-04
+
+* chore(common): escape failing targets when reporting error on TC (#17047)
+* fix(developer): cleanup source path trailing slash in `kmc copy` (#16973)
+* fix(windows): increase LowLevelHookWatchdog timeout to 5000ms (#17019)
+
+## 19.0.329 beta 2026-12-03
+
+* maint: add comment to GHA for clarification (#17048)
+
+## 19.0.328 beta 2026-12-02
+
+* maint(web): always install playwright when configuring web (#17031)
+* chore(common): Update to Unicode 18.0 (#17028)
+* fix(windows): reset modifier state when reinstalling low level keyboard hook (#17008)
+* fix(mac): simplified installation success message (#17042)
+
+## 19.0.327 beta 2026-12-01
+
+* maint(ios): meet Xcode 27 UIScene-use requirements and push iOS deployment target to 15.0 (#16715)
+* docs(developer): add extra fields for .keyman-touch-layout docs (#17026)
+* change(mac): app name change to Keyman for Mac (#17029)
+
+## 19.0.326 beta 2026-11-23
+
+* fix(linux): return DBus error if ordered output is not available (#16978)
+* fix(linux): prevent queue overflow and keystroke lockup (#16979)
+
+## 19.0.325 beta 2026-11-21
+
+* fix(linux): don't abort on error (#16977)
+
+## 19.0.324 beta 2026-11-20
+
+* fix(linux): automatically load `uinput` kernel module (#16976)
+
+## 19.0.323 beta 2026-11-18
+
+* feat(developer): convert .kvk to .kvks (decompile) (#16931)
+* fix(developer): add <id> parameter for `kmc copy` (#16935)
+* fix(web): provide url for errors in models (#16938)
+
+## 19.0.322 beta 2026-11-17
+
+* fix(linux): allow to specify tests as arguments (#16968)
+
 ## 19.0.321 beta 2026-11-16
 
 * chore(mac): update minimum supported version to macOS 13 Ventura (#16942)

@@ -94,7 +94,7 @@ public class TextField: UITextField, KeymanResponder {
      */
     hiddenDummyView = UITextView(frame: self.frame)
     hiddenDummyView.translatesAutoresizingMaskIntoConstraints = false
-    hiddenDummyView.backgroundColor = UIColor(named: "InputBackground")!
+    hiddenDummyView.backgroundColor = self.backgroundColor
     hiddenDummyView.isScrollEnabled = true
     hiddenDummyView.isUserInteractionEnabled = true
   }

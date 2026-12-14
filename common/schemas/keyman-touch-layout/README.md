@@ -413,7 +413,7 @@ and `width`.
 
 ## `flick` object
 
-A object with a set of properties that define flick keys for given directions.
+An object with a set of properties that define flick keys for given directions.
 There may be up to eight properties, with the following reserved names. It is
 not recommended to use more than 4 directions on one key, as it can be difficult
 to select the correct flick if there are too many options.

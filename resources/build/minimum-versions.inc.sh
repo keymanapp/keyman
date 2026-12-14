@@ -53,4 +53,4 @@ KEYMAN_VERSION_ISO639_3=2026-08-17                  # Date of last import
 KEYMAN_VERSION_LANGTAGS=2026-06-09                  # _version value
 KEYMAN_VERSION_LANGTAGS_API=1.4                     # Langtags API version supported
 KEYMAN_VERSION_LANGUAGE_SUBTAG_REGISTRY=2026-08-08  # Date from first line of language-subtag-registry
-KEYMAN_VERSION_UNICODE=17.0.0                       # UCD + related data
+KEYMAN_VERSION_UNICODE=18.0.0                       # UCD + related data

@@ -1,4 +1,4 @@
-# Keyman for macOS Version History
+# Keyman for Mac Version History
 
 ## 2020-05-08 13.0.101 stable
 * No change (Added jq-win64.exe to common resources)

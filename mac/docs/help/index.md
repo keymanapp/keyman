@@ -1,8 +1,8 @@
 ---
-title: Keyman 19.0 for macOS Help
+title: Keyman 19.0 for Mac Help
 ---
 
-Need help using Keyman for macOS?  You'll find everything you need here, including product documentation,
+Need help using Keyman for Mac?  You'll find everything you need here, including product documentation,
 frequently asked questions, tutorials and videos.
 
 ## [About Keyman](about/)
@@ -17,12 +17,12 @@ frequently asked questions, tutorials and videos.
 * [Tutorial: Installing a keyboard](start/install-keyboard)
 
 ## [Common Questions](common/)
-* [Which versions does Keyman for macOS work with?](common/os)
+* [Which versions does Keyman for Mac work with?](common/os)
 * [What are Keyman's hardware requirements?](common/requirements)
 * [Which keyboards work on Mac?](common/keyboards)
-* [Does Keyman for macOS include adware or spyware?](common/adware)
-* [Does Keyman for macOS include a virtual on-screen keyboard?](common/osk)
-* [Is Keyman for macOS really free?](common/free)
+* [Does Keyman for Mac include adware or spyware?](common/adware)
+* [Does Keyman for Mac include a virtual on-screen keyboard?](common/osk)
+* [Is Keyman for Mac really free?](common/free)
 * [Will you help me install Keyman?](common/support)
 * [I think I found a bug! How can I tell you about it?](common/bug)
 
@@ -35,11 +35,11 @@ frequently asked questions, tutorials and videos.
 * [Configure macOS security for Keyman](troubleshooting/configure-security)
 * [Uninstalling Keyman](troubleshooting/uninstall-keyman)
 
-### Using Keyman for macOS
+### Using Keyman for Mac
 * [Configuration Tasks](basic/config/)
 
 ### Advanced Topics
-* [Keyman for macOS version history](https://help.keyman.com/products/mac/version-history)
+* [Keyman for Mac version history](https://help.keyman.com/products/mac/version-history)
 
 ## Other Resources
 * [Knowledge Base](https://help.keyman.com/kb)
