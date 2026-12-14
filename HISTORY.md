@@ -1,5 +1,9 @@
 # Keyman Version History
 
+## 19.0.335 beta 2026-12-14
+
+* chore(windows): rename samples to imx to prepare (#17055)
+
 ## 19.0.334 beta 2026-12-11
 
 * fix(web): improve `preprocessKeyboardEvent` for `keydown` event (#17012)
