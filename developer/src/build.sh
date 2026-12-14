@@ -36,7 +36,7 @@ builder_describe \
   ":kmdbrowserhost              Keyman Developer Browser Host" \
   ":kmdecomp                    Unsupported decompiler" \
   ":kmconvert                   Legacy keyboard generation and conversion tool" \
-  ":samples                     Sample projects" \
+  ":imx                         IMX projects" \
   ":server                      Keyman Developer Server" \
   ":setup                       Keyman Developer setup bootstrap" \
   ":test=test/auto              Various older tests (others in each module)" \
@@ -49,7 +49,7 @@ builder_describe_platform \
   :kmdbrowserhost win,delphi \
   :kmdecomp  win \
   :kmconvert win,delphi \
-  :samples   win \
+  :imx       win \
   :server    win \
   :setup     win,delphi \
   :test      win,delphi \
