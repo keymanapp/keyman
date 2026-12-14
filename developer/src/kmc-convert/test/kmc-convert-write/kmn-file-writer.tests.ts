@@ -7,6 +7,7 @@
  *
  */
 
+
 import 'mocha';
 import { assert } from 'chai';
 import KEYMAN_VERSION from "@keymanapp/keyman-version";
