@@ -1,5 +1,9 @@
 # Keyman Version History
 
+## 20.0.18 alpha 2026-12-14
+
+* fix(windows): add manual check arg to handlecheck (#16550)
+
 ## 20.0.17 alpha 2026-12-10
 
 * fix(developer): use byteOffset when accessing ttfmeta's DataView inner buffer (#17079)
