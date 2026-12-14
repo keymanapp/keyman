@@ -1,2 +1,2 @@
-# Ignore node addin binaries
+# Ignore node addon binaries
 **/*.node
