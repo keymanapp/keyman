@@ -125,6 +125,7 @@ function build_engine() {
   echo "  * KEYMAN_VERSION_WITH_TAG=$KEYMAN_VERSION_WITH_TAG"
   echo "  * KEYMAN_VERSION_ENVIRONMENT=$KEYMAN_VERSION_ENVIRONMENT"
   echo "  * UPLOAD_SENTRY=$UPLOAD_SENTRY"
+  echo "  * SENTRY_DSN_KEYMAN_IOS=${SENTRY_DSN_KEYMAN_IOS:-}"
   echo
   echo "Building KMEI..."
 
@@ -136,7 +137,8 @@ function build_engine() {
             KEYMAN_VERSION=$KEYMAN_VERSION \
             KEYMAN_VERSION_WITH_TAG=$KEYMAN_VERSION_WITH_TAG \
             KEYMAN_VERSION_ENVIRONMENT=$KEYMAN_VERSION_ENVIRONMENT \
-            UPLOAD_SENTRY=$UPLOAD_SENTRY
+            UPLOAD_SENTRY=$UPLOAD_SENTRY \
+            SENTRY_DSN_KEYMAN_IOS="${SENTRY_DSN_KEYMAN_IOS:-}"
 
   if ! [[ -d "${KEYMAN_XCFRAMEWORK}" ]]; then
     builder_die "Build failed: directory '${KEYMAN_XCFRAMEWORK}' missing"

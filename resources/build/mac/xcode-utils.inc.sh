@@ -37,6 +37,8 @@ function importEnvironment() {
 # Thanks to https://medium.com/@bestiosdevelope/automatic-build-incrementation-technique-for-ios-release-94eb0d08785b
 # for its documentation in this matter.
 function phaseSetBundleVersions() {
+  importEnvironment
+
   if [[ $# -gt 0 ]]; then
     TAGGED="$1" # Should be just `true`, unless someone gets 'creative' later.  But we compare against `true`.
   else
@@ -79,6 +81,11 @@ function phaseSetBundleVersions() {
   /usr/libexec/Plistbuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$APP_PLIST"
   echo "phaseSetBundleVersions: Setting CFBundleShortVersionString to $KEYMAN_VERSION for $APP_PLIST"
   /usr/libexec/Plistbuddy -c "Set :CFBundleShortVersionString $KEYMAN_VERSION" "$APP_PLIST"
+
+  if [ ! -z "${SENTRY_DSN_KEYMAN_IOS:-}" ]; then
+    echo "phaseSetBundleVersions: Setting KeymanSentryDSN to ${SENTRY_DSN_KEYMAN_IOS:-} for $APP_PLIST"
+    /usr/libexec/Plistbuddy -c "Set :KeymanSentryDSN ${SENTRY_DSN_KEYMAN_IOS:-}" "$APP_PLIST"
+  fi
 
   /usr/libexec/Plistbuddy -c "Print" "$APP_PLIST"
 
