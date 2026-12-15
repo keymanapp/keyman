@@ -48,14 +48,10 @@ class SentryErrorHandling:
             try:
                 self._sentry_sdk_initialize()
             except ImportError:
-                try:
-                    self._raven_initialize()
-                except ImportError:
-                    # even raven is not available. This is the case on Ubuntu 16.04. Just ignore.
-                    print(_('Neither sentry-sdk nor raven is available. Not enabling Sentry error reporting.'),
-                          file=sys.stderr)
-                    logging.info('Neither sentry-sdk nor raven is available. Not enabling Sentry error reporting.')
-                    return (False, _('Neither sentry-sdk nor raven is available. Not enabling Sentry error reporting.'))
+                print(_('sentry-sdk is not available. Not enabling Sentry error reporting.'),
+                      file=sys.stderr)
+                logging.info('sentry-sdk is not available. Not enabling Sentry error reporting.')
+                return (False, _('sentry-sdk is not available. Not enabling Sentry error reporting.'))
             return (True, '')
 
     def is_sentry_enabled(self):
@@ -185,24 +181,6 @@ class SentryErrorHandling:
             scope.set_tag('os.name', os_release['NAME'])
             if 'VERSION' in os_release:
                 scope.set_tag('os.version', os_release['VERSION'])
-
-    def _raven_initialize(self):
-        # sentry-sdk is not available, so use older raven
-        raven = importlib.import_module('raven')
-        from raven import Client
-
-        # Note, legacy raven API requires secret (https://github.com/keymanapp/keyman/pull/5787#discussion_r721457909)
-        SentryUrl = "https://1d0edbf2d0dc411b87119b6e92e2c357:e6d5a81ee6944fc79bd9f0cbb1f2c2a4@o1005580.ingest.sentry.io/5983525"
-        client = Client(SentryUrl, environment=__environment__, release=__versiongittag__)
-        client.user_context({'id': hash(getpass.getuser())})
-        client.tags_context({
-          'app': os.path.basename(sys.argv[0]),
-          'pkgversion': __pkgversion__,
-          'platform': platform.platform(),
-          'system': platform.system(),
-          'tier': __tier__,
-        })
-        logging.info("Initialized Sentry error reporting (raven)")
 
     def _before_send(self, event, hint):
         if 'exc_info' in hint:
