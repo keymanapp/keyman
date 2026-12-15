@@ -22,7 +22,8 @@ from keyman_config.version import (
   __tier__,
   __pkgversion__,
   __environment__,
-  __uploadsentry__
+  __uploadsentry__,
+  __sentry_dsn__
 )
 
 import gi
@@ -55,7 +56,10 @@ class SentryErrorHandling:
             return (True, '')
 
     def is_sentry_enabled(self):
-        if self._is_running_tests():
+        # Reasons are displayed in Options dialog
+        if not __sentry_dsn__:
+            return (False, 'Not reporting to Sentry because no Sentry DSN set')
+        elif self._is_running_tests():
             return (False, 'Running tests, not reporting to Sentry')
         elif self._get_environ_nosentry():
             return (False, 'Not reporting to Sentry because KEYMAN_NOSENTRY environment variable set')
@@ -66,7 +70,7 @@ class SentryErrorHandling:
         return (True, 'Reporting to Sentry')
 
     def is_sentry_disabled_by_variable(self):
-        return self._get_environ_nosentry() or not __uploadsentry__
+        return self._get_environ_nosentry() or not __uploadsentry__ or not __sentry_dsn__
 
     def bind_checkbutton(self, button: Gtk.CheckButton):
         self.error_reporting_setting.bind_checkbutton(button, self._on_sentry_reporting_toggled)
@@ -138,7 +142,6 @@ class SentryErrorHandling:
           level=logging.INFO,           # Capture info and above as breadcrumbs
           event_level=logging.CRITICAL  # Send critical errors as events
         )
-        SentryUrl = "https://1d0edbf2d0dc411b87119b6e92e2c357@o1005580.ingest.sentry.io/5983525"
 
         os_release = None
         dist = None
@@ -154,7 +157,7 @@ class SentryErrorHandling:
                 'Got exception trying to access platform.freedesktop_os_release()  method or os_release information')
 
         sentry_sdk.init(
-          dsn=SentryUrl,
+          dsn=__sentry_dsn__,
           environment=__environment__,
           release=__versiongittag__,
           integrations=[sentry_logging],
