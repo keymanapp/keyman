@@ -1,0 +1,93 @@
+
+
+xkb_keymap {
+    xkb_keycodes "(unnamed)" {
+        minimum = 8;
+        maximum = 255;
+        <ESC> = 9;
+        <AE01> = 10;
+        <AE02> = 11;
+        <AE03> = 12;
+    };
+
+    xkb_types "(unnamed)" {
+
+        virtual_modifiers NumLock,Alt,LevelThree,LAlt,RAlt,RControl,LControl,ScrollLock,LevelFive,AltGr,Meta,Super,Hyper;
+
+        type "ALPHABETIC" {
+            modifiers= Shift+Lock+LevelThree;
+            map[Shift]= Level2;
+            level_name[Level1]= "Base";             /* level1: base */
+            level_name[Level2]= "Shift";            /* level2: SHIFT  |  CAPS */
+        };
+        type "FOUR_LEVEL_ALPHABETIC" {
+            modifiers= Shift+Lock+LevelThree;
+            map[Shift]= Level2;
+            map[Lock]= Level2;
+            map[LevelThree]= Level3;
+            map[Shift+LevelThree]= Level4;
+            map[Lock+LevelThree]= Level4;
+            map[Shift+Lock+LevelThree]= Level3;
+            level_name[Level1]= "Base";             /* level1: base */
+            level_name[Level2]= "Shift";            /* level2: SHIFT  |  CAPS */
+            level_name[Level3]= "Alt Base";         /* level3: RALT   |  SHIFT + CAPS + RALT */
+            level_name[Level4]= "Shift Alt";        /* level4: SHIFT + RALT  |  CAPS + RALT */
+        };
+        type "FOUR_LEVEL_SEMIALPHABETIC" {
+            modifiers= Shift+Lock+LevelThree;
+            map[Shift]= Level2;
+            map[Lock]= Level2;
+            map[LevelThree]= Level3;
+            map[Shift+LevelThree]= Level4;
+            map[Lock+LevelThree]= Level3;
+            preserve[Lock+LevelThree]= Lock;
+            map[Shift+Lock+LevelThree]= Level4;
+            preserve[Shift+Lock+LevelThree]= Lock;
+            level_name[Level1]= "Base";
+            level_name[Level2]= "Shift";
+            level_name[Level3]= "Alt Base";
+            level_name[Level4]= "Shift Alt";
+        };
+    };
+
+    xkb_symbols "(unnamed)" {
+
+        name[group1]="German";
+        name[group2]="Spanish (Latin American)";
+        name[group3]="French (AZERTY)";
+        name[group4]="English (US)";
+
+        key <AC01> {
+            type[group1]= "FOUR_LEVEL_ALPHABETIC",
+            type[group2]= "FOUR_LEVEL_ALPHABETIC",
+            type[group3]= "ALPHABETIC",
+            type[group4]= "ALPHABETIC",
+            symbols[Group1]= [               a,               A,              ae,              AE ],
+            symbols[Group2]= [               a,               A,              ae,              AE ],
+            symbols[Group3]= [               q,               Q ],
+            symbols[Group4]= [               a,               A ]
+        };
+        key <AC02> {
+            type[group1]= "FOUR_LEVEL_ALPHABETIC",
+            type[group2]= "FOUR_LEVEL_SEMIALPHABETIC",
+            type[group3]= "ALPHABETIC",
+            type[group4]= "ALPHABETIC",
+            symbols[Group1]= [               s,               S,           U017F,           U1E9E ],
+            symbols[Group2]= [               s,               S,          ssharp,         section ],
+            symbols[Group3]= [               s,               S ],
+            symbols[Group4]= [               s,               S ]
+        };
+        key <AC03> {
+            type[group1]= "FOUR_LEVEL_ALPHABETIC",
+            type[group2]= "FOUR_LEVEL_ALPHABETIC",
+            type[group3]= "ALPHABETIC",
+            type[group4]= "ALPHABETIC",
+            symbols[Group1]= [               d,               D,             eth,             ETH ],
+            symbols[Group2]= [               d,               D,             eth,             ETH ],
+            symbols[Group3]= [               d,               D ],
+            symbols[Group4]= [               d,               D ]
+        };
+        
+    };
+
+};

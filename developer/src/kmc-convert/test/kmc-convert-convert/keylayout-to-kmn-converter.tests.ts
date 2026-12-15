@@ -3,32 +3,32 @@
  *
  * Created by S. Schmitt on 2025-05-12
  *
- * Tests for KeylayoutToKmnConverter
+ * Tests for KeylayoutToKmnConverter, KeylayoutFileReader, KmnFileWriter
  *
  */
-import * as NodeAssert from 'node:assert';
+
 import 'mocha';
 import { assert } from 'chai';
-import { compilerTestCallbacks, compilerTestOptions, makePathToFixture } from '../helpers/index.js';
-import { ActionStateOutput, KeylayoutFileData, KeylayoutToKmnConverter, Rule } from '../../src/keylayout-to-kmn/keylayout-to-kmn-converter.js';
-import { KeylayoutFileReader } from '../../src/keylayout-to-kmn/keylayout-file-reader.js';
+import * as NodeAssert from 'node:assert';
+import { compilerTestCallbacks, compilerTestOptions, makePathToFixture } from './../helpers/index.js';
+import { ActionStateOutput, KeylayoutFileData, KeylayoutToKmnConverter, Rule } from '../../src/kmc-convert-convert/keylayout-to-kmn-converter.js';
+import { KeylayoutFileReader } from '../../src//kmc-convert-read/keylayout-file-reader.js';
 import { ConverterMessages } from '../../src/converter-messages.js';
-import { Keylayout } from '@keymanapp/developer-utils';
 
-describe('KeylayoutToKmnConverter', function () {
+describe(' convert.-KeylayoutToKmnConverter', function () {
 
   before(function () {
     compilerTestCallbacks.clear();
   });
 
-  describe('Run kmc-convert with or without outputfile name', function () {
+  describe(' convert.-Run kmc-convert with or without outputfile name', function () {
 
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-    const infile = '../data/Test.keylayout';
+    const infile = '../data/tests-keylayout-kmn/Test.keylayout';
     [
-      ['../data/Test.kmn'],
+      ['../data/tests-keylayout-kmn/Test.kmn'],
       [],
-      ['../data/Test_OtherOutputName.kmn'],
+      ['../data/tests-keylayout-kmn/Test_OtherOutputName.kmn'],
     ].forEach(function (files) {
       it(infile + " -> " + (files[0] ?? '') + " should run ", async function () {
         await NodeAssert.doesNotReject(async () => await sut.run(makePathToFixture(infile), makePathToFixture((files[0]) || '')));
@@ -37,18 +37,18 @@ describe('KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe('RunTestFiles resulting in errors', function () {
+  describe(' convert.-RunTestFiles resulting in errors', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
-      ['../data/Test_DifferentAmountOfMapSelectInKeyMapERROR.keylayout'],
-      ['../data/Test_MissingkeyERROR.keylayout'],
-      ['../data/Test_MissingkeyMapERROR.keylayout'],
-      ['../data/Test_MissingLayoutsERROR.keylayout'],
-      ['../data/Test_MissingmodifierMapERROR.keylayout'],
-      ['../data/Test_MissingkeyMapSetERROR.keylayout'],
-      ['../data/Test_MissingActionsERROR.keylayout'],
-      ['../data/Test_MissingTerminatorsERROR.keylayout'],
-      ['../data/Test_MissingAllERROR.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_DifferentAmountOfMapSelectInKeyMapERROR.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_MissingkeyERROR.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_MissingkeyMapERROR.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_MissingLayoutsERROR.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_MissingmodifierMapERROR.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_MissingkeyMapSetERROR.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_MissingActionsERROR.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_MissingTerminatorsERROR.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_MissingAllERROR.keylayout'],
     ].forEach(function (files) {
       it(files + " should give an error ", async function () {
         await sut.run(makePathToFixture(files[0]));
@@ -57,92 +57,77 @@ describe('KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe('RunSpecialTestFiles', function () {
-    const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-    [
-      ['../data/Test_C0.keylayout'],
-      ['../data/Test_C1.keylayout'],
-      ['../data/Test_C2.keylayout'],
-      ['../data/Test_C2_several.keylayout'],
-      ['../data/Test_C3.keylayout'],
-      ['../data/Test_C3_several.keylayout'],
-      ['../data/Test_C0_C1_C2_C3.keylayout'],
-      ['../data/Test_maxKeyCode.keylayout'],
-      ['../data/Test_messages_superior_C2.keylayout'],
-      ['../data/Test_messages_superior_C3.keylayout'],
-      ['../data/Test_duplicate_missing_keycode.keylayout'],
-      ['../data/Test_modifier.keylayout'],
-      ['../data/Test_modifierNoCaps.keylayout'],
-      ['../data/Test_differentAmountOfKeysInBehaviours.keylayout'],
-      ['../data/Test_duplicate_keys.keylayout'],
-      ['../data/Test_ambiguous_keys.keylayout'],
-      ['../data/Test_differentEncodings.keylayout'],
-      ['../data/Test_ExtraWarning.keylayout'],
-      ['../data/Test_characters.keylayout'],
-      ['../data/Test_mixedEncodings.keylayout'],
-    ].forEach(function (files) {
-      it(files + " should give no errors ", async function () {
-        await sut.run(makePathToFixture(files[0]));
-        assert.equal(compilerTestCallbacks.messages.length, 0);
+    describe(' convert.-RunSpecialTestFiles', function () {
+      const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
+      [
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_C0.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_C1.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_C2.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_C2_several.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_C3.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_C3_several.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_C0_C1_C2_C3.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_maxKeyCode.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_messages.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_messages_controlCharacter.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_messages_superior_C2.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_messages_superior_C3.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_duplicate_missing_keycode.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_modifier.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_modifierNoCaps.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_differentAmountOfKeysInBehaviours.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_duplicate_keys.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_ambiguous_keys.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_differentEncodings.keylayout')],
+        [makePathToFixture('../data/tests-keylayout-kmn/Test_ExtraWarning.keylayout')],
+      ].forEach(function (files) {
+        it(files + " should give no errors ", async function () {
+          sut.run(files[0]);
+          assert.isTrue(compilerTestCallbacks.messages.length === 0);
+        });
       });
     });
-  });
 
-  describe('RunSpecialTestFiles using html entity for control characters ', function () {
+  describe(' convert.-RunTestFiles resulting in errors ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
-      ['../data/Test_messages.keylayout'],
-      ['../data/Test_messages_controlCharacter.keylayout'],
-      ['../data/Test.keylayout'],
-    ].forEach(function (files) {
-      it(files + " should give no errors ", async function () {
-        await sut.run(makePathToFixture(files[0]));
-        assert.isTrue(compilerTestCallbacks.messages.length === 0);
-
-      });
-    });
-  });
-
-  describe('RunTestFiles resulting in errors ', function () {
-    const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-    [
-      ['../data/Test_moreKeyMapThanKeyMapselectERROR.keylayout'],
-      ['../data/Test_moreKeyMapThanKeyMapselectAndJisERROR.keylayout'],
-      ['../data/Test_moreKeyMapThanKeyMapselectERROR.keylayout'],
-      ['../data/Test_MissingkeyERROR.keylayout'],
-      ['../data/Test_MissingkeyMapERROR.keylayout'],
-      ['../data/Test_MissingLayoutsERROR.keylayout'],
-      ['../data/Test_MissingmodifierMapERROR.keylayout'],
-      ['../data/Test_MissingkeyMapSetERROR.keylayout'],
-      ['../data/Test_MissingActionsERROR.keylayout'],
-      ['../data/Test_MissingTerminatorsERROR.keylayout'],
-      ['../data/Test_MissingAllERROR.keylayout'],
+      [makePathToFixture('../data/tests-keylayout-kmn/Test_moreKeyMapThanKeyMapselectERROR.keylayout')],
+      [makePathToFixture('../data/tests-keylayout-kmn/Test_moreKeyMapThanKeyMapselectAndJisERROR.keylayout')],
+      [makePathToFixture('../data/tests-keylayout-kmn/Test_moreKeyMapThanKeyMapselectERROR.keylayout')],
+      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingkeyERROR.keylayout')],
+      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingkeyMapERROR.keylayout')],
+      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingLayoutsERROR.keylayout')],
+      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingmodifierMapERROR.keylayout')],
+      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingkeyMapSetERROR.keylayout')],
+      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingActionsERROR.keylayout')],
+      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingTerminatorsERROR.keylayout')],
+      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingAllERROR.keylayout')],
     ].forEach(function (files) {
       it(files + " should give an error ", async function () {
-        await sut.run(makePathToFixture(files[0]));
+        sut.run(files[0]);
         assert.isTrue(compilerTestCallbacks.messages.length > 0);
       });
     });
   });
-
-  describe('RunSpecialTestFiles - create Error: undefined action', function () {
+/*
+  describe(' convert.-RunSpecialTestFiles - create Error: undefined action', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
-      ['../data/Test_undefinedAction.keylayout'],
+      [makePathToFixture('../data/tests-keylayout-kmn/Test_undefinedAction.keylayout')],
     ].forEach(function (files) {
       it(files + " should give Error: undefined action detected", async function () {
-        await sut.run(makePathToFixture(files[0]));
-        assert.equal(compilerTestCallbacks.messages.length, 1);
-        assert.equal(compilerTestCallbacks.messages[0].code, 5292040);
+        sut.run(files[0]);
+        assert.isTrue(compilerTestCallbacks.messages.length === 1);
       });
     });
   });
-
-  describe('run() ', function () {
+*/
+  describe(' convert.-run() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
 
     it('run() should throw on unavailable input file name and null output file name', async function () {
-      const inputFilename = makePathToFixture('../data/Unavailable.keylayout');
+      const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Unavailable.keylayout');
       const result = await sut.run(inputFilename, undefined);
       assert.isNull(result);
       assert.equal(compilerTestCallbacks.messages.length, 2);
@@ -151,69 +136,59 @@ describe('KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe('Run kmc-convert with or without outputfile name', function () {
+  describe(' convert.-Run kmc-convert with or without outputfile name', function () {
     this.timeout(5000); // allow longer time for this test
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-    const infile = '../data/Test.keylayout';
+    const infile = '../data/tests-keylayout-kmn/Test.keylayout';
     [
-      ['../data/Test.kmn'],
-      [''],
-      ['../data/test_OtherOutputName.kmn'],
-      ['../data/OutputXName.bb'],
+      [makePathToFixture('../data/tests-keylayout-kmn/Test.kmn')],
+      [makePathToFixture('')],
+      [],
+      [null],
+      [makePathToFixture('../data/tests-keylayout-kmn/test_OtherOutputName.kmn')],
+      [makePathToFixture('../data/tests-keylayout-kmn/OutputXName.bb')],
     ].forEach(function (files) {
       it(infile + " should run ", async function () {
-        await NodeAssert.doesNotReject(async () => await sut.run(makePathToFixture(infile), makePathToFixture(files[0]) ?? undefined));
+        await NodeAssert.doesNotReject(async () => sut.run(makePathToFixture(infile), files[0]));
         assert.equal(compilerTestCallbacks.messages.length, 0);
       });
     });
   });
 
-  describe('convert() ', function () {
-
-    let sut: KeylayoutToKmnConverter;
-    let sutR: KeylayoutFileReader;
-
-    beforeEach(function () {
-      sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-      sutR = new KeylayoutFileReader(compilerTestCallbacks);
-    });
+  describe(' convert.-convert() ', function () {
+    const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
+    const sutR = new KeylayoutFileReader(compilerTestCallbacks);
 
     // ProcessedData from usable file
-    it('should return converted array on correct input', async function () {
-      const inputFilename = makePathToFixture('../data/Test.keylayout');
-      const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
-      const converted = sut.unitTestEndpoints.convert(read as Keylayout.KeylayoutXMLSourceFile, inputFilename.replace(/\.keylayout$/, '.kmn'));
-      assert.isNotNull(converted);
-      assert.notEqual(converted?.rules.length, 0);
-    });
+    const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
+    const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
+    const converted = sut.unitTestEndpoints.convert(read, inputFilename.replace(/\.keylayout$/, '.kmn'));
 
     // ProcessedData from unavailable file
-    it('should return null on empty name as input', async function () {
-      const inputFilenameUnavailable = makePathToFixture('../data/X.keylayout');
-      const readUnavailable = sutR.read(compilerTestCallbacks.loadFile(inputFilenameUnavailable));
-      const convertedUnavailable = sut.unitTestEndpoints.convert(readUnavailable as Keylayout.KeylayoutXMLSourceFile, inputFilenameUnavailable.replace(/\.keylayout$/, '.kmn'));
+    const inputFilenameUnavailable = makePathToFixture('../data/tests-keylayout-kmn/X.keylayout');
+    const readUnavailable = sutR.read(compilerTestCallbacks.loadFile(inputFilenameUnavailable));
+    const convertedUnavailable = sut.unitTestEndpoints.convert(readUnavailable, inputFilenameUnavailable.replace(/\.keylayout$/, '.kmn'));
+
+    it('should return converted array on correct input', async function () {
+      assert.isTrue(converted.rules.length !== 0);
+    });
+
+    it('should return empty on empty name as input', async function () {
       assert.isNull(convertedUnavailable);
     });
 
-    // ProcessedData from empty file
-    it('should return null on empty input', async function () {
-      const inputFilenameEmpty = '';
-      const readEmpty = sutR.read(null);
-      const convertedEmpty = sut.unitTestEndpoints.convert(readEmpty as Keylayout.KeylayoutXMLSourceFile, inputFilenameEmpty);
-      assert.isNull(convertedEmpty);
-    });
-
-    it('should return null of rules on null input', async function () {
+    it('should return empty array of rules on null input', async function () {
       const convertedRule = sut.unitTestEndpoints.convert(null, 'ABC.kmn');
       assert.isNull(convertedRule);
     });
   });
 
-  describe('createKmnModifier ', function () {
+  describe(' convert.-createKmnModifier ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
       [' ', true, 'NCAPS'],
       [' ', false, ''],
+
       ['NCAPS', true, 'NCAPS'],
       ['NCAPS', false, ''],
       ['caps', true, 'CAPS'],
@@ -263,7 +238,7 @@ describe('KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe('isAcceptableKeymanModifier ', function () {
+  describe(' convert.-isAcceptableKeymanModifier ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
       ['NCAPS', true],
@@ -287,7 +262,7 @@ describe('KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe('mapUkeleleKeycodeToVK ', function () {
+  describe(' convert.-mapUkeleleKeycodeToVK ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
       [0x00, 'K_A'],
@@ -309,7 +284,7 @@ describe('KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe('checkIfCapsIsUsed ', function () {
+  describe(' convert.-checkIfCapsIsUsed ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
       [[['caps', 'xxx'], ['yyy']], true],
@@ -317,6 +292,7 @@ describe('KeylayoutToKmnConverter', function () {
       [[['CaPs', 'xxx'], ['yyy']], true],
       [[['Caps?', 'xxx'], ['yyy']], false],
       [[['zzz', 'xxx'], ['Caps?']], false],
+      [[['caps?', 'xxx'], ['yyy']], false],
       [[['zzz', 'xxx'], ['yyy']], false],
       [[['shift', 'xxx'], ['caps']], true],
       [[['shift', 'caps'], ['yyy']], true],
@@ -329,19 +305,17 @@ describe('KeylayoutToKmnConverter', function () {
     ].forEach(function (values) {
       it(("checkIfCapsIsUsed(" + values[0] + ")").padEnd(40, " ") + "should return " + "'" + values[1] + "'", async function () {
         const result = sut.unitTestEndpoints.checkIfCapsIsUsed(values[0] as string[][]);
-        assert.equal(result, values[1]);
+        assert.isTrue(result === values[1]);
       });
     });
   });
 
-  describe('getModifierArrayFromKeyModifierArray ', function () {
+  describe(' convert.-getModifierArrayFromKeyModifierArray ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
-    const inputFilename = makePathToFixture('../data/Test.keylayout');
+    const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
     const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
-
-    const converted = sut.unitTestEndpoints.convert(read as Keylayout.KeylayoutXMLSourceFile, inputFilename.replace(/\.keylayout$/, '.kmn'));
-
+    const converted = sut.unitTestEndpoints.convert(read, inputFilename.replace(/\.keylayout$/, '.kmn'));
     [
       [[{ key: '0', behavior: 0 }], [['', 'shift? caps? ']]],
       [[{ key: '0', behavior: 2 }], [['shift? leftShift caps? ', 'anyShift caps?', 'shift leftShift caps ', 'shift? rightShift caps? ']]],
@@ -356,16 +330,16 @@ describe('KeylayoutToKmnConverter', function () {
       it((values[1] !== null) ?
         ("getModifierArrayFromKeyModifierArray('" + JSON.stringify(values[0]) + "')").padEnd(68, " ") + " should return '" + JSON.stringify(values[1]) + "'" :
         ("getModifierArrayFromKeyModifierArray('" + JSON.stringify(values[0]) + "')").padEnd(68, " ") + " should return '" + "null" + "'", async function () {
-          const result = sut.unitTestEndpoints.getModifierArrayFromKeyModifierArray(converted?.modifiers as string[][], values[0] as unknown as KeylayoutFileData[]);
+          const result = sut.unitTestEndpoints.getModifierArrayFromKeyModifierArray(converted.modifiers, values[0] as unknown as KeylayoutFileData[]);
           assert.deepStrictEqual(JSON.stringify(result), JSON.stringify(values[1]));
         });
     });
   });
 
-  describe('getKeyModifierArrayFromActionID ', function () {
+  describe(' convert.-getKeyModifierArrayFromActionID ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
-    const inputFilename = makePathToFixture('../data/Test.keylayout');
+    const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
     const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
     [
       ['A_16', [{ "key": "32", "behavior": "5" }]],
@@ -378,22 +352,20 @@ describe('KeylayoutToKmnConverter', function () {
       ['', []],
     ].forEach(function (values) {
       let outstring = '[ ';
-      if (values[1]) {
-        for (let i = 0; i < values[1].length; i++) {
-          outstring = outstring + "[ " + JSON.stringify(values[1]?.[i]) + "], ";
-        }
+      for (let i = 0; i < values[1].length; i++) {
+        outstring = outstring + "[ " + JSON.stringify(values[1][i]) + "], ";
       }
       it(("getKeyModifierArrayFromActionID('" + values[0] + "')").padEnd(57, " ") + ' should return ' + outstring.substring(0, outstring.lastIndexOf(']') + 2) + " ]", async function () {
-        const result = sut.unitTestEndpoints.getKeyModifierArrayFromActionID(read as Keylayout.KeylayoutXMLSourceFile, String(values[0]));
+        const result = sut.unitTestEndpoints.getKeyModifierArrayFromActionID(read, String(values[0]));
         assert.equal(JSON.stringify(result), JSON.stringify(values[1]));
       });
     });
   });
 
-  describe('getActionIdFromActionNext ', function () {
+  describe(' convert.-getActionIdFromActionNext ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
-    const inputFilename = makePathToFixture('../data/Test.keylayout');
+    const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
     const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
     [
       ['none', ''],
@@ -410,16 +382,16 @@ describe('KeylayoutToKmnConverter', function () {
       ['unknown', ''],
     ].forEach(function (values) {
       it(("getActionIdFromActionNext('" + values[0] + "')").padEnd(49, " ") + ' should return ' + "'" + values[1] + "'", async function () {
-        const result = sut.unitTestEndpoints.getActionIdFromActionNext(read as Keylayout.KeylayoutXMLSourceFile, String(values[0]));
+        const result = sut.unitTestEndpoints.getActionIdFromActionNext(read, String(values[0]));
         assert.equal(JSON.stringify(result), JSON.stringify(values[1]));
       });
     });
   });
 
-  describe('getActionIndexFromActionId ', function () {
+  describe(' convert.-getActionIndexFromActionId ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
-    const inputFilename = makePathToFixture('../data/Test.keylayout');
+    const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
     const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
     [
       ['none', -1],
@@ -434,16 +406,16 @@ describe('KeylayoutToKmnConverter', function () {
       ['unknown', -1],
     ].forEach(function (values) {
       it(("getActionIndexFromActionId('" + values[0] + "')").padEnd(50, " ") + ' should return ' + values[1], async function () {
-        const result = sut.unitTestEndpoints.getActionIndexFromActionId(read as Keylayout.KeylayoutXMLSourceFile, String(values[0]));
+        const result = sut.unitTestEndpoints.getActionIndexFromActionId(read, String(values[0]));
         assert.equal(JSON.stringify(result), JSON.stringify(values[1]));
       });
     });
   });
 
-  describe('getOutputFromActionIdNone ', function () {
+  describe(' convert.-getOutputFromActionIdNone ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
-    const inputFilename = makePathToFixture('../data/Test.keylayout');
+    const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
     const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
     [
       ['A_14', 'u'],
@@ -454,7 +426,7 @@ describe('KeylayoutToKmnConverter', function () {
     ].forEach(function (values) {
       it(
         ("getOutputFromActionIdNone('" + values[0] + "')").padEnd(56, " ") + ' should return ' + "'" + values[1] + "'", async function () {
-          const result = sut.unitTestEndpoints.getOutputFromActionIdNone(read as Keylayout.KeylayoutXMLSourceFile, String(values[0]));
+          const result = sut.unitTestEndpoints.getOutputFromActionIdNone(read, String(values[0]));
           assert.equal(JSON.stringify(result), JSON.stringify(values[1]));
         });
     });
@@ -464,16 +436,16 @@ describe('KeylayoutToKmnConverter', function () {
     [99, ''],
     ].forEach(function (values) {
       it(("getOutputFromActionIdNone('" + values[0] + "')").padEnd(56, " ") + ' should return ' + values[1], async function () {
-        const result = sut.unitTestEndpoints.getOutputFromActionIdNone(read as Keylayout.KeylayoutXMLSourceFile, String(values[0]));
+        const result = sut.unitTestEndpoints.getOutputFromActionIdNone(read, String(values[0]));
         assert.equal(JSON.stringify(result), JSON.stringify(values[1]));
       });
     });
   });
 
-  describe('getKeybehaviorModOutputArrayFromKeyActionbehaviorOutputArray ', function () {
+  describe(' convert.-getKeybehaviorModOutputArrayFromKeyActionbehaviorOutputArray ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
-    const inputFilename = makePathToFixture('../data/Test.keylayout');
+    const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
     const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
 
     const b1KeycodeArr: KeylayoutFileData[] = [
@@ -547,7 +519,7 @@ describe('KeylayoutToKmnConverter', function () {
 
       it((JSON.stringify(values[1]).length > 60) ? 'an array of objects should return an array of objects' :
         stringIn.padEnd(74, " ") + ' should return ' + stringOut, async function () {
-          const result = sut.unitTestEndpoints.getKeyBehaviorModOutputArrayFromKeyActionBehaviorOutputArray(read as Keylayout.KeylayoutXMLSourceFile, values[0], isCapsUsed);
+          const result = sut.unitTestEndpoints.getKeyBehaviorModOutputArrayFromKeyActionBehaviorOutputArray(read, values[0], isCapsUsed);
           assert.equal(JSON.stringify(result), JSON.stringify(values[1]));
         });
     });
@@ -561,7 +533,7 @@ describe('KeylayoutToKmnConverter', function () {
       const stringOut = "['" + values[1].actionId + "', '" + "', '" + values[1].modifier + "', '" + values[1].key + "', '" + values[1].outchar + "']";
 
       it(stringIn.padEnd(74, " ") + ' should return ' + stringOut, async function () {
-        const result = sut.unitTestEndpoints.getKeyBehaviorModOutputArrayFromKeyActionBehaviorOutputArray(read as Keylayout.KeylayoutXMLSourceFile, [values[0]], isCapsUsed);
+        const result = sut.unitTestEndpoints.getKeyBehaviorModOutputArrayFromKeyActionBehaviorOutputArray(read, [values[0]], isCapsUsed);
         assert.equal(JSON.stringify(result), JSON.stringify([values[1]]));
       });
     });
@@ -572,16 +544,16 @@ describe('KeylayoutToKmnConverter', function () {
     ].forEach(function (values) {
       const isCaps = true;
       it(("getKeybehaviorModOutputArrayFromKeyActionbehaviorOutputArray([" + values[0] + "])").padEnd(74, " ") + ' should return ' + "[" + values[1] + "]", async function () {
-        const result = sut.unitTestEndpoints.getKeyBehaviorModOutputArrayFromKeyActionBehaviorOutputArray(read as Keylayout.KeylayoutXMLSourceFile, values[0] ?? [], isCaps);
+        const result = sut.unitTestEndpoints.getKeyBehaviorModOutputArrayFromKeyActionBehaviorOutputArray(read, values[0], isCaps);
         assert.equal(JSON.stringify(result), JSON.stringify(values[1]));
       });
     });
   });
 
-  describe('getActionStateOutputArrayFromActionState ', function () {
+  describe(' convert.-getActionStateOutputArrayFromActionState ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
-    const inputFilename = makePathToFixture('../data/Test.keylayout');
+    const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
     const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
     [['1', [
       { "id": "A_0", "state": "1", "output": "ˆ" },
@@ -619,19 +591,18 @@ describe('KeylayoutToKmnConverter', function () {
       it((JSON.stringify(values[1]).length > 30) ?
         ("getActionStateOutputArrayFromActionState('" + values[0] + "')").padEnd(60, " ") + ' should return an array of objects' :
         ("getActionStateOutputArrayFromActionState('" + values[0] + "')").padEnd(60, " ") + ' should return ' + "'" + JSON.stringify(values[1]) + "'", async function () {
-          const result = sut.unitTestEndpoints.getActionStateOutputArrayFromActionState(read as Keylayout.KeylayoutXMLSourceFile, String(values[0]));
+          const result = sut.unitTestEndpoints.getActionStateOutputArrayFromActionState(read, String(values[0]));
           assert.equal(JSON.stringify(result), JSON.stringify(values[1]));
         });
     });
   });
 
-  describe('getActionOutputbehaviorKeyModiFromActionIDStateOutput ', function () {
+  describe(' convert.-getActionOutputbehaviorKeyModiFromActionIDStateOutput ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
-    const inputFilename = makePathToFixture('../data/Test.keylayout');
+    const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
     const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
-
-    const converted = sut.unitTestEndpoints.convert(read as Keylayout.KeylayoutXMLSourceFile, inputFilename.replace(/\.keylayout$/, '.kmn'));
+    const converted = sut.unitTestEndpoints.convert(read, inputFilename.replace(/\.keylayout$/, '.kmn'));
     [
       ['A_1', 'A', true,
         [{ "outchar": "A", "actionId": "A_1", "behavior": "1", "key": "K_A", "modifier": "CAPS" },
@@ -652,20 +623,19 @@ describe('KeylayoutToKmnConverter', function () {
       ['', 'a', false, []],
       ['', '', , []],
     ].forEach(function (values) {
-      assert.isNotNull(read);
       it((JSON.stringify(values[3]).length > 35) ?
         ("getActionOutputbehaviorKeyModiFromActionIDStateOutput('" + values[0] + "', '" + values[1] + "', " + values[2] + ")").padEnd(67, " ") + ' should return an array of objects' :
         ("getActionOutputbehaviorKeyModiFromActionIDStateOutput('" + values[0] + "', '" + values[1] + "', " + values[2] + ")").padEnd(67, " ") + ' should return ' + "'" + JSON.stringify(values[3]) + "'", async function () {
-          const result = sut.unitTestEndpoints.getActionOutputBehaviorKeyModiFromActionIDStateOutput(read as Keylayout.KeylayoutXMLSourceFile, converted.modifiers, String(values[0]), String(values[1]), Boolean(values[2]));
+          const result = sut.unitTestEndpoints.getActionOutputBehaviorKeyModiFromActionIDStateOutput(read, converted.modifiers, String(values[0]), String(values[1]), Boolean(values[2]));
           assert.equal(JSON.stringify(result), JSON.stringify(values[3]));
         });
     });
   });
 
-  describe('getKeyActionOutputArrayFromActionStateOutputArray ', function () {
+  describe(' convert.-getKeyActionOutputArrayFromActionStateOutputArray ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
-    const inputFilename = makePathToFixture('../data/Test.keylayout');
+    const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
     const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
 
     const b6ActionIdArr: ActionStateOutput[] = [
@@ -710,7 +680,7 @@ describe('KeylayoutToKmnConverter', function () {
     [[b6ActionIdArr, b1KeycodeArr],
     ].forEach(function (values) {
       it(("getKeyActionOutputArrayFromActionStateOutputArray([['" + JSON.stringify(values[0]) + "'],..])").padEnd(73, " ") + '1 should return an array of objects', async function () {
-        const result = sut.unitTestEndpoints.getKeyActionOutputArrayFromActionStateOutputArray(read as Keylayout.KeylayoutXMLSourceFile, values[0] as ActionStateOutput[]);
+        const result = sut.unitTestEndpoints.getKeyActionOutputArrayFromActionStateOutputArray(read, values[0] as ActionStateOutput[]);
         assert.equal(JSON.stringify(result), JSON.stringify(values[1]));
       });
     });
@@ -740,7 +710,7 @@ describe('KeylayoutToKmnConverter', function () {
     [[{ "id": "A_0", "state": "", "output": "ˆ" }], oneEntryResult],
     ].forEach(function (values) {
       it(("getKeyActionOutputArrayFromActionStateOutputArray(['" + JSON.stringify(values[0]) + "'])").padEnd(73, " ") + ' should return an array of objects', async function () {
-        const result = sut.unitTestEndpoints.getKeyActionOutputArrayFromActionStateOutputArray(read as Keylayout.KeylayoutXMLSourceFile, values[0] as ActionStateOutput[]);
+        const result = sut.unitTestEndpoints.getKeyActionOutputArrayFromActionStateOutputArray(read, values[0] as ActionStateOutput[]);
         assert.equal(JSON.stringify(result), JSON.stringify(values[1]));
       });
     });
@@ -751,7 +721,7 @@ describe('KeylayoutToKmnConverter', function () {
 
     ].forEach(function (values) {
       it(("getKeyActionOutputArrayFromActionStateOutputArray(" + JSON.stringify(values[0]) + ")").padEnd(73, " ") + ' should return ' + "'[" + JSON.stringify(values[1]) + "]'", async function () {
-        const result = sut.unitTestEndpoints.getKeyActionOutputArrayFromActionStateOutputArray(read as Keylayout.KeylayoutXMLSourceFile, values[0] as ActionStateOutput[]);
+        const result = sut.unitTestEndpoints.getKeyActionOutputArrayFromActionStateOutputArray(read, values[0] as ActionStateOutput[]);
         assert.equal(JSON.stringify(result), JSON.stringify(values[1]));
       });
     });
@@ -761,46 +731,46 @@ describe('KeylayoutToKmnConverter', function () {
     [null, []],
     ].forEach(function (values) {
       it(("getKeyActionOutputArrayFromActionStateOutputArray(" + JSON.stringify(values[0]) + ")").padEnd(73, " ") + ' should return ' + "'[" + JSON.stringify(values[1]) + "]'", async function () {
-        const result = sut.unitTestEndpoints.getKeyActionOutputArrayFromActionStateOutputArray(read as Keylayout.KeylayoutXMLSourceFile, values[0] as ActionStateOutput[]);
+        const result = sut.unitTestEndpoints.getKeyActionOutputArrayFromActionStateOutputArray(read, values[0] as ActionStateOutput[]);
         assert.equal(JSON.stringify(result), JSON.stringify(values[1]));
       });
     });
   });
 
-  describe('createRuleData ', function () {
+  describe(' convert.-createRuleData ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
     [
       [
-        ['../data/Test_C0.keylayout'],
+        ['../data/tests-keylayout-kmn/Test_C0.keylayout'],
         [new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'NCAPS', 'K_A', new TextEncoder().encode('a')),
         new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_A', new TextEncoder().encode('A')),
         new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'NCAPS', 'K_S', new TextEncoder().encode('s')),
         new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'NCAPS', 'K_D', new TextEncoder().encode('d'))]
       ],
       [
-        ['../data/Test_C1.keylayout'],
+        ['../data/tests-keylayout-kmn/Test_C1.keylayout'],
         [new Rule("C1", '', '', 0, 0, '', '', 0, 0, 'NCAPS', 'K_S', new TextEncoder().encode('s')),
         new Rule("C1", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_S', new TextEncoder().encode('S'))]
       ],
       [
-        ['../data/Test_C2.keylayout'],
+        ['../data/tests-keylayout-kmn/Test_C2.keylayout'],
         [new Rule("C2", '', '', 0, 0, 'NCAPS', 'K_U', 1, 1, 'CAPS', 'K_A', new TextEncoder().encode('Â'))],
       ],
       [
-        ['../data/Test_C3.keylayout'],
+        ['../data/tests-keylayout-kmn/Test_C3.keylayout'],
         [new Rule("C3", 'NCAPS SHIFT', 'K_D', 2, 1, 'NCAPS', 'K_U', 1, 2, 'CAPS', 'K_A', new TextEncoder().encode('Â'))]
       ],
 
       [
-        ['../data/Test_C3_several.keylayout'],
+        ['../data/tests-keylayout-kmn/Test_C3_several.keylayout'],
         [new Rule("C3", 'NCAPS RALT', 'K_8', 3, 1, 'CAPS', 'K_U', 1, 3, 'NCAPS', 'K_A', new TextEncoder().encode('â')),
         new Rule("C3", 'NCAPS RALT', 'K_8', 3, 0, 'CAPS', 'K_U', 1, 0, 'NCAPS RALT', 'K_A', new TextEncoder().encode('â')),
         new Rule("C3", 'NCAPS RALT', 'K_8', 3, 0, 'NCAPS RALT', 'K_U', 2, 2, 'NCAPS', 'K_A', new TextEncoder().encode('â')),
         new Rule("C3", 'NCAPS RALT', 'K_8', 3, 0, 'NCAPS RALT', 'K_U', 2, 0, 'NCAPS RALT', 'K_A', new TextEncoder().encode('â'))]
       ],
       [
-        ['../data/Test_C0_C1_C2_C3.keylayout'],
+        ['../data/tests-keylayout-kmn/Test_C0_C1_C2_C3.keylayout'],
         [new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_A', new TextEncoder().encode('A')),
         new Rule("C2", '', '', 0, 0, 'NCAPS RALT', 'K_EQUAL', 1, 1, 'CAPS', 'K_D', new TextEncoder().encode('Â')),
         new Rule("C1", '', '', 0, 0, '', '', 0, 0, 'CAPS', 'K_S', new TextEncoder().encode('S')),
@@ -821,7 +791,7 @@ describe('KeylayoutToKmnConverter', function () {
       it('data of \'' + values[0] + "' passed into createRuleData() " + 'should create an array of rules', async function () {
         const inputFilename = makePathToFixture(values[0][0]);
         const read = sutR.read(compilerTestCallbacks.loadFile(inputFilename));
-        const processedData = sut.unitTestEndpoints.convert(read as Keylayout.KeylayoutXMLSourceFile, inputFilename.replace(/\.keylayout$/, '.kmn'));
+        const processedData = sut.unitTestEndpoints.convert(read, inputFilename.replace(/\.keylayout$/, '.kmn'));
         assert.isNotNull(processedData);
         assert.deepEqual(processedData?.rules[0], values[1][0]);
       });

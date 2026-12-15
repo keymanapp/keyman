@@ -8,8 +8,8 @@
  */
 
 import { CompilerCallbacks, CompilerOptions, Keylayout } from "@keymanapp/developer-utils";
-import { KmnFileWriter } from './kmn-file-writer.js';
-import { KeylayoutFileReader } from './keylayout-file-reader.js';
+import { KmnFileWriter } from '../kmc-convert-write/kmn-file-writer.js';
+import { KeylayoutFileReader } from '../kmc-convert-read/keylayout-file-reader.js';
 import { ConverterMessages } from '../converter-messages.js';
 import { ConverterResult, ConverterToKmnResult } from "../main.js";
 import { ConverterInterface } from "../converter-interface.js";
@@ -20,8 +20,8 @@ import { ConverterInterface } from "../converter-interface.js";
  */
 export interface ProcessedData {
 
-  keylayoutFilename: string;
-  kmnFilename: string;
+  in_filename: string;
+  out_filename: string;
   modifiers: string[][];
   rules: Rule[];
 };
@@ -55,7 +55,7 @@ export interface ActionStateOutput {
  */
 export class Rule {
   constructor(
-    public readonly ruleType: string,             /* C0, C1, C2, C3, or C4 */
+    public readonly ruleType: string,             /* C0, C1, C2 or C3 */
 
     public readonly modifierPrevDeadkey: string,  /* first key used by C3 rules*/
     public readonly prevDeadkey: string,
@@ -67,9 +67,9 @@ export class Rule {
     public idDeadkey: number,
     public uniqueDeadkey: number,
 
-    public readonly modifierKey: string,          /* third key used by C0,C1,C2,C3,C4 rules*/
+    public readonly modifierKey: string,          /* third key used by C0,C1,C2,C3 rules*/
     public readonly key: string,
-    public readonly output: Uint8Array,           /* output used by C0,C1,C2,C3,C4 rules*/
+    public readonly output: Uint8Array,           /* output used by C0,C1,C2,C3 rules*/
   ) { }
 
 }
@@ -129,15 +129,15 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
     }
     const result: ConverterToKmnResult = {
       artifacts: {
-        defaultOutput: { data: null, filename: processedData.kmnFilename },
-        kmn: { data: outputKmn, filename: processedData.kmnFilename }
+        defaultOutput: { data: null, filename: processedData.out_filename },
+        kmn: { data: outputKmn, filename: processedData?.out_filename ?? '' }
       }
     };
     return result;
   }
 
   /**
-   * @brief  member function to read filename and behaviorof a json object into a ProcessedData
+   * @brief  member function to read filename and behavior of a json object into a ProcessedData
    * @param  jsonObj containing filename, behaviorand rules of a json object
    * @return an ProcessedData containing all data ready to print out
    */
@@ -150,8 +150,8 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
 
     // dataObject for all relevant data
     const dataObject: ProcessedData = {
-      keylayoutFilename: "",
-      kmnFilename: "",
+      in_filename: "",
+      out_filename: "",
       modifiers: [],
       rules: []
     };
@@ -169,11 +169,11 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
     }
 
     // fill dataObject with filenames, behaviors and (initialized) rules
-    dataObject.keylayoutFilename = inputfilename;
+    dataObject.in_filename = inputfilename;
     if (!outputFilename)
-      dataObject.kmnFilename = inputfilename.replace(/\.keylayout$/, '.kmn');
+      dataObject.out_filename = inputfilename.replace(/\.keylayout$/, '.kmn');
     else
-      dataObject.kmnFilename = outputFilename;
+      dataObject.out_filename = outputFilename;
     dataObject.modifiers = modifierBehavior;  // ukelele uses behaviors e.g. 18 modifiersCombinations in 8 KeyMapSelect(behaviors)
     dataObject.rules = rules;
 
@@ -274,6 +274,7 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
             }
 
           }
+
           else if (jsonObj.keyboard.keyMapSet[0].keyMap[i].key[j]['action'] !== undefined) {
 
             actionId = jsonObj.keyboard.keyMapSet[0].keyMap[i].key[j]['action'] ?? "";
@@ -500,7 +501,9 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
                 }
               }
             }
-          } else {
+          }
+
+          else {
             this.callbacks.reportMessage(ConverterMessages.Error_UnsupportedCharactersDetected({
               keymapIndex: jsonObj.keyboard.keyMapSet[0].keyMap[i]['index'],
               output: jsonObj.keyboard.keyMapSet[0].keyMap[i].key[j]['output'] ?? '',
@@ -734,7 +737,6 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
     }
     return true;
   }
-
   /**
    * @brief  member function to map Ukelele keycodes to Windows Keycodes
    * @param  pos Ukelele (=mac) keycodes
@@ -742,18 +744,18 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
    */
   public mapUkeleleKeycodeToVK(pos: number): string {
     const vk = [
-      "K_A"          /* A */,
-      "K_S"          /* S */,
-      "K_D"          /* D */,
-      "K_F"          /* F */,
-      "K_H"          /* H */,
-      "K_G"          /* G */,
-      "K_Z"          /* Z */,
-      "K_X"          /* X */,
-      "K_C"          /* C */,
-      "K_V"          /* V */,
-      "K_BKQUOTE"    /* ^ */,
-      "K_B"          /* B */,
+      "K_A"          /* A 0*/,
+      "K_S"          /* S 1*/,
+      "K_D"          /* D 2*/,
+      "K_F"          /* F 3*/,
+      "K_H"          /* H 4*/,
+      "K_G"          /* G 5*/,
+      "K_Z"          /* Z 6*/,
+      "K_X"          /* X 7*/,
+      "K_C"          /* C 8*/,
+      "K_V"          /* V 9*/,
+      "K_BKQUOTE"    /* ^ 10*/,
+      "K_B"          /* B 11*/,
       "K_Q"          /* Q */,
       "K_W"          /* W */,
       "K_E"          /* E */,
@@ -762,17 +764,17 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
       "K_T"          /* T */,
       "K_1"          /* 1 */,
       "K_2"          /* 2 */,
-      "K_3"          /* 3 */,
+      "K_3"          /* 3 20*/,
       "K_4"          /* 4 */,
       "K_6"          /* 6 */,
       "K_5"          /* 5 */,
       "K_EQUAL"      /* ´ */,
       "K_9"          /* 9 */,
       "K_7"          /* 7 */,
-      "K_HYPHEN"     /* ß */,
+      "K_HYPHEN"     /* ß 27*/,
       "K_8"          /* 8 */,
       "K_0"          /* 0 */,
-      "K_RBRKT"      /* ] */,
+      "K_RBRKT"      /* ] 30*/,
       "K_O"          /* O */,
       "K_U"          /* U */,
       "K_LBRKT"      /* [ */,
@@ -782,7 +784,7 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
       "K_L"          /* L */,
       "K_J"          /* J */,
       "K_QUOTE"      /* " */,
-      "K_K"          /* K */,
+      "K_K"          /* K 40*/,
       "K_COLON"      /* : */,
       "K_BKSLASH"    /* \ */,   // 42 for ISO  correct??
       "K_COMMA"      /* , */,
@@ -791,7 +793,7 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
       "K_M"          /* M */,
       "K_PERIOD"     /* . */,
       "K_oE2"        /* \ */,   // 48 for ANSI  correct??
-      "K_SPACE"      /* \ */
+      "K_SPACE"      /* \ 49*/
     ];
 
     if (!(pos >= 0 && pos <= 0x31) || (pos === null) || (pos === undefined)) {

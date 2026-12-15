@@ -9,45 +9,134 @@
  */
 
 import { CompilerCallbacks, CompilerOptions } from "@keymanapp/developer-utils";
-import { KeylayoutToKmnConverter, ProcessedData, Rule } from './keylayout-to-kmn-converter.js';
+import { KeylayoutToKmnConverter, ProcessedData, Rule } from './../kmc-convert-convert/keylayout-to-kmn-converter.js';
 import KEYMAN_VERSION from "@keymanapp/keyman-version";
 import { util } from '@keymanapp/common-types';
 
+
+
+// TODO-kmc-convert do we need modifierList somewhere?
+/**
+ * Interface for modifier data read from the xkb_types section of the xkb file.
+ * It contains a list of all used modifiers (modifierList), and a mapping of
+ * level name vs modifier combinations.
+ */
+export interface KeyType {
+  /**
+   * modifier keys used (e.g. Shift+Lock+Control+LevelThree )
+   */
+  modifierList: string;
+  /**
+   * a mapping between levelName (e.g. "level1") and modifier combination ( e.g. single  ["Shift"] or multiple ["Shift", "Shift+LevelThree"])
+   */
+  maps: {
+    levelName: string;
+    modifierCombination: string[];
+  }[];
+}
+
+
+
+
+/**
+ * @brief member function to write a character as Unicode Character or Unicode Codepoint depending on the character that is to be written
+ * @param ctr : string - the character to be written
+ * @param msg a msg from a previous step to which another message my be concatenated
+ * @returns  an object containing the Unicode representation of the control character along with a message.
+ * character may be a control character will be written as unicode (U+0004),
+ *                  a non-control character will be written as itself ( 'A', '1', '፩', '😎')
+ *                  null in case of an empty string or null or undefined input
+ */
+
+/**
+ * Interface for character along with a possible message
+ */
 interface MessageCharacter {
+  /**
+   * a warning message concerningthe character (e.g. 'specified string might not be a valid html entity')
+   */
   message: string;
+  /**
+   * the Unicode representation of the character
+   * or a control character written as unicode (U+0004),
+   * or a non-control character written as itself ( 'A', '1', '፩', '😎')
+   * or null in case of an empty string or null or undefined input
+   */
   character: string;
 };
 
+/**
+ * Interface containing all data for writing a rule along with a warning:
+ * key, modifier and output, a type and an array of warnings as well as an extra warning
+ */
 interface RuleReview {
+  /**
+   * a rule may exist of up to 3 parts. Each part may have an assocuiated warning text
+   */
   warningMessages: string[];
+  /**
+   *in rare cases an extra warning will be written valid for all parts
+   */
   extraWarning: string;
+  /**
+   * while reviewing several warning types may be found
+   */
   type: 'RuleReview' | 'UnavailableModifier' | 'UnavailableSuperiorRule' |
   'DuplicateRule' | 'AmbiguousRule' | 'WarningTextSet';
+  /**
+   * a type associated with an comparison e.g. unav_C0_C1 for a comparison C0<->C1 for unavailableModifier
+   */
   compare_type: string;
+  /**
+   * marker to detect whether compare to an earlier or later rule
+   */
   isEarlier: boolean;
-  // dk_id[0]: prev_dk; dk_id[1]: dk;
+  /**
+   * an array of deadkey id where dk_id[0] is associated with prev_dk; dk_id[1] is associated with dk
+   */
   dk_id: [number, number];
-  // dk_prefix[0]: prev_dk_prefix; dk_prefix[1]: dk_prefix;
+  /**
+   * an array of deadkey id where dk_prefix[0] is associated with prev_dk_prefix; dk_prefix[1] is associated with dk_prefix
+   */
   dk_prefix: [string, string];
+  /**
+   * modifiers and keys associated with previous deadkey, deadkey or key
+   */
   prevDk_modifier: string;
   prevDk_key: string;
   Dk_modifier: string;
   Dk_key: string;
   modifier: string;
   key: string;
+  /**
+   * the output of a riule
+   */
   output: string;
 };
 
+/**
+ * Interface to hold data while converting an input string containng a character in hex, dec or named html entitiy format
+ */
 export interface ReplacedOutputString {
-  // input: substring of the original string that is currently being processed
+  /**
+   * input: substring of the original string that is currently being processed
+   */
   input: string | undefined;
-  // replaced_character: the character that was replaced
+  /**
+   * replaced_character: the character that was replaced
+   */
   replaced_character: string | undefined;
-  // replaced_string: the string that contains all processed characters
+  /**
+   * replaced_string: the string that contains all processed characters
+   */
   replaced_string: string | undefined;
-  // rest_string: the remaining string after the replaced portion
+  /**
+   * rest_string: the remaining string after the replaced portion
+   */
   rest_string: string;
-  // carryOver: if we need '&' as carry over
+  /**
+   * carryOver: if we need '&' as carry over
+   */
   carryOver: string;
 };
 
@@ -199,42 +288,74 @@ export class UnicodeCharacterConversion {
   }
 };
 
+/**
+ * Interface extended from RuleReview for UnavailableModifier type
+ */
 interface UnavailableModifier extends RuleReview {
   type: 'UnavailableModifier';
 };
 
+/**
+ * Interface extended from RuleReview for UnavailableSuperiorRule type
+ */
 interface UnavailableSuperiorRule extends RuleReview {
   type: 'UnavailableSuperiorRule';
 };
 
+/**
+ * Interface extended from RuleReview for DuplicateRules type
+ */
 interface DuplicateRules extends RuleReview {
   type: 'DuplicateRule';
 };
 
+/**
+ * Interface extended from RuleReview for AmbiguousRules type
+ */
 interface AmbiguousRules extends RuleReview {
   type: 'AmbiguousRule';
 };
 
+/**
+ * Interface extended from RuleReview for WarningTextSet type
+ */
 interface WarningTextSet extends RuleReview {
   type: 'WarningTextSet';
 };
+
 
 export class KmnFileWriter {
 
   constructor(private callbacks: CompilerCallbacks, private options: CompilerOptions) { };
   /**
    * @brief  member function to write data from object to a Uint8Array
-   * @param  dataUkelele the array holding all keyboard data
+   * @param  convertedData the array holding all keyboard data
    * @return a Uint8Array holding data
    */
-  public write(dataUkelele: ProcessedData): Uint8Array {
+
+  // TODO-kmc-convert remove
+  public writeToFile(convertedData: ProcessedData): boolean {
+
+    let data: string = "\n";
+
+    // add top part of kmn file: STORES
+    data += this.writeKmnFileHeader(convertedData);
+
+    // add bottom part of kmn file: RULES
+    data += this.writeDataRules(convertedData);
+
+    this.callbacks.fs.writeFileSync(convertedData.out_filename, new TextEncoder().encode(data));
+    return true;
+  }
+
+  public write(convertedData: ProcessedData): Uint8Array {
     let data: string = "\n";
 
     // top part of kmn file: STORES
-    const dataStores = this.writeKmnFileHeader(dataUkelele);
+    const dataStores = this.writeKmnFileHeader(convertedData);
 
     // bottom part of kmn file: RULES
-    const dataRules = this.writeDataRules(dataUkelele);
+    const dataRules = this.writeDataRules(convertedData);
 
     if (dataRules)
       data += dataStores + dataRules;
@@ -244,11 +365,11 @@ export class KmnFileWriter {
 
   /**
    * @brief  member function to create data for the header (stores) that will be printed to the resulting kmn file
-   * @param  dataUkelele an object containing all data read from a .keylayout file
+   * @param  convertedData an object containing all data read from an input file (e.g. .keylayout, .xkb)
    * @return string -  all stores to be printed
    */
-  private writeKmnFileHeader(dataUkelele: ProcessedData | null): string {
-    if (!dataUkelele) {
+  private writeKmnFileHeader(convertedData: ProcessedData | null): string {
+    if (!convertedData) {
       return "";
     }
 
@@ -257,7 +378,7 @@ export class KmnFileWriter {
     data += "c ..................................................................................................................\n";
     data += "c ..................................................................................................................\n";
     data += "c Keyman keyboard generated by kmn-convert version: " + KEYMAN_VERSION.VERSION + "\n";
-    data += "c from Ukelele file: " + (dataUkelele?.keylayoutFilename ?? '') + "\n";
+    data += "c from file: " + (convertedData?.in_filename ?? '') + "\n";
     data += "c ..................................................................................................................\n";
     data += "c ..................................................................................................................\n";
     data += "\n";
@@ -274,11 +395,11 @@ export class KmnFileWriter {
 
   /**
    * @brief  member function to create data from rules that will be printed to the resulting kmn file
-   * @param  dataUkelele an object containing all data read from a .keylayout file
+   * @param  convertedData an object containing all data read from an input file (e.g. .keylayout, .xkb)
    * @return string -  all rules to be printed
    */
-  private writeDataRules(dataUkelele: ProcessedData | null): string {
-    if (!dataUkelele) {
+  private writeDataRules(convertedData: ProcessedData | null): string {
+    if (!convertedData) {
       return "";
     }
     const keylayoutKmnConverter = new KeylayoutToKmnConverter(this.callbacks, this.options);
@@ -288,7 +409,7 @@ export class KmnFileWriter {
     // during the process of creating Rule[], duplicate rules might occur
     // (e.g. when in a keylayout file the same modifiers occur in several behaviors thus producing the same rules).
     // This is to filter out those duplicate Rule objects
-    const uniqueDataRules: Rule[] = (dataUkelele?.rules ?? []).filter((curr) => {
+    const uniqueDataRules: Rule[] = (convertedData?.rules ?? []).filter((curr) => {
       return (!(curr.output === undefined)
         && (curr.key !== "")
         && ((curr.ruleType === "C0")
@@ -330,9 +451,10 @@ export class KmnFileWriter {
             break;
           }
         }
-
+        // TODO-kmc-convert check key 48
         // skip keyNr 48 (K_TAB) and 36 (K_ENTER)
-        if ((keyNr === 48) || (keyNr === 36)) {
+        //if ((keyNr === 48) || (keyNr === 36)) {
+        if ((keyNr === 36)) {
           continue;
         }
 
@@ -799,6 +921,13 @@ export class KmnFileWriter {
     } as WarningTextSet;
 
     const keylayoutKmnConverter = new KeylayoutToKmnConverter(this.callbacks, this.options);
+
+    // ------------------------- TODO-kmc-convert TODO-kmc-convert see issue #17035 check unavailable output -----------
+    // in XKB layout files there is some output that doesn`t exist in XKB.
+    // e.g. in XKB there is 'oslash' but no 'Oslash' ('Oslash' might be used in layout files like in 'de' - no idea why???)
+    // XKB uses 'Ooblique' instead.
+    // at the moment kmn output is    + [SHIFT RALT K_O]  >  'Oslash not found!'
+    // but needs to be sth. like c WARNING: output character name not found + [SHIFT RALT K_O]  >  'Oslash not found!'
 
     // ------------------------- check unavailable modifiers -------------------------
 
@@ -1291,13 +1420,14 @@ export class KmnFileWriter {
   }
 
   /**
-    * @brief  member function to write a character as Unicode Character or Unicode Codepoint depending on the character that is to be written
-    * @param  ctr : string - the character to be written
-    * @return a string containing the Unicode representation of the control character.
-    *         A control character will be written as unicode (U+0004),
-    *         a non-control character will be written as itself ( 'A', '1', '፩', '😎')
-    *         null in case of an empty string or null or undefined input
-    */
+   * @brief member function to write a character as Unicode Character or Unicode Codepoint depending on the character that is to be written
+   * @param ctr : string - the character to be written
+   * @param msg a msg from a previous step to which another message my be concatenated
+   * @returns  an object containing the Unicode representation of the control character along with a message.
+   * character may be a control character will be written as unicode (U+0004),
+   *                  a non-control character will be written as itself ( 'A', '1', '፩', '😎')
+   *                  null in case of an empty string or null or undefined input
+   */
   private writeCharacterOrUnicode(ctr: string, msg: string = ""): MessageCharacter | null {
 
     if ((ctr === null) || (ctr === undefined)) {
@@ -1370,6 +1500,8 @@ export class KmnFileWriter {
     if (msg !== "") {
       msg = msg + msg_control + msg_entity;
     }
+
+    // add a warning message with 'c WARNING' in front
     if ((msg === "") && (msg_entity !== "" || msg_control !== "")) {
       msg = "c WARNING: " + msg_entity + msg_control;
     }
@@ -1378,6 +1510,10 @@ export class KmnFileWriter {
     return out;
   }
 
+  // TODO-kmc-convert put all functions here that are needed for unit tests
+  // and make them private.
+  // Then create a public unitTestEndpoints object that exposes
+  // the functions needed for unit tests.
   /** @internal */
   public unitTestEndpoints = {
     writeKmnFileHeader: this.writeKmnFileHeader.bind(this),

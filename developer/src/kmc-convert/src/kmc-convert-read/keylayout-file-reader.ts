@@ -11,15 +11,15 @@ import { CompilerCallbacks, Keylayout, KeymanXMLReader } from "@keymanapp/develo
 import { util, SchemaValidators } from '@keymanapp/common-types';
 import { ConverterMessages } from '../converter-messages.js';
 import boxXmlArray = util.boxXmlArray;
+//import { KL_KeyMapSelect, KL_KeyMap } from "../../../common/web/utils/src/types/keylayout/keylayout-xml.js";
 
 export class KeylayoutFileReader {
 
   constructor(private callbacks: CompilerCallbacks /*,private options: CompilerOptions*/) { };
 
+
   /**
-   * @brief  Helper function to check if a specific keyMap index exists in a keyMapSet.
-   * This is neccessary because the amount of <keyMap index> must correspond to
-   * the amount of <keyMapSelect mapIndex>.
+   * @brief  helper function to find a specific keyMap index in a keyMapSet
    * @param  jsonObj the read keylayout data to be checked
    * @param  keyMapSelect the keyMapSelect element to find in keyMapSet
    * @return true if the keyMapSet element is found, false if not
@@ -36,9 +36,7 @@ export class KeylayoutFileReader {
   }
 
   /**
-   * @brief Helper function to check if a specific keyMapSelect index exists in a modifierMap.
-   * This is neccessary because the amount of <keyMap index> must correspond to
-   * the amount of <keyMapSelect mapIndex>.
+   * @brief  helper function to find a specific keyMapSelect index in a modifierMap
    * @param  jsonObj the read keylayout data to be checked
    * @param  keyMap the keyMap element to find in modifierMap
    * @return true if the keyMap element is found, false if not
@@ -55,8 +53,8 @@ export class KeylayoutFileReader {
   }
 
   /**
-   * @brief  member function checking if all keyMapSelect elements have exact one corresponding keyMap element (per keyMapSet)
-   * in the .keylayout file (if not, the .keylayout file is invalid and will not be converted)
+   * @brief  member function checking if all keyMapSelect elements have a corresponding keyMap
+   * element in the .keylayout file (if not, the .keylayout file is invalid and will not be converted)
    * see TN2056 (https://developer.apple.com/library/archive/technotes/tn2056/_index.html#//apple_ref/doc/uid/DTS10003085-CH1-SUBSECTION7)
    * @param  jsonObj the read keylayout data to be checked
    * @return true if all keyMapSelect elements have a corresponding keyMap element, false if not
@@ -84,10 +82,6 @@ export class KeylayoutFileReader {
    * @returns true if valid, false if invalid
    */
   public validate(source: Keylayout.KeylayoutXMLSourceFile, inputFilename: string): boolean {
-    if (!source) {
-      this.callbacks.reportMessage(ConverterMessages.Error_UnableToReadFile({ inputFilename: inputFilename }));
-      return false;
-    }
     if (!SchemaValidators.default.keylayout(source)) {
       for (const err of (<any>SchemaValidators.default.keylayout).errors) {
         this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({
@@ -154,7 +148,7 @@ export class KeylayoutFileReader {
    * @param  inputFilename the ukelele .keylayout-file to be parsed
    * @return in case of success: json object containing data of the .keylayout file; else null
    */
-  public read(source: Uint8Array): Keylayout.KeylayoutXMLSourceFile | null {
+  public read(source: Uint8Array): Keylayout.KeylayoutXMLSourceFile {
 
     try {
       const data = new TextDecoder().decode(source);
@@ -167,12 +161,11 @@ export class KeylayoutFileReader {
       this.boxArray(jsonObj.keyboard);            // jsonObj now contains arrays; no single fields
       return jsonObj;
     }
-    catch (err: any) {
-      this.callbacks.reportMessage(ConverterMessages.Error_UnableToRead({ errorText: err }));
+    catch (err) {
+      this.callbacks.reportMessage(ConverterMessages.Error_UnableToRead({ errorText: (err as Error).message }));
       return null;
     }
   }
-
   /** @internal */
   public unitTestEndpoints = {
     findMapIndexinKeymap: this.findMapIndexinKeymap.bind(this),
