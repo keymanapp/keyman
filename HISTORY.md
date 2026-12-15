@@ -1,5 +1,11 @@
 # Keyman Version History
 
+## 19.0.336 beta 2026-12-15
+
+* feat(windows): add cs pinyin imx dll for sigining (#17054)
+* fix(windows): add manual check arg to handlecheck (#17116)
+* chore(windows): add conditional compile arm64 calldll.cpp (#16932)
+
 ## 19.0.335 beta 2026-12-14
 
 * chore(windows): rename samples to imx to prepare (#17055)
