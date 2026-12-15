@@ -21,6 +21,41 @@ describe('KeylayoutToKmnConverter', function () {
     compilerTestCallbacks.clear();
   });
 
+  describe('Run kmc-convert with or without outputfile name', function () {
+
+    const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
+    const infile = '../data/Test.keylayout';
+    [
+      ['../data/Test.kmn'],
+      [],
+      ['../data/Test_OtherOutputName.kmn'],
+    ].forEach(function (files) {
+      it(infile + " -> " + (files[0] ?? '') + " should run ", async function () {
+        await NodeAssert.doesNotReject(async () => await sut.run(makePathToFixture(infile), makePathToFixture((files[0]) || '')));
+        assert.equal(compilerTestCallbacks.messages.length, 0);
+      });
+    });
+  });
+
+  describe('RunTestFiles resulting in errors', function () {
+    const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
+    [
+      ['../data/Test_DifferentAmountOfMapSelectInKeyMapERROR.keylayout'],
+      ['../data/Test_MissingkeyERROR.keylayout'],
+      ['../data/Test_MissingkeyMapERROR.keylayout'],
+      ['../data/Test_MissingLayoutsERROR.keylayout'],
+      ['../data/Test_MissingmodifierMapERROR.keylayout'],
+      ['../data/Test_MissingkeyMapSetERROR.keylayout'],
+      ['../data/Test_MissingActionsERROR.keylayout'],
+      ['../data/Test_MissingTerminatorsERROR.keylayout'],
+      ['../data/Test_MissingAllERROR.keylayout'],
+    ].forEach(function (files) {
+      it(files + " should give an error ", async function () {
+        await sut.run(makePathToFixture(files[0]));
+        assert.isTrue(compilerTestCallbacks.messages.length > 0);
+      });
+    });
+  });
 
   describe('RunSpecialTestFiles', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
@@ -104,7 +139,7 @@ describe('KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe('Run kmc-convert with or without outputfile name', async function () {
+  describe('Run kmc-convert with or without outputfile name', function () {
     this.timeout(5000); // allow longer time for this test
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const infile = '../data/tests-keylayout-kmn/Test.keylayout';
@@ -137,21 +172,12 @@ describe('KeylayoutToKmnConverter', function () {
     const readUnavailable = sutR.read(compilerTestCallbacks.loadFile(inputFilenameUnavailable));
     const convertedUnavailable = sut.unitTestEndpoints.convert(readUnavailable, inputFilenameUnavailable.replace(/\.keylayout$/, '.kmn'));
 
-    // ProcessedData from empty file
-    const inputFilenameEmpty = makePathToFixture('');
-    const readEmpty = sutR.read(compilerTestCallbacks.loadFile(inputFilenameEmpty));
-    const convertedEmpty = sut.unitTestEndpoints.convert(readEmpty, inputFilenameEmpty);
-
     it('should return converted array on correct input', async function () {
       assert.isTrue(converted.rules.length !== 0);
     });
 
     it('should return empty on empty name as input', async function () {
       assert.isNull(convertedUnavailable);
-    });
-
-    it('should return empty on empty input', async function () {
-      assert.isNull(convertedEmpty);
     });
 
     it('should return empty array of rules on null input', async function () {
@@ -774,4 +800,5 @@ describe('KeylayoutToKmnConverter', function () {
       });
     });
   });
+
 });

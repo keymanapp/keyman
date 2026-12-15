@@ -117,7 +117,7 @@ interface RuleReview {
 /**
  * Interface to hold data while converting an input string containng a character in hex, dec or named html entitiy format
  */
-interface ReplacedOutputString {
+export interface ReplacedOutputString {
   /**
    * input: substring of the original string that is currently being processed
    */
@@ -1485,7 +1485,7 @@ export class KmnFileWriter {
         rest_string: ctr as string,
         carryOver: ''
       };
-      out.character = (UnicodeCharacterConversion.processXmlValue(xmlOutputData)).replaced_string ?? "";
+      out.character = UnicodeCharacterConversion.processXmlValue(xmlOutputData).replaced_string ?? "";
 
       // msg if a possibly invalid html will be written e.g. &commat; &gt &123 &abc &#x1234
       if ((out.character.indexOf('&') > -1) && (out.character.length > 1)) {

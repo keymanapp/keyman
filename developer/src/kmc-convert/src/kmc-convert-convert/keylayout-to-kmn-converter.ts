@@ -1,6 +1,5 @@
 /*
- * Keyman is 2025 copyright (C) SIL International. MIT License.
-
+ * Keyman is copyright (C) SIL International. MIT License.
  *
  * Created by S. Schmitt on 2025-05-12
  *
@@ -12,7 +11,8 @@ import { CompilerCallbacks, CompilerOptions, Keylayout } from "@keymanapp/develo
 import { KmnFileWriter } from '../kmc-convert-write/kmn-file-writer.js';
 import { KeylayoutFileReader } from '../kmc-convert-read/keylayout-file-reader.js';
 import { ConverterMessages } from '../converter-messages.js';
-import { ConverterToKmnResult } from "../main.js";
+import { ConverterResult, ConverterToKmnResult } from "../main.js";
+import { ConverterInterface } from "../converter-interface.js";
 
 /**
  * Interface for all data read from a .keylayout file. Also contains all rules processed from input data.
@@ -74,12 +74,14 @@ export class Rule {
 
 }
 
-export class KeylayoutToKmnConverter {
-  static readonly INPUT_FILE_EXTENSION = '.keylayout';
-  static readonly OUTPUT_FILE_EXTENSION = '.kmn';
-  static readonly SKIP_COMMENTED_LINES = false;
-  static readonly MAX_CTRL_CHARACTER = 0x20;                      // the hightest control character we print out as a Unicode CodePoint (U+0020)
-  static readonly MAX_KEY_IDENTIFIER = 49;                        // We only use key Nr 0 (A) -> key Nr 49 (Space)
+export class KeylayoutToKmnConverter implements ConverterInterface {
+  public static readonly INPUT_FILE_EXTENSION = '.keylayout';
+  public static readonly OUTPUT_FILE_EXTENSION = '.kmn';
+
+  // These used in kmn-file-writer at present
+  public static readonly SKIP_COMMENTED_LINES = false;
+  public static readonly MAX_CTRL_CHARACTER = 0x20;                      // the hightest control character we print out as a Unicode CodePoint (U+0020)
+  public static readonly MAX_KEY_IDENTIFIER = 49;                        // We only use key Nr 0 (A) -> key Nr 49 (Space)
 
   private options: CompilerOptions;
 
@@ -91,9 +93,9 @@ export class KeylayoutToKmnConverter {
    * @brief  member function to run read/convert/write
    * @param  inputFilename the ukelele .keylayout-file to be converted
    * @param  outputFilename the resulting keyman .kmn-file
-   * @return null on success
+   * @return null on failure
    */
-  async run(inputFilename: string, outputFilename?: string): Promise<ConverterToKmnResult | null> {
+  public async run(inputFilename: string, outputFilename?: string): Promise<ConverterResult | null> {
 
     if (!inputFilename) {
       throw new Error('Input filename is required');
@@ -127,6 +129,7 @@ export class KeylayoutToKmnConverter {
     }
     const result: ConverterToKmnResult = {
       artifacts: {
+        defaultOutput: { data: null, filename: processedData.out_filename },
         kmn: { data: outputKmn, filename: processedData?.out_filename ?? '' }
       }
     };
@@ -805,7 +808,7 @@ export class KeylayoutToKmnConverter {
    * @param  data an object containing all data read from a .keylayout file
    * @param  search :string - value 'id' to be found
    * @return a number specifying the index of an actionId
-  */
+   */
   private getActionIndexFromActionId(data: Keylayout.KeylayoutXMLSourceFile, search: string): number {
     if (!data.keyboard?.actions?.action) {
       return -1;
@@ -823,7 +826,7 @@ export class KeylayoutToKmnConverter {
    * @param  data an object containing all data read from a .keylayout file
    * @param  search :string value 'next' to be found
    * @return a string containing the actionId of a certain state(none)-next pair
-  */
+   */
   private getActionIdFromActionNext(data: Keylayout.KeylayoutXMLSourceFile, search: string): string {
     if (search !== "none" && data.keyboard?.actions?.action) {
       for (const action of data.keyboard.actions.action) {

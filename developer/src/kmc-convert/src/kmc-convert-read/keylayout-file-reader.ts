@@ -7,11 +7,11 @@
  *
  */
 
-import { CompilerCallbacks, DeveloperUtilsMessages, Keylayout, KeymanXMLReader } from "@keymanapp/developer-utils";
+import { CompilerCallbacks, Keylayout, KeymanXMLReader } from "@keymanapp/developer-utils";
 import { util, SchemaValidators } from '@keymanapp/common-types';
 import { ConverterMessages } from '../converter-messages.js';
 import boxXmlArray = util.boxXmlArray;
-import { KL_KeyMapSelect, KL_KeyMap } from "../../../common/web/utils/src/types/keylayout/keylayout-xml.js";
+//import { KL_KeyMapSelect, KL_KeyMap } from "../../../common/web/utils/src/types/keylayout/keylayout-xml.js";
 
 export class KeylayoutFileReader {
 
@@ -24,7 +24,7 @@ export class KeylayoutFileReader {
    * @param  keyMapSelect the keyMapSelect element to find in keyMapSet
    * @return true if the keyMapSet element is found, false if not
    */
-  private findMapIndexinKeymap(jsonObj: Keylayout.KeylayoutXMLSourceFile, keyMapSelect: KL_KeyMapSelect): boolean {
+  private findMapIndexinKeymap(jsonObj: Keylayout.KeylayoutXMLSourceFile, keyMapSelect: Keylayout.KL_KeyMapSelect): boolean {
     for (const keyMapSet of jsonObj.keyboard.keyMapSet) {
       for (const keyMap of keyMapSet.keyMap) {
         if (keyMap['index'] === keyMapSelect.mapIndex) {
@@ -41,7 +41,7 @@ export class KeylayoutFileReader {
    * @param  keyMap the keyMap element to find in modifierMap
    * @return true if the keyMap element is found, false if not
    */
-  private findIndexinKeymapSelect(jsonObj: Keylayout.KeylayoutXMLSourceFile, keyMap: KL_KeyMap): boolean {
+  private findIndexinKeymapSelect(jsonObj: Keylayout.KeylayoutXMLSourceFile, keyMap: Keylayout.KL_KeyMap): boolean {
     for (const modifierMap of jsonObj.keyboard.modifierMap) {
       for (const keyMapSelect of modifierMap.keyMapSelect) {
         if (keyMapSelect['mapIndex'] === keyMap.index) {
@@ -84,8 +84,8 @@ export class KeylayoutFileReader {
   public validate(source: Keylayout.KeylayoutXMLSourceFile, inputFilename: string): boolean {
     if (!SchemaValidators.default.keylayout(source)) {
       for (const err of (<any>SchemaValidators.default.keylayout).errors) {
-        this.callbacks.reportMessage(DeveloperUtilsMessages.Error_InvalidXml({
-          e: err.instancePath
+        this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({
+          errorText: err.instancePath
         }));
       }
       return false;
@@ -173,4 +173,4 @@ export class KeylayoutFileReader {
     checkForCorrespondingElements: this.checkForCorrespondingElements.bind(this),
     boxArray: this.boxArray.bind(this),
   };
-}
+};
