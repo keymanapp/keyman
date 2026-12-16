@@ -29,7 +29,7 @@
     "@keymanapp/keyman-version": "*",
     "@keymanapp/kmc-kmn": "*",
     "@keymanapp/ldml-keyboard-constants": "*",
-    "semver": "^7.5.4"
+    "semver": "^7.8.6"
   },
   "devDependencies": {
     "@keymanapp/developer-test-helpers": "*",
