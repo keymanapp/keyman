@@ -3,6 +3,8 @@
 # Actions for creating a Debian source package and verifying the API.
 # Used by deb-packaging.yml and api-verification.yml GHAs.
 
+# shellcheck disable=SC1091
+
 set -eu
 shopt -s inherit_errexit
 
@@ -15,6 +17,7 @@ THIS_SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
 . "${THIS_SCRIPT%/*}/../../resources/build/builder-basic.inc.sh"
 ## END STANDARD BUILD SCRIPT INCLUDE
 
+. "${KEYMAN_ROOT}/resources/build/utils.inc.sh"
 . "${KEYMAN_ROOT}/linux/scripts/verify_api.inc.sh"
 
 builder_describe \
@@ -41,13 +44,13 @@ else
 fi
 
 dependencies_action() {
-  sudo mk-build-deps --install --tool='apt-get -o Debug::pkgProblemResolver=yes --no-install-recommends --yes' debian/control
+  try_multiple_times sudo mk-build-deps --install --tool='apt-get -o Debug::pkgProblemResolver=yes --no-install-recommends --yes' debian/control
   sudo rm keyman-build-deps_*_all.deb
   sudo rm keyman-build-deps_*_amd64.*
   # Additionally we need quilt to be able to create the source package.
   # Since this is not needed to build the binary package, it is not
   # (and should not be) included in `build-depends` in `debian/control`.
-  sudo DEBIAN_FRONTEND=noninteractive apt-get -q -y install quilt
+  try_multiple_times sudo DEBIAN_FRONTEND=noninteractive apt-get -q -y install quilt
 }
 
 source_action() {

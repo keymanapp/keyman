@@ -42,7 +42,7 @@ function _install_additional_dependencies() {
   # Additionally we need quilt to be able to create the source package.
   # Since this is not needed to build the binary package, it is not
   # (and should not be) included in `build-depends` in `debian/control`.
-  sudo DEBIAN_FRONTEND=noninteractive apt-get -q -y install quilt
+  try_multiple_times sudo DEBIAN_FRONTEND=noninteractive apt-get -q -y install quilt
 
   builder_echo end additional_dependencies success "Finished installing additional dependencies"
 }
