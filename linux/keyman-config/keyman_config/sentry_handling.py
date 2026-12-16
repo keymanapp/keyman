@@ -55,6 +55,9 @@ class SentryErrorHandling:
                 return (False, _('sentry-sdk is not available. Not enabling Sentry error reporting.'))
             return (True, '')
 
+    def _upload_sentry_enabled(self):
+        return __uploadsentry__ and (__uploadsentry__.lower() != 'false' or __uploadsentry__ == '1')
+
     def is_sentry_enabled(self):
         # Reasons are displayed in Options dialog
         if not __sentry_dsn__:
@@ -63,14 +66,14 @@ class SentryErrorHandling:
             return (False, 'Running tests, not reporting to Sentry')
         elif self._get_environ_nosentry():
             return (False, 'Not reporting to Sentry because KEYMAN_NOSENTRY environment variable set')
-        elif not __uploadsentry__:
+        elif not self._upload_sentry_enabled():
             return (False, f'Not reporting to Sentry because UPLOAD_SENTRY is false ({__environment__})')
         elif not self._get_setting():
             return (False, 'Not reporting to Sentry because disabled in GSettings')
         return (True, 'Reporting to Sentry')
 
     def is_sentry_disabled_by_variable(self):
-        return self._get_environ_nosentry() or not __uploadsentry__ or not __sentry_dsn__
+        return self._get_environ_nosentry() or not self._upload_sentry_enabled() or not __sentry_dsn__
 
     def bind_checkbutton(self, button: Gtk.CheckButton):
         self.error_reporting_setting.bind_checkbutton(button, self._on_sentry_reporting_toggled)
