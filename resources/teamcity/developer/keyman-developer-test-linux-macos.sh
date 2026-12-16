@@ -3,8 +3,7 @@
 #
 # TC build script for Keyman Developer on Linux and macOS
 
-# shellcheck disable=SC2164
-# shellcheck disable=SC1091
+# shellcheck disable=SC2164,SC1091
 
 ## START STANDARD BUILD SCRIPT INCLUDE
 # adjust relative paths as necessary
