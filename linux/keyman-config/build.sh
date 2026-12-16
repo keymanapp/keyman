@@ -25,6 +25,11 @@ builder_parse "$@"
 builder_describe_outputs \
   build "/linux/keyman-config/keyman_config/standards/lang_tags_map.py"
 
+if [[ -f "${KEYMAN_ROOT}/resources/config/sentry-dsns.inc.sh" ]]; then
+  # shellcheck disable=SC1091
+  . "${KEYMAN_ROOT}/resources/config/sentry-dsns.inc.sh"
+fi
+
 clean_action() {
   rm -rf dist make_deb build ./*.egg-info keyman_config/version.py
   find . \( -name __pycache__ -o -name keyman-config.mo \) -exec rm -rf {} +
@@ -68,18 +73,7 @@ build_man_and_help_pages() {
 
 build_action() {
   builder_echo "Create version.py"
-  pushd keyman_config
-  sed \
-      -e "s/__KEYMAN_VERSION__/${KEYMAN_VERSION}/g" \
-      -e "s/__KEYMAN_VERSION_WITH_TAG__/${KEYMAN_VERSION_WITH_TAG}/g" \
-      -e "s/__KEYMAN_VERSION_GIT_TAG__/${KEYMAN_VERSION_GIT_TAG}/g" \
-      -e "s/__KEYMAN_VERSION_MAJOR__/${KEYMAN_VERSION_MAJOR}/g" \
-      -e "s/__KEYMAN_VERSION_RELEASE__/${KEYMAN_VERSION_RELEASE}/g" \
-      -e "s/__KEYMAN_TIER__/${KEYMAN_TIER}/g" \
-      -e "s/__KEYMAN_VERSION_ENVIRONMENT__/${KEYMAN_VERSION_ENVIRONMENT}/g" \
-      -e "s/__UPLOAD_SENTRY__/${UPLOAD_SENTRY}/g" \
-      version.py.in > version.py
-  popd
+  replaceVersionStrings "${KEYMAN_ROOT}/linux/keyman-config/keyman_config/version.py.in" "${KEYMAN_ROOT}/linux/keyman-config/keyman_config/version.py"
   pushd buildtools
   if [[ -f build-langtags.py ]]; then
     builder_echo "Create lang_tags_map.py"

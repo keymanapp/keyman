@@ -8,6 +8,11 @@ THIS_SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
 . "${THIS_SCRIPT%/*}/../../resources/build/builder-basic.inc.sh"
 ## END STANDARD BUILD SCRIPT INCLUDE
 
+if [[ -f "${KEYMAN_ROOT}/resources/config/sentry-dsns.inc.sh" ]]; then
+  # shellcheck disable=SC1091
+  . "${KEYMAN_ROOT}/resources/config/sentry-dsns.inc.sh"
+fi
+
 BASEDIR="$KEYMAN_ROOT/linux"
 echo "basedir is $BASEDIR"
 
@@ -31,16 +36,8 @@ quilt push -a || true
 quilt new version_py.diff
 quilt add "version.py"
 
-sed \
-    -e "s/__KEYMAN_VERSION__/${KEYMAN_VERSION}/g" \
-    -e "s/__KEYMAN_VERSION_WITH_TAG__/${KEYMAN_VERSION_WITH_TAG}/g" \
-    -e "s/__KEYMAN_VERSION_GIT_TAG__/${KEYMAN_VERSION_GIT_TAG}/g" \
-    -e "s/__KEYMAN_VERSION_MAJOR__/${KEYMAN_VERSION_MAJOR}/g" \
-    -e "s/__KEYMAN_VERSION_RELEASE__/${KEYMAN_VERSION_RELEASE}/g" \
-    -e "s/__KEYMAN_TIER__/${KEYMAN_TIER}/g" \
-    -e "s/__KEYMAN_VERSION_ENVIRONMENT__/${KEYMAN_VERSION_ENVIRONMENT}/g" \
-    -e "s/__UPLOAD_SENTRY__/${UPLOAD_SENTRY}/g" \
-    version.py.in > version.py
+replaceVersionStrings "${KEYMAN_ROOT}/linux/keyman-config/keyman_config/version.py.in" "${KEYMAN_ROOT}/linux/keyman-config/keyman_config/version.py"
+
 quilt refresh
 quilt pop -a
 cd ../buildtools && python3 ./build-langtags.py
