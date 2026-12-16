@@ -14,12 +14,13 @@ industry. Keyman uses BCP 47 tags in a number of areas, including:
   through a [.keyboard_info file](/developer/cloud/keyboard_info)
 
 A BCP 47 language tag is made up of multiple subtags. There are many possible
-subtags, but only three types are currently used in most places in Keyman
-Developer:
+subtags. Keyman Developer's Select BCP 47 Tag dialog currently supports these
+subtag types:
 
 * [language subtag](#toc-the-language-subtag)
 * [script subtag](#toc-the-script-subtag)
 * [region subtag](#toc-the-region-subtag)
+* [variant subtag](#toc-the-variant-subtag)
 
 BCP 47 tags are case insensitive, but there are conventions for casing which you
 should use for readability; see the subtag descriptions for details.
@@ -53,7 +54,8 @@ as the code for all Straits Salish languages.
 > The Language subtag is conventionally written in lower case.
 
 > [!NOTE]
->  The next two subtags are **optional**, however, they allow you to be more specific about your language.
+> The following subtags are **optional** and allow you to be more specific
+> about your language.
 
 ### The script subtag
 
@@ -107,6 +109,17 @@ Another common UN M49 region code is `001` for the whole world.
 > [!IMPORTANT] 
 > Alphabetic region subtags are conventionally written in upper case.
 
+### The variant subtag
+
+The [Variant subtag][11] allows you to distinguish language varieties or
+transcription systems. A variant is 5-8 alphanumeric characters, or four
+characters starting with a digit. A tag may contain multiple variant subtags;
+separate them with hyphens. Variant subtags are conventionally written in
+lower case.
+
+For example, `sl-rozaj-biske` identifies the San Giorgio dialect of Resian, and
+`de-1901` identifies the 1901 orthography of German.
+
 [1]: https://en.wikipedia.org/wiki/IETF_language_tag
 [2]: https://en.wikipedia.org/wiki/ISO_639-1
 [3]: https://en.wikipedia.org/wiki/ISO_639-3
@@ -117,3 +130,4 @@ Another common UN M49 region code is `001` for the whole world.
 [8]: https://en.wikipedia.org/wiki/ISO_15924
 [9]: https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2
 [10]: https://en.wikipedia.org/wiki/UN_M49
+[11]: https://www.rfc-editor.org/rfc/rfc5646#section-2.2.5

@@ -3,11 +3,11 @@ inherited frmSelectBCP47Language: TfrmSelectBCP47Language
   BorderIcons = [biSystemMenu]
   BorderStyle = bsDialog
   Caption = 'Select BCP 47 Tag'
-  ClientHeight = 216
+  ClientHeight = 243
   ClientWidth = 436
   Position = poScreenCenter
   OnDestroy = FormDestroy
-  ExplicitHeight = 245
+  ExplicitHeight = 272
   PixelsPerInch = 96
   TextHeight = 13
   object lblLanguageTag: TLabel
@@ -34,9 +34,17 @@ inherited frmSelectBCP47Language: TfrmSelectBCP47Language
     Caption = '&Region tag:'
     FocusControl = cbRegionTag
   end
-  object lblBCP47Code: TLabel
+  object lblVariantTag: TLabel
     Left = 8
     Top = 92
+    Width = 62
+    Height = 13
+    Caption = '&Variant tag(s):'
+    FocusControl = editVariantTag
+  end
+  object lblBCP47Code: TLabel
+    Left = 8
+    Top = 119
     Width = 66
     Height = 13
     Caption = 'BCP 47 Code:'
@@ -44,7 +52,7 @@ inherited frmSelectBCP47Language: TfrmSelectBCP47Language
   end
   object lblValidateCode: TLabel
     Left = 84
-    Top = 116
+    Top = 143
     Width = 344
     Height = 13
     AutoSize = False
@@ -75,7 +83,7 @@ inherited frmSelectBCP47Language: TfrmSelectBCP47Language
   end
   object Label1: TLabel
     Left = 8
-    Top = 153
+    Top = 180
     Width = 80
     Height = 13
     Caption = 'Language &name:'
@@ -83,23 +91,23 @@ inherited frmSelectBCP47Language: TfrmSelectBCP47Language
   end
   object cmdOK: TButton
     Left = 272
-    Top = 183
+    Top = 210
     Width = 75
     Height = 25
     Caption = 'OK'
     Default = True
     ModalResult = 1
-    TabOrder = 7
+    TabOrder = 8
   end
   object cmdCancel: TButton
     Left = 353
-    Top = 183
+    Top = 210
     Width = 75
     Height = 25
     Cancel = True
     Caption = 'Cancel'
     ModalResult = 2
-    TabOrder = 8
+    TabOrder = 9
   end
   object cbLanguageTag: TComboBox
     Left = 94
@@ -133,40 +141,48 @@ inherited frmSelectBCP47Language: TfrmSelectBCP47Language
   end
   object editBCP47Code: TEdit
     Left = 94
-    Top = 89
+    Top = 116
     Width = 229
     Height = 21
     TabStop = False
     ParentColor = True
     ReadOnly = True
+    TabOrder = 4
+  end
+  object editVariantTag: TEdit
+    Left = 94
+    Top = 89
+    Width = 229
+    Height = 21
     TabOrder = 3
+    OnChange = editVariantTagChange
   end
   object lblLinkToW3C: TLinkLabel
     Left = 8
-    Top = 191
+    Top = 218
     Width = 194
     Height = 17
     Caption = 
       '<a href="https://www.w3.org/International/questions/qa-choosing-' +
       'language-tags">Learn about how to select a BCP 47 tag</a>'
-    TabOrder = 6
+    TabOrder = 7
     OnLinkClick = lblLinkToW3CLinkClick
   end
   object editLanguageName: TEdit
     Left = 94
-    Top = 150
+    Top = 177
     Width = 186
     Height = 21
-    TabOrder = 4
+    TabOrder = 5
     OnChange = editLanguageNameChange
   end
   object cmdResetLanguageName: TButton
     Left = 286
-    Top = 149
+    Top = 176
     Width = 75
     Height = 23
     Caption = 'R&eset'
-    TabOrder = 5
+    TabOrder = 6
     OnClick = cmdResetLanguageNameClick
   end
 end

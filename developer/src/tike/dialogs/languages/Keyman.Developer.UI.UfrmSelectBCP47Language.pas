@@ -30,9 +30,11 @@ type
     lblLanguageTag: TLabel;
     lblScriptTag: TLabel;
     lblRegionTag: TLabel;
+    lblVariantTag: TLabel;
     cbLanguageTag: TComboBox;
     cbScriptTag: TComboBox;
     cbRegionTag: TComboBox;
+    editVariantTag: TEdit;
     lblBCP47Code: TLabel;
     editBCP47Code: TEdit;
     lblValidateCode: TLabel;
@@ -47,6 +49,7 @@ type
     procedure FormCreate(Sender: TObject);
     procedure cbScriptTagChange(Sender: TObject);
     procedure cbRegionTagChange(Sender: TObject);
+    procedure editVariantTagChange(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure lblLinkToW3CLinkClick(Sender: TObject; const Link: string;
       LinkType: TSysLinkType);
@@ -183,6 +186,7 @@ begin
     cbScriptTag.Text := '';
     tag.Script := '';
   end;
+  tag.Variant := editVariantTag.Text;
   FCustomLanguageName := False; // Always reset when entering a language tag.
   RefreshLanguageName;
   EnableControls;
@@ -192,6 +196,13 @@ procedure TfrmSelectBCP47Language.cbRegionTagChange(Sender: TObject);
 begin
   inherited;
   tag.Region := cbRegionTag.Text;
+  RefreshLanguageName;
+end;
+
+procedure TfrmSelectBCP47Language.editVariantTagChange(Sender: TObject);
+begin
+  inherited;
+  tag.Variant := editVariantTag.Text;
   RefreshLanguageName;
 end;
 
@@ -226,18 +237,39 @@ begin
     FCustomLanguageName := False;
     EnableControls;
   end;
-  cmdOK.Enabled := tag.IsValid(True, msg);
+  cmdOK.Enabled := tag.IsValid(False, msg);
+  if cmdOK.Enabled then
+  begin
+    cmdOK.Enabled :=
+      (tag.ExtLang = '') and
+      (tag.Extension = '') and
+      (tag.PrivateUse = '') and
+      (tag.Grandfathered = '') and
+      (tag.LangTag_PrivateUse = '');
+    if not cmdOK.Enabled then
+      msg := '''' + tag.Tag + ''' must contain only Language-Script-Region-Variant'
+    else if Length(tag.Language) > 3 then
+    begin
+      cmdOK.Enabled := False;
+      msg := '''' + tag.Tag + ''' language component must be no longer than 3 letters';
+    end;
+  end;
   if not cmdOK.Enabled
     then lblValidateCode.Caption := msg
     else lblValidateCode.Caption := 'This is a valid BCP 47 tag';
 end;
 
 procedure TfrmSelectBCP47Language.SetLanguageID(const Value: string);
+var
+  variantTag: string;
 begin
   tag.Tag := Value;
+  variantTag := tag.Variant;
   cbLanguageTag.Text := tag.Language;
   cbRegionTag.Text := tag.Region;
   cbScriptTag.Text := tag.Script;
+  editVariantTag.Text := variantTag;
+  tag.Variant := variantTag;
   RefreshLanguageName;
   FCustomLanguageName := editLanguageName.Text <> LookupLanguageName;
   EnableControls;
