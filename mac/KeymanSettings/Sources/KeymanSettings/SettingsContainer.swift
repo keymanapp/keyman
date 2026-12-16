@@ -70,6 +70,8 @@ public enum InstallPackageError: LocalizedError {
 public extension Notification.Name {
   // sent from input method, received by InstallationCheck
   static let accessibilityStateResponse = Notification.Name("com.keyman.accessibility.state")
+  // sent from input method, received by InstallationCheck
+  static let accessibilityRequestComplete = Notification.Name("com.keyman.accessibility.request.complete")
   // sent from config app (DefaultsRepository), received by input method
   static let keyboardsChanged = Notification.Name("com.keyman.keyboards.changed")
   // sent from config app (InputMethodUtil), received by input method

@@ -185,6 +185,10 @@ public class InputMethodUtil {
     
     Logger.setup.info("invokeKeymanInputMethodRequestAccess()")
     LogUtil.infoBreadcrumb("invokeKeymanInputMethodRequestAccess()", category: .setup)
+    
+    // terminate System Settings if it is open so that it does not block navigation to new location
+    self.terminateSettingsApp()
+
     do {
       if self.isKeymanInputMethodRunning() {
         // Keyman is running, send notification to input method
@@ -334,6 +338,7 @@ public class InputMethodUtil {
    * launches the Keyman input method as an independent process with the specifed argument
    */
   func launchKeymanInputMethodAsSeparateProcess(argument: String = "") throws {
+    Logger.setup.debug("Keyman launched as separate process with argument: \(argument, privacy: .public)")
 
     guard let inputMethodUrl = pathUtil.buildInputMethodPathUrl(fileName: InputMethodUtil.keymanInputMethodApplicationName) else {
       Logger.setup.error("launchKeymanInputMethodIndependently, failed to create input method url")
@@ -356,8 +361,6 @@ public class InputMethodUtil {
       if let error = error {
         Logger.setup.error("Could not launch Keyman input method at \(inputMethodUrl.cleanUrlPath()), due to error: \(error as NSError, privacy: .public)")
         LogUtil.errorBreadcrumb("Could not launch Keyman input method at \(inputMethodUrl.cleanUrlPath()), due to error: \(error as NSError)", category: .setup)
-      } else {
-        Logger.setup.debug("Keyman launched as separate process with argument: \(argument, privacy: .public)")
       }
     }
   }
@@ -544,13 +547,11 @@ public class InputMethodUtil {
    */
   @MainActor
   func enableInputMethod(bundleId: String) -> Bool {
-    let settingsBundleID = "com.apple.SystemSettings"
-    let runningSettings = NSRunningApplication.runningApplications(withBundleIdentifier: settingsBundleID)
-    
     // terminate System Settings if it is currently running so it does not block navigating to input sources
-    for app in runningSettings {
-      app.terminate()
-    }
+    self.terminateSettingsApp()
+    
+    let settingsBundleID = "com.apple.systempreferences"
+    let runningSettings = NSRunningApplication.runningApplications(withBundleIdentifier: settingsBundleID)
     
     // give Settings a short delay to fully exit before launching the deep link.
     let delay: TimeInterval = runningSettings.isEmpty ? 0.0 : 0.4
@@ -659,6 +660,75 @@ public class InputMethodUtil {
     } else {
       Logger.setup.log("Successfully selected input source '\(inputSourceId, privacy: .public)'.")
       return true
+    }
+  }
+  
+  /**
+   * Open System Settings to the provided location but kill the Settings app first
+   * in case it is open to a location that will block it from navigating where we specify.
+   * Wait to make sure it is terminated before opening URL.
+   */
+  public func openSystemSettingsPaneReliably(urlString: String) {
+    guard let url = URL(string: urlString) else { return }
+    
+    let bundleID = "com.apple.systempreferences"
+    let runningInstances = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+    
+    guard let settingsApp = runningInstances.first else {
+      // Not running—open directly
+      NSWorkspace.shared.open(url)
+      return
+    }
+    
+    self.terminateSettingsApp()
+    
+    // Wait briefly for termination to finish before relaunching
+    DispatchQueue.global(qos: .userInitiated).async {
+      let deadline = Date().addingTimeInterval(2.0)
+      while !settingsApp.isTerminated && Date() < deadline {
+        Thread.sleep(forTimeInterval: 0.05)
+      }
+      
+      DispatchQueue.main.async {
+        NSWorkspace.shared.open(url)
+      }
+    }
+  }
+  
+  /**
+   * Returns true if the System Settings app is already open
+   */
+  public func isSystemSettingsOpen() -> Bool {
+      NSWorkspace.shared.runningApplications.contains {
+          $0.bundleIdentifier == "com.apple.systempreferences"
+      }
+  }
+
+  /**
+   * Open the System Settings to the Accessibility pane.
+   * In macOS 27 Golden Gate, this pane is renamed from Accessibility to 'Device Control and Data Access'
+   * This is only safe to call when we know System Settings is closed before executing.
+   */
+  public func openSystemSettingsAccessibility() {
+    guard let url = URL(string: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility") else { return }
+    NSWorkspace.shared.open(url)
+  }
+  
+  /**
+   * Kill the System Settings app if it is running
+   */
+  private func terminateSettingsApp() {
+    let bundleID = "com.apple.systempreferences"
+    let runningInstances = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+    
+    guard let settingsApp = runningInstances.first else {
+      // settings app is not open
+      return
+    }
+    
+    // request graceful termination but fall back to forceTerminate if needed
+    if !settingsApp.terminate() {
+      settingsApp.forceTerminate()
     }
   }
 }
