@@ -11,12 +11,10 @@ import { CompilerCallbacks, Keylayout, KeymanXMLReader } from "@keymanapp/develo
 import { util, SchemaValidators } from '@keymanapp/common-types';
 import { ConverterMessages } from '../converter-messages.js';
 import boxXmlArray = util.boxXmlArray;
-//import { KL_KeyMapSelect, KL_KeyMap } from "../../../common/web/utils/src/types/keylayout/keylayout-xml.js";
 
 export class KeylayoutFileReader {
 
   constructor(private callbacks: CompilerCallbacks /*,private options: CompilerOptions*/) { };
-
 
   /**
    * @brief  helper function to find a specific keyMap index in a keyMapSet
@@ -77,11 +75,16 @@ export class KeylayoutFileReader {
     return available;
   }
 
-
   /**
    * @returns true if valid, false if invalid
    */
   public validate(source: Keylayout.KeylayoutXMLSourceFile, inputFilename: string): boolean {
+
+    if (!source) {
+      this.callbacks.reportMessage(ConverterMessages.Error_UnableToReadFile({ inputFilename: inputFilename }));
+      return false;
+    }
+
     if (!SchemaValidators.default.keylayout(source)) {
       for (const err of (<any>SchemaValidators.default.keylayout).errors) {
         this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({
@@ -148,7 +151,7 @@ export class KeylayoutFileReader {
    * @param  inputFilename the ukelele .keylayout-file to be parsed
    * @return in case of success: json object containing data of the .keylayout file; else null
    */
-  public read(source: Uint8Array): Keylayout.KeylayoutXMLSourceFile {
+  public read(source: Uint8Array): Keylayout.KeylayoutXMLSourceFile | null {
 
     try {
       const data = new TextDecoder().decode(source);
@@ -166,6 +169,7 @@ export class KeylayoutFileReader {
       return null;
     }
   }
+
   /** @internal */
   public unitTestEndpoints = {
     findMapIndexinKeymap: this.findMapIndexinKeymap.bind(this),

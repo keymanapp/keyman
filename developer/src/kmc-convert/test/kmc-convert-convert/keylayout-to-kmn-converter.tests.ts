@@ -3,7 +3,7 @@
  *
  * Created by S. Schmitt on 2025-05-12
  *
- * Tests for KeylayoutToKmnConverter, KeylayoutFileReader, KmnFileWriter
+ * Tests for KeylayoutToKmnConverter
  *
  */
 
@@ -12,16 +12,16 @@ import { assert } from 'chai';
 import * as NodeAssert from 'node:assert';
 import { compilerTestCallbacks, compilerTestOptions, makePathToFixture } from './../helpers/index.js';
 import { ActionStateOutput, KeylayoutFileData, KeylayoutToKmnConverter, Rule } from '../../src/kmc-convert-convert/keylayout-to-kmn-converter.js';
-import { KeylayoutFileReader } from '../../src//kmc-convert-read/keylayout-file-reader.js';
+import { KeylayoutFileReader } from '../../src/kmc-convert-read/keylayout-file-reader.js';
 import { ConverterMessages } from '../../src/converter-messages.js';
 
-describe(' convert.-KeylayoutToKmnConverter', function () {
+describe('keylayout-to-kmn-converter', function () {
 
   before(function () {
     compilerTestCallbacks.clear();
   });
 
-  describe(' convert.-Run kmc-convert with or without outputfile name', function () {
+  describe(' keylayout-to-kmn-converter - Run kmc-convert with or without outputfile name', function () {
 
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const infile = '../data/tests-keylayout-kmn/Test.keylayout';
@@ -37,7 +37,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-RunTestFiles resulting in errors', function () {
+  describe(' keylayout-to-kmn-converter - RunTestFiles resulting in errors', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
       ['../data/tests-keylayout-kmn/Test_DifferentAmountOfMapSelectInKeyMapERROR.keylayout'],
@@ -57,73 +57,51 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-    describe(' convert.-RunSpecialTestFiles', function () {
-      const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-      [
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_C0.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_C1.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_C2.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_C2_several.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_C3.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_C3_several.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_C0_C1_C2_C3.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_maxKeyCode.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_messages.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_messages_controlCharacter.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_messages_superior_C2.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_messages_superior_C3.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_duplicate_missing_keycode.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_modifier.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_modifierNoCaps.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_differentAmountOfKeysInBehaviours.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_duplicate_keys.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_ambiguous_keys.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_differentEncodings.keylayout')],
-        [makePathToFixture('../data/tests-keylayout-kmn/Test_ExtraWarning.keylayout')],
-      ].forEach(function (files) {
-        it(files + " should give no errors ", async function () {
-          sut.run(files[0]);
-          assert.isTrue(compilerTestCallbacks.messages.length === 0);
-        });
-      });
-    });
-
-  describe(' convert.-RunTestFiles resulting in errors ', function () {
+  describe(' keylayout-to-kmn-converter - RunSpecialTestFiles', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
-      [makePathToFixture('../data/tests-keylayout-kmn/Test_moreKeyMapThanKeyMapselectERROR.keylayout')],
-      [makePathToFixture('../data/tests-keylayout-kmn/Test_moreKeyMapThanKeyMapselectAndJisERROR.keylayout')],
-      [makePathToFixture('../data/tests-keylayout-kmn/Test_moreKeyMapThanKeyMapselectERROR.keylayout')],
-      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingkeyERROR.keylayout')],
-      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingkeyMapERROR.keylayout')],
-      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingLayoutsERROR.keylayout')],
-      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingmodifierMapERROR.keylayout')],
-      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingkeyMapSetERROR.keylayout')],
-      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingActionsERROR.keylayout')],
-      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingTerminatorsERROR.keylayout')],
-      [makePathToFixture('../data/tests-keylayout-kmn/Test_MissingAllERROR.keylayout')],
+      ['../data/tests-keylayout-kmn/Test_C0.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_C1.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_C2.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_C2_several.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_C3.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_C3_several.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_C0_C1_C2_C3.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_maxKeyCode.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_messages.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_messages_controlCharacter.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_messages_superior_C2.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_messages_superior_C3.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_duplicate_missing_keycode.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_modifier.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_modifierNoCaps.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_differentAmountOfKeysInBehaviours.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_duplicate_keys.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_ambiguous_keys.keylayout'],
+      ['../data/tests-keylayout-kmn/Test.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_differentEncodings.keylayout'],
+      ['../data/tests-keylayout-kmn/Test_ExtraWarning.keylayout'],
     ].forEach(function (files) {
-      it(files + " should give an error ", async function () {
-        sut.run(files[0]);
-        assert.isTrue(compilerTestCallbacks.messages.length > 0);
+      it(files + " should give no errors ", async function () {
+        await sut.run(makePathToFixture(files[0]));
+        assert.isTrue(compilerTestCallbacks.messages.length === 0);
       });
     });
   });
-/*
-  describe(' convert.-RunSpecialTestFiles - create Error: undefined action', function () {
+
+  describe(' keylayout-to-kmn-converter - RunSpecialTestFiles - create Error: undefined action', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
-      [makePathToFixture('../data/tests-keylayout-kmn/Test_undefinedAction.keylayout')],
+      ['../data/tests-keylayout-kmn/Test_undefinedAction.keylayout'],
     ].forEach(function (files) {
       it(files + " should give Error: undefined action detected", async function () {
-        sut.run(files[0]);
+        await sut.run(makePathToFixture(files[0]));
         assert.isTrue(compilerTestCallbacks.messages.length === 1);
       });
     });
   });
-*/
-  describe(' convert.-run() ', function () {
+
+  describe(' keylayout-to-kmn-converter - Run() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
 
     it('run() should throw on unavailable input file name and null output file name', async function () {
@@ -136,26 +114,26 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-Run kmc-convert with or without outputfile name', function () {
+  describe(' keylayout-to-kmn-converter - Run kmc-convert with or without outputfile name', function () {
     this.timeout(5000); // allow longer time for this test
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const infile = '../data/tests-keylayout-kmn/Test.keylayout';
     [
-      [makePathToFixture('../data/tests-keylayout-kmn/Test.kmn')],
-      [makePathToFixture('')],
+      ['../data/tests-keylayout-kmn/Test.kmn'],
+      [''],
       [],
       [null],
-      [makePathToFixture('../data/tests-keylayout-kmn/test_OtherOutputName.kmn')],
-      [makePathToFixture('../data/tests-keylayout-kmn/OutputXName.bb')],
+      ['../data/tests-keylayout-kmn/test_OtherOutputName.kmn'],
+      ['../data/tests-keylayout-kmn/OutputXName.bb'],
     ].forEach(function (files) {
       it(infile + " should run ", async function () {
-        await NodeAssert.doesNotReject(async () => sut.run(makePathToFixture(infile), files[0]));
+        await NodeAssert.doesNotReject(async () => await sut.run(makePathToFixture(infile), files[0]));
         assert.equal(compilerTestCallbacks.messages.length, 0);
       });
     });
   });
 
-  describe(' convert.-convert() ', function () {
+  describe(' keylayout-to-kmn-converter - convert() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
 
@@ -183,12 +161,11 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-createKmnModifier ', function () {
+  describe(' keylayout-to-kmn-converter - createKmnModifier() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
       [' ', true, 'NCAPS'],
       [' ', false, ''],
-
       ['NCAPS', true, 'NCAPS'],
       ['NCAPS', false, ''],
       ['caps', true, 'CAPS'],
@@ -238,7 +215,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-isAcceptableKeymanModifier ', function () {
+  describe(' keylayout-to-kmn-converter - isAcceptableKeymanModifier() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
       ['NCAPS', true],
@@ -262,7 +239,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-mapUkeleleKeycodeToVK ', function () {
+  describe(' keylayout-to-kmn-converter - mapUkeleleKeycodeToVK() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
       [0x00, 'K_A'],
@@ -284,7 +261,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-checkIfCapsIsUsed ', function () {
+  describe(' keylayout-to-kmn-converter - checkIfCapsIsUsed() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
       [[['caps', 'xxx'], ['yyy']], true],
@@ -310,7 +287,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-getModifierArrayFromKeyModifierArray ', function () {
+  describe(' keylayout-to-kmn-converter - getModifierArrayFromKeyModifierArray() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
     const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
@@ -336,7 +313,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-getKeyModifierArrayFromActionID ', function () {
+  describe(' keylayout-to-kmn-converter - getKeyModifierArrayFromActionID()', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
     const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
@@ -362,7 +339,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-getActionIdFromActionNext ', function () {
+  describe(' keylayout-to-kmn-converter - getActionIdFromActionNext() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
     const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
@@ -388,7 +365,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-getActionIndexFromActionId ', function () {
+  describe(' keylayout-to-kmn-converter - getActionIndexFromActionId() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
     const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
@@ -412,7 +389,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-getOutputFromActionIdNone ', function () {
+  describe(' keylayout-to-kmn-converter - getOutputFromActionIdNone() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
     const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
@@ -442,7 +419,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-getKeybehaviorModOutputArrayFromKeyActionbehaviorOutputArray ', function () {
+  describe(' keylayout-to-kmn-converter - getKeybehaviorModOutputArrayFromKeyActionbehaviorOutputArray() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
     const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
@@ -550,7 +527,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-getActionStateOutputArrayFromActionState ', function () {
+  describe(' keylayout-to-kmn-converter - getActionStateOutputArrayFromActionState() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
     const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
@@ -597,7 +574,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-getActionOutputbehaviorKeyModiFromActionIDStateOutput ', function () {
+  describe(' keylayout-to-kmn-converter - getActionOutputbehaviorKeyModiFromActionIDStateOutput() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
     const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
@@ -632,7 +609,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-getKeyActionOutputArrayFromActionStateOutputArray ', function () {
+  describe(' keylayout-to-kmn-converter - getKeyActionOutputArrayFromActionStateOutputArray() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
     const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
@@ -737,7 +714,7 @@ describe(' convert.-KeylayoutToKmnConverter', function () {
     });
   });
 
-  describe(' convert.-createRuleData ', function () {
+  describe(' keylayout-to-kmn-converter - createRuleData() ', function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
     [

@@ -3,52 +3,25 @@
  *
  * Created by S. Schmitt on 2025-05-12
  *
- * Tests for KeylayoutToKmnConverter, KeylayoutFileReader, KmnFileWriter
+ * Tests for KmnFileWriter
  *
  */
 
-/*
 import 'mocha';
 import { assert } from 'chai';
 import KEYMAN_VERSION from "@keymanapp/keyman-version";
-//<<<<<<<< HEAD:developer/src/kmc-convert/test/kmc-convert-write/kmn-file-writer.tests.ts
 import { compilerTestCallbacks, compilerTestOptions, makePathToFixture } from './../helpers/index.js';
-import { KeylayoutToKmnConverter, ProcessedData, Rule } from '../../src//kmc-convert-convert/keylayout-to-kmn-converter.js';
-import { KmnFileWriter } from '../../src//kmc-convert-write/kmn-file-writer.js';
-import { KeylayoutFileReader } from '../../src//kmc-convert-read/keylayout-file-reader.js';
-/*========
-import { compilerTestCallbacks, compilerTestOptions, makePathToFixture } from '../helpers/index.js';
-import { KeylayoutToKmnConverter, ProcessedData, Rule } from '../../src/keylayout-to-kmn/keylayout-to-kmn-converter.js';
-import { KmnFileWriter, UnicodeCharacterConversion, ReplacedOutputString } from '../../src/keylayout-to-kmn/kmn-file-writer.js';
-import { KeylayoutFileReader } from '../../src/keylayout-to-kmn/keylayout-file-reader.js';
-import { Keylayout } from '@keymanapp/developer-utils';
-//>>>>>>>> origin:developer/src/kmc-convert/test/keylayout-to-kmn/kmn-file-writer.tests.ts
-*/
+import { KeylayoutToKmnConverter, ProcessedData, Rule } from '../../src/kmc-convert-convert/keylayout-to-kmn-converter.js';
+import { KmnFileWriter, UnicodeCharacterConversion, ReplacedOutputString } from '../../src/kmc-convert-write/kmn-file-writer.js';
+import { KeylayoutFileReader } from '../../src/kmc-convert-read/keylayout-file-reader.js';
 
-
-import 'mocha';
-import { assert } from 'chai';
-import KEYMAN_VERSION from "@keymanapp/keyman-version";
-//<<<<<<<< HEAD:developer/src/kmc-convert/test/kmc-convert-write/kmn-file-writer.tests.ts
-import { compilerTestCallbacks, compilerTestOptions, makePathToFixture } from './../helpers/index.js';
-import { KeylayoutToKmnConverter, ProcessedData, Rule } from '../../src//kmc-convert-convert/keylayout-to-kmn-converter.js';
-import { KmnFileWriter, UnicodeCharacterConversion, ReplacedOutputString } from '../../src//kmc-convert-write/kmn-file-writer.js';
-import { KeylayoutFileReader } from '../../src//kmc-convert-read/keylayout-file-reader.js';
-/*========
-import { compilerTestCallbacks, compilerTestOptions, makePathToFixture } from '../helpers/index.js';
-import { KeylayoutToKmnConverter, ProcessedData, Rule } from '../../src/keylayout-to-kmn/keylayout-to-kmn-converter.js';
-import { KmnFileWriter, UnicodeCharacterConversion, ReplacedOutputString } from '../../src/keylayout-to-kmn/kmn-file-writer.js';
-import { KeylayoutFileReader } from '../../src/keylayout-to-kmn/keylayout-file-reader.js';
-import { Keylayout } from '@keymanapp/developer-utils';
-//>>>>>>>> origin:developer/src/kmc-convert/test/keylayout-to-kmn/kmn-file-writer.tests.ts
-*/
-describe('KmnFileWriter', function () {
+describe(' kmn-file-writer', function () {
 
   before(function () {
     compilerTestCallbacks.clear();
   });
 
-  describe("writeDataRules() ", function () {
+  describe(" kmn-file-writer - kmn-file-writer - writeDataRules() ", function () {
     const inputFilename = makePathToFixture('../data/tests-keylayout-kmn/Test.keylayout');
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
@@ -63,7 +36,7 @@ describe('KmnFileWriter', function () {
 
   });
 
-  describe("writeKmnFileHeader() ", function () {
+  describe(" kmn-file-writer - writeKmnFileHeader() ", function () {
     const sut = new KeylayoutToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new KeylayoutFileReader(compilerTestCallbacks);
     const sutW = new KmnFileWriter(compilerTestCallbacks, compilerTestOptions);
@@ -95,7 +68,7 @@ describe('KmnFileWriter', function () {
     });
   });
 
-  describe('reviewRules messages', function () {
+  describe(' kmn-file-writer - reviewRules() messages', function () {
     const sutW = new KmnFileWriter(compilerTestCallbacks, compilerTestOptions);
     [
       [[new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'UNAVAILABLE', 'K_A', new TextEncoder().encode('A'))],
@@ -148,7 +121,7 @@ describe('KmnFileWriter', function () {
     });
   });
 
-  describe('reviewRules messages duplicate and ambiguous', function () {
+  describe(' kmn-file-writer - reviewRules() messages duplicate and ambiguous', function () {
     const sutW = new KmnFileWriter(compilerTestCallbacks, compilerTestOptions);
     [
       //all
@@ -313,7 +286,7 @@ describe('KmnFileWriter', function () {
     });
   });
 
-  describe('reviewRules messages duplicate and ambiguous with Extra warning', function () {
+  describe(' kmn-file-writer - reviewRules() messages duplicate and ambiguous with Extra warning', function () {
     const sutW = new KmnFileWriter(compilerTestCallbacks, compilerTestOptions);
     [[[
       new Rule("C0", '', '', 0, 0, '', '', 0, 0, 'RALT', 'K_B', new TextEncoder().encode('X')),
@@ -333,7 +306,7 @@ describe('KmnFileWriter', function () {
     });
   });
 
-  describe('write from intermediate data array', function () {
+  describe(' kmn-file-writer - writeDataRules() write from intermediate data array', function () {
     const sutW = new KmnFileWriter(compilerTestCallbacks, compilerTestOptions);
     [
       [
@@ -436,9 +409,7 @@ describe('KmnFileWriter', function () {
     });
   });
 
-//<<<<<<<< HEAD:developer/src/kmc-convert/test/kmc-convert-write/kmn-file-writer.tests.ts
-//========
-  describe('writeCharacterOrUnicode and return values', function () {
+  describe(' kmn-file-writer - UnicodeCharacterConversion.writeCharacterOrUnicode() and return values', function () {
     const sutW = new KmnFileWriter(compilerTestCallbacks, compilerTestOptions);
     [
       ["A", "A", "Msg "],
@@ -464,7 +435,7 @@ describe('KmnFileWriter', function () {
     });
   });
 
-  describe('UnicodeCharacterConversion processXmlValue', function () {
+  describe(' kmn-file-writer - UnicodeCharacterConversion.processXmlValue()', function () {
     [
       ["", ''],
       [undefined, undefined],
@@ -575,7 +546,7 @@ describe('KmnFileWriter', function () {
     });
   });
 
-  describe('unescape_string', function () {
+  describe(' kmn-file-writer - UnicodeCharacterConversion.unescape_string()', function () {
     [
       ['', ''],
       [undefined, undefined],
@@ -619,7 +590,7 @@ describe('KmnFileWriter', function () {
     });
   });
 
-  describe('convert_htmlToCharacter', function () {
+  describe(' kmn-file-writer - UnicodeCharacterConversion.convert_htmlToCharacter()', function () {
     [
       ["", ''],
       [undefined, undefined],
@@ -721,8 +692,6 @@ describe('KmnFileWriter', function () {
       });
     });
   });
-
-//>>>>>>>> origin:developer/src/kmc-convert/test/keylayout-to-kmn/kmn-file-writer.tests.ts
 
 });
 

@@ -3,24 +3,43 @@
  *
  * Created by S. Schmitt on 2025-05-12
  *
- * Read Linux xkb files
+ * Read Linux' xkb files
  * Convert xkb files to Keyman .kmn
  *
  */
 
-import { CompilerCallbacks, /*CompilerOptions, DeveloperUtilsMessages*/ } from "@keymanapp/developer-utils";
+import { CompilerCallbacks } from "@keymanapp/developer-utils";
 import { ConverterMessages } from '../converter-messages.js';
 
+
+/**
+ * Interface to hold data read from the xkb file.
+ * It contains alltxt of the xkb file seperated into blocks (xkb_types, xkb_symbols,...)
+ */
 export interface Xkb_DataObject {
   /*TODO kmc-convert needed? */
   input: string,
+
   /*TODO kmc-convert needed? */
   xkb_keycodes: string,
+  /**
+   * a string containing the definition of all used LEVEL
+   */
   xkb_types: string,
   /*TODO kmc-convert needed? */
   xkb_compatibility: string,
+  /**
+   *  * a string containing the definition of output(symbols) per level and group
+   */
   xkb_symbols: string,
+  /**
+   * an array of all used languages(groups) in the xkb file
+   */
   groups: string[],
+  /**
+   * an array of complete dataset per key containing key, level and output e.g.
+   * <AC01>{type[group1]="FOUR_LEVEL_ALPHABETIC",symbols[Group1]=[a,A,ae,AE]};
+   */
   keyDefinitionLines: string[];
 }
 
@@ -30,17 +49,17 @@ export class XkbFileReader {
   constructor(private callbacks: CompilerCallbacks /*,private options: CompilerOptions*/) { }
 
   // finds a complete key definition line containing key, type and symbols
-  //<AC01>{type[group1]="FOUR_LEVEL_ALPHABETIC",type[group2]="ALPHABETIC",symbols[Group1]=[a,A,ae,AE],symbols[Group3]=[q,Q]};
+  //<AC01>{type[group1]="FOUR_LEVEL_ALPHABETIC",type[group2]="ALPHABETIC",symbols[Group1]=[a,A,ae,AE],symbols[Group2]=[q,Q]};
   public static regex_complete = /(<[a-zA-Z0-9_-]+>)\{(type\[group[1-4]\]="([A-Z_]+)",)*((symbols)\[Group[1-4]\]=\[[^\[\]]+\],*)+\};/;
 
-  // capturing group for blocks starting with xkb_types (=definition of Level types)
+  // capturing group for blocks starting with 'xkb_types' (=definition of Level types)
   // followed by  xkb_symbols (=definition of output symbols)
   // finds block xkb_types"(unnamed)"{....}; followed by block xkb_symbols"(unnamed)"{...};
   public static regex_block_all = /(xkb_types.*)(xkb_symbols.*)/g;
 
-
-  //finds a group name e.g. in name[group1]="German"
+  //finds group names e.g. in name[group1]="German"
   public static regex_groupname = /name\[group[1-4]]="([^"]+)"/g;
+
 
   /**
     * Checks if data is valid: it is only valid if first line has 'xkb_symbols "..." {' and if there is a
@@ -89,19 +108,20 @@ export class XkbFileReader {
     }
 
     // TODO kmc-convert  // count of modifiers must be more or equal to count of output
-    /*  const matches = [...data.matchAll(XkbFileReader.regex_def_univ)];
-     for (let i = 0; i < matches.length; i++) {
-       const converter = new XkbToKmnConverter(this.callbacks, {} as CompilerOptions);
-
-       // count of modifiers must be more or equal to count of output
-      const modifier_count = converter.getModifier(/([A-Z_]*)(.*)/.exec(matches[i][2])[1])?.length;
-       if ((modifier_count > 0) && (modifier_count < (matches[i][2].split(',').length - 1))) {
-         this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({ errorText: inputFilename }));
-         console.log('third validate ', i, matches[i][2], "--", modifier_count, matches[i][2].split(',').length - 1);
-         return false;
+    /*  
+      const matches = [...data.matchAll(XkbFileReader.regex_def_univ)];
+       for (let i = 0; i < matches.length; i++) {
+         const converter = new XkbToKmnConverter(this.callbacks, {} as CompilerOptions);
+  
+         // count of modifiers must be more or equal to count of output
+        const modifier_count = converter.getModifier(/([A-Z_]*)(.*)/.exec(matches[i][2])[1])?.length;
+         if ((modifier_count > 0) && (modifier_count < (matches[i][2].split(',').length - 1))) {
+           this.callbacks.reportMessage(ConverterMessages.Error_InvalidFile({ errorText: inputFilename }));
+           console.log('third validate ', i, matches[i][2], "--", modifier_count, matches[i][2].split(',').length - 1);
+           return false;
+         }
        }
-     }
-       */
+    */
 
     return true;
   }

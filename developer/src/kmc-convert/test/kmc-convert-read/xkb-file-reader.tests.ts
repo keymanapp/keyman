@@ -3,25 +3,23 @@
  *
  * Created by S. Schmitt on 2025-05-12
  *
- * Tests for XkbToKmnConverter, XkbFileReader, KmnFileWriter
+ * Tests for XkbFileReader
  *
  */
 
 import 'mocha';
 import { assert } from 'chai';
-import { compilerTestCallbacks/*, compilerTestOptions*/, makePathToFixture } from './../helpers/index.js';
+import { compilerTestCallbacks, makePathToFixture } from './../helpers/index.js';
 import { XkbFileReader, Xkb_DataObject } from '../../src/kmc-convert-read/xkb-file-reader.js';
-//import { /*ActionStateOutput, */ XkbToKmnConverter } from '../../src/kmc-convert-convert/xkb-to-kmn-converter.js';
 
 
-describe('XkbFileReader', function () {
+describe('xkb-file-reader', function () {
 
   before(function () {
     compilerTestCallbacks.clear();
   });
 
-  describe('Xkb-kmn: validate', function () {
-
+  describe('xkb-file-reader - validate()', function () {
     const part_key_single = 'key<AC01>{type[group1]="FOUR_LEVEL_ALPHABETIC",symbols[Group1]=[a,A,ae,AE]';
     const part_key_multiple = 'key<AC01>{type[group1]="FOUR_LEVEL_ALPHABETIC",type[group2]="ALPHABETIC",symbols[Group1]=[a,A,ae,AE],symbols[Group3]=[q,Q]';
     const part_key_single_nokey = '<AC01>{type[group1]="FOUR_LEVEL_ALPHABETIC",symbols[Group1]=[a,A,ae,AE]';
@@ -85,7 +83,7 @@ describe('XkbFileReader', function () {
     });
   });
 
-  describe("Xkb-kmn: read() ", function () {
+  describe("xkb-file-reader - read() ", function () {
     const sutR = new XkbFileReader(compilerTestCallbacks);
 
     [
@@ -98,7 +96,6 @@ describe('XkbFileReader', function () {
         assert.strictEqual(Boolean(result), files[1] as boolean);
       });
     });
-
   });
 
 });

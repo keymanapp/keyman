@@ -244,7 +244,6 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
               rules.push(ruleObj);
             }
           }
-
           else if (jsonObj.keyboard.keyMapSet[0].keyMap[i].key[j]['output'] !== undefined) {
 
             // loop modifiers
@@ -272,9 +271,7 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
                 rules.push(ruleObj);
               }
             }
-
           }
-
           else if (jsonObj.keyboard.keyMapSet[0].keyMap[i].key[j]['action'] !== undefined) {
 
             actionId = jsonObj.keyboard.keyMapSet[0].keyMap[i].key[j]['action'] ?? "";
@@ -501,9 +498,7 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
                 }
               }
             }
-          }
-
-          else {
+          } else {
             this.callbacks.reportMessage(ConverterMessages.Error_UnsupportedCharactersDetected({
               keymapIndex: jsonObj.keyboard.keyMapSet[0].keyMap[i]['index'],
               output: jsonObj.keyboard.keyMapSet[0].keyMap[i].key[j]['output'] ?? '',
@@ -692,10 +687,10 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
       }
       else if (modifierUppercase === 'ANYOPTION' || modifierUppercase === 'OPTION') {
         kmnModifier.push("RALT");
-      }
-      // to enable the use of other modifiers (leave upper/lowecase as in .keylayout)
-      // e.g. 'shift command' -> 'NCAPS SHIFT command'; 'wrongModifierName' -> 'wrongModifierName'
-      else {
+      } else {
+        // to enable the use of other modifiers (leave upper/lowecase as in .keylayout)
+        // e.g. 'shift command' -> 'NCAPS SHIFT command'; 'wrongModifierName' -> 'wrongModifierName'
+
         if (!this.isAcceptableKeymanModifier(modifier))
           kmnModifier.push(modifier);
       }
@@ -744,18 +739,18 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
    */
   public mapUkeleleKeycodeToVK(pos: number): string {
     const vk = [
-      "K_A"          /* A 0*/,
-      "K_S"          /* S 1*/,
-      "K_D"          /* D 2*/,
-      "K_F"          /* F 3*/,
-      "K_H"          /* H 4*/,
-      "K_G"          /* G 5*/,
-      "K_Z"          /* Z 6*/,
-      "K_X"          /* X 7*/,
-      "K_C"          /* C 8*/,
-      "K_V"          /* V 9*/,
-      "K_BKQUOTE"    /* ^ 10*/,
-      "K_B"          /* B 11*/,
+      "K_A"          /* A */,
+      "K_S"          /* S */,
+      "K_D"          /* D */,
+      "K_F"          /* F */,
+      "K_H"          /* H */,
+      "K_G"          /* G */,
+      "K_Z"          /* Z */,
+      "K_X"          /* X */,
+      "K_C"          /* C */,
+      "K_V"          /* V */,
+      "K_BKQUOTE"    /* ^ */,
+      "K_B"          /* B */,
       "K_Q"          /* Q */,
       "K_W"          /* W */,
       "K_E"          /* E */,
@@ -764,17 +759,17 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
       "K_T"          /* T */,
       "K_1"          /* 1 */,
       "K_2"          /* 2 */,
-      "K_3"          /* 3 20*/,
+      "K_3"          /* 3 */,
       "K_4"          /* 4 */,
       "K_6"          /* 6 */,
       "K_5"          /* 5 */,
       "K_EQUAL"      /* ´ */,
       "K_9"          /* 9 */,
       "K_7"          /* 7 */,
-      "K_HYPHEN"     /* ß 27*/,
+      "K_HYPHEN"     /* ß */,
       "K_8"          /* 8 */,
       "K_0"          /* 0 */,
-      "K_RBRKT"      /* ] 30*/,
+      "K_RBRKT"      /* ] */,
       "K_O"          /* O */,
       "K_U"          /* U */,
       "K_LBRKT"      /* [ */,
@@ -784,7 +779,7 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
       "K_L"          /* L */,
       "K_J"          /* J */,
       "K_QUOTE"      /* " */,
-      "K_K"          /* K 40*/,
+      "K_K"          /* K */,
       "K_COLON"      /* : */,
       "K_BKSLASH"    /* \ */,   // 42 for ISO  correct??
       "K_COMMA"      /* , */,
@@ -793,7 +788,7 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
       "K_M"          /* M */,
       "K_PERIOD"     /* . */,
       "K_oE2"        /* \ */,   // 48 for ANSI  correct??
-      "K_SPACE"      /* \ 49*/
+      "K_SPACE"      /*   */
     ];
 
     if (!(pos >= 0 && pos <= 0x31) || (pos === null) || (pos === undefined)) {

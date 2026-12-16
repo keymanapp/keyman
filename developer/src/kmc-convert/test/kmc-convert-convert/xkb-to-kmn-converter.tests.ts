@@ -3,38 +3,35 @@
  *
  * Created by S. Schmitt on 2025-05-12
  *
- * Tests for XkbToKmnConverter, XkbFileReader, KmnFileWriter
+ * Tests for XkbToKmnConverter
  *
  */
 import 'mocha';
 import { assert } from 'chai';
-//import * as NodeAssert from 'node:assert';
 import { compilerTestCallbacks, compilerTestOptions, makePathToFixture } from './../helpers/index.js';
-import { /*ActionStateOutput, KeylayoutFileData,*/ XkbToKmnConverter, Rule } from '../../src/kmc-convert-convert/xkb-to-kmn-converter.js';
+import { XkbToKmnConverter, Rule } from '../../src/kmc-convert-convert/xkb-to-kmn-converter.js';
 import { XkbFileReader } from '../../src/kmc-convert-read/xkb-file-reader.js';
-//import { ConverterMessages } from '../../src/converter-messages.js';
 
-describe('XkbToKmnConverter', function () {
+describe('xkb-to-kmn-converter', function () {
 
   beforeEach(function () {
     compilerTestCallbacks.clear();
   });
 
-  describe('Xkb-kmn: Run XKB file', function () {
+  describe('xkb-to-kmn-converter - Run XKB file', function () {
     const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
-      [makePathToFixture('../data/tests-xkb-kmn/XKB_complete.xkb')],
+      ['../data/tests-xkb-kmn/XKB_complete.xkb'],
     ].forEach(function (files) {
       it(files + " should give no errors ", async function () {
-        const result = await sut.run(files[0]);
+        const result = await sut.run(makePathToFixture(files[0]));
         assert.isNotNull(result);
         assert.isTrue(compilerTestCallbacks.messages.length === 0);
       });
     });
   });
 
-  describe('XKB findLevel ', function () {
-
+  describe('xkb-to-kmn-converter - findLevel() ', function () {
     const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const testCases: [string, (string | number)[], string | null][] = [
 
@@ -98,6 +95,7 @@ describe('XkbToKmnConverter', function () {
       ['<AE01>', [], null],
       ['<AE01>', ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'], null],
     ];
+
     testCases.forEach(function (values) {
       it(("findLevel(" + values[0] + values[1]).padEnd(0, " ") + " should return " + "'" + values[2] + "'", async function () {
         const result = sut.unitTestEndpoints.findLevel(values[0], values[1].map(String));
@@ -106,39 +104,34 @@ describe('XkbToKmnConverter', function () {
     });
   });
 
-  describe('Xkb-kmn: convertModifier', function () {
-
+  describe('xkb-to-kmn-converter - convertModifier()', function () {
     const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-    const testCases: [string, string][] =
-      [
-        ['+', ' '],
-        ['Shift', 'SHIFT'],
-        ['Shift_L', 'LSHIFT'],
-        ['Shift_R', 'RSHIFT'],
-        ['Control', 'CTRL'],
-        ['Control_L', 'LCTRL'],
-        ['Control_R', 'RCTRL'],
-        ['Lock', 'CAPS'],
-        ['Base', ''],
-        ['LevelThree', 'RALT'],
-        ['Alt_R', 'RALT'],
-        ['Alt_L', 'LALT'],
-        ['Lock+LevelThree', 'CAPS RALT'],
-        ['Shift+Control', 'SHIFT CTRL'],
-        ['Shift+LevelThree', 'SHIFT RALT'],
-        ['Control_L+Alt_L', 'LCTRL LALT'],
-        ['Shift_R+Control_R+Alt_R', 'RSHIFT RCTRL RALT'],
-        ['Lock+Shift+LevelThree', 'CAPS SHIFT RALT'],
-        ['Base+Shift', ' SHIFT'],
-        ['Shift+Base', 'SHIFT '],
-        ['UNKNOWN', 'UNKNOWN'],
-        ['UNKNOWN+MOREUNKNOWN', 'UNKNOWN MOREUNKNOWN'],
-        ['Shift+Base', 'SHIFT '],
-        ['', ''],
-        /* [undefined, ''],
-         [null, '']*/
-      ];
-    testCases.forEach(function (values) {
+    [
+      ['+', ' '],
+      ['Shift', 'SHIFT'],
+      ['Shift_L', 'LSHIFT'],
+      ['Shift_R', 'RSHIFT'],
+      ['Control', 'CTRL'],
+      ['Control_L', 'LCTRL'],
+      ['Control_R', 'RCTRL'],
+      ['Lock', 'CAPS'],
+      ['Base', ''],
+      ['LevelThree', 'RALT'],
+      ['Alt_R', 'RALT'],
+      ['Alt_L', 'LALT'],
+      ['Lock+LevelThree', 'CAPS RALT'],
+      ['Shift+Control', 'SHIFT CTRL'],
+      ['Shift+LevelThree', 'SHIFT RALT'],
+      ['Control_L+Alt_L', 'LCTRL LALT'],
+      ['Shift_R+Control_R+Alt_R', 'RSHIFT RCTRL RALT'],
+      ['Lock+Shift+LevelThree', 'CAPS SHIFT RALT'],
+      ['Base+Shift', ' SHIFT'],
+      ['Shift+Base', 'SHIFT '],
+      ['UNKNOWN', 'UNKNOWN'],
+      ['UNKNOWN+MOREUNKNOWN', 'UNKNOWN MOREUNKNOWN'],
+      ['Shift+Base', 'SHIFT '],
+      ['', ''],
+    ].forEach(function (values) {
       it(("convertModifier(" + values[0]).padEnd(0, " ") + " should return " + "'" + values[1] + "'", async function () {
         const result = sut.unitTestEndpoints.convertModifier(values[0]);
         assert.equal(result, (values[1]));
@@ -146,9 +139,9 @@ describe('XkbToKmnConverter', function () {
     });
   });
 
-  describe('XKB get_KMVirtKC_from_keyname ', function () {
+  describe('xkb-to-kmn-converter - get_KMVirtKC_from_keyname() ', function () {
     const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-    const testCases:[string | null | undefined, string | null][] =
+    const testCases: [string | null | undefined, string | null][] =
       [
         ['<TLDE>', 'K_BKQUOTE'],
         ['<AE06>', 'K_6'],
@@ -172,7 +165,7 @@ describe('XkbToKmnConverter', function () {
     });
   });
 
-  describe('Xkb-kmn: keysymNameToChar ', function () {
+  describe('xkb-to-kmn-converter - keysymNameToChar() ', function () {
     const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     [
       ['a', 'a'],
@@ -215,7 +208,7 @@ describe('XkbToKmnConverter', function () {
     });
   });
 
-  describe('Xkb-kmn: getModifierObject', function () {
+  describe('xkb-to-kmn-converter - getModifierObject()', function () {
 
     const type_definitions =
       'type"ONE_LEVEL"{modifiers=none;level_name[Level1]="Any";};'
@@ -254,17 +247,14 @@ describe('XkbToKmnConverter', function () {
         const result = sut.unitTestEndpoints.getModifierObject(values[0], values[1]);
         const resultarray: (string)[] | null = (result === null)
           ? null
-          : [
-            result.maps[0]?.modifierCombination[0] ?? '',
-            result.maps[1]?.modifierCombination[0] ?? '',
-            result.maps[2]?.modifierCombination[0] ?? '',
-            result.maps[3]?.modifierCombination[0] ?? '',
-            result.maps[4]?.modifierCombination[0] ?? '',
-            result.maps[5]?.modifierCombination[0] ?? '',
-            result.maps[6]?.modifierCombination[0] ?? '',
-            result.maps[7]?.modifierCombination[0] ?? ''];
-        console.log("resultarray ", resultarray);
-        console.log("(values[2] ", values[2]);
+          : [result.maps[0]?.modifierCombination[0] ?? '',
+          result.maps[1]?.modifierCombination[0] ?? '',
+          result.maps[2]?.modifierCombination[0] ?? '',
+          result.maps[3]?.modifierCombination[0] ?? '',
+          result.maps[4]?.modifierCombination[0] ?? '',
+          result.maps[5]?.modifierCombination[0] ?? '',
+          result.maps[6]?.modifierCombination[0] ?? '',
+          result.maps[7]?.modifierCombination[0] ?? ''];
 
         assert.deepEqual(resultarray, values[2]);
       });
@@ -272,7 +262,7 @@ describe('XkbToKmnConverter', function () {
 
   });
 
-  describe('Xkb-kmn: convert', function () {
+  describe('xkb-to-kmn-converter - convert available and unavailable files', function () {
     const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new XkbFileReader(compilerTestCallbacks);
 
@@ -309,66 +299,7 @@ describe('XkbToKmnConverter', function () {
     });
   });
 
-  describe('Xkb-kmn: completeType', function () {
-    const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
-
-    const key = '<AE01>';
-
-    const array_sym =
-      [['symbols[Group1]=[1,exclam,onesuperior,exclamdown]', 'Group1', '1', '1,exclam,onesuperior,exclamdown'],
-      ['symbols[Group2]=[1,exclam,bar,exclamdown]', 'Group2', '2', '1,exclam,bar,exclamdown'],
-      ['symbols[Group3]=[ampersand,1]', 'Group3', '3', 'ampersand,1'],
-      ['symbols[Group4]=[1,exclam]', 'Group4', '4', '1,exclam']];
-
-    const array_type =
-      [['type[group1]="FOUR_LEVEL"', 'group1', '1', 'FOUR_LEVEL'],
-      ['type[group2]="FOUR_LEVEL"', 'group2', '2', 'FOUR_LEVEL']];
-
-    const array_type_result =
-      [['type[group1]="FOUR_LEVEL"', 'group1', '1', 'FOUR_LEVEL'],
-      ['type[group2]="FOUR_LEVEL"', 'group2', '2', 'FOUR_LEVEL'],
-      ['type[group3]="TWO_LEVEL"', 'group3', '3', 'TWO_LEVEL'],
-      ['type[group4]="TWO_LEVEL"', 'group4', '4', 'TWO_LEVEL']];
-
-    [
-      // TODO-kmc-convert should work when issue #17032 is done
-      // [key, [array_type[1], array_type[1]], array_sym, array_type_result],
-      // [key, [array_type[0], array_type[0], array_type[0], array_type[0], array_type[0], array_type[0]], array_sym, array_type_result],
-      // [key, [array_type_result[3], array_type_result[2], array_type[0], array_type[1]], array_sym, array_type_result],
-
-      [key, array_type, array_sym, array_type_result],
-      [key, [array_type[0]], array_sym, array_type_result],
-      [key, [array_type[0], array_type[1]], array_sym, array_type_result],
-      [key, [array_type[0], array_type[1], array_type_result[2]], array_sym, array_type_result],
-      [key, [array_type[0], array_type[1], array_type_result[2], array_type_result[3]], array_sym, array_type_result],
-
-      [key, [], array_sym, array_type_result],
-      ['', array_type, array_sym, null],
-      [key, array_type, [], null],
-      [key, [], [], null],
-      [[], [], [], null],
-      [null, array_type, array_sym, null],
-      [key, null, array_sym, null],
-      [key, array_type, null, null],
-      [undefined, array_type, array_sym, null],
-      [key, undefined, array_sym, null],
-      [key, array_type, undefined, null],
-      ['unknown', array_type, array_sym, null],
-      [key, 'unknown', array_sym, null],
-      [key, array_type, 'unknown', null],
-      [key, ['unknown'], array_sym, null],
-      [key, array_type, ['unknown'], null],
-
-    ].forEach(function (values) {
-      it(("completeType() should return '" + (array_type_result.length > 0 ? 'a result' : 'null')), async function () {
-        const result = sut.unitTestEndpoints.completeType(values[0] as string, values[1] as string[][], values[2] as string[][]);
-        assert.deepEqual(result, values[3]);
-      });
-    });
-  });
-
-  describe('Xkb-kmn: convert', function () {
-
+  describe('xkb-to-kmn-converter - convert()', function () {
     const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
     const sutR = new XkbFileReader(compilerTestCallbacks);
     [
@@ -438,11 +369,68 @@ describe('XkbToKmnConverter', function () {
     });
   });
 
+  describe('xkb-to-kmn-converter - completeType()', function () {
+    const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
 
+    const key = '<AE01>';
 
+    const array_sym =
+      [['symbols[Group1]=[1,exclam,onesuperior,exclamdown]', 'Group1', '1', '1,exclam,onesuperior,exclamdown'],
+      ['symbols[Group2]=[1,exclam,bar,exclamdown]', 'Group2', '2', '1,exclam,bar,exclamdown'],
+      ['symbols[Group3]=[ampersand,1]', 'Group3', '3', 'ampersand,1'],
+      ['symbols[Group4]=[1,exclam]', 'Group4', '4', '1,exclam']];
+
+    const array_type =
+      [['type[group1]="FOUR_LEVEL"', 'group1', '1', 'FOUR_LEVEL'],
+      ['type[group2]="FOUR_LEVEL"', 'group2', '2', 'FOUR_LEVEL']];
+
+    const array_type_result =
+      [['type[group1]="FOUR_LEVEL"', 'group1', '1', 'FOUR_LEVEL'],
+      ['type[group2]="FOUR_LEVEL"', 'group2', '2', 'FOUR_LEVEL'],
+      ['type[group3]="TWO_LEVEL"', 'group3', '3', 'TWO_LEVEL'],
+      ['type[group4]="TWO_LEVEL"', 'group4', '4', 'TWO_LEVEL']];
+
+    [
+      // TODO-kmc-convert should work when issue #17032 is done
+      // [key, [array_type[1], array_type[1]], array_sym, array_type_result],
+      // [key, [array_type[0], array_type[0], array_type[0], array_type[0], array_type[0], array_type[0]], array_sym, array_type_result],
+      // [key, [array_type_result[3], array_type_result[2], array_type[0], array_type[1]], array_sym, array_type_result],
+
+      [key, array_type, array_sym, array_type_result],
+      [key, [array_type[0]], array_sym, array_type_result],
+      [key, [array_type[0], array_type[1]], array_sym, array_type_result],
+      [key, [array_type[0], array_type[1], array_type_result[2]], array_sym, array_type_result],
+      [key, [array_type[0], array_type[1], array_type_result[2], array_type_result[3]], array_sym, array_type_result],
+
+      [key, [], array_sym, array_type_result],
+      ['', array_type, array_sym, null],
+      [key, array_type, [], null],
+      [key, [], [], null],
+      [[], [], [], null],
+      [null, array_type, array_sym, null],
+      [key, null, array_sym, null],
+      [key, array_type, null, null],
+      [undefined, array_type, array_sym, null],
+      [key, undefined, array_sym, null],
+      [key, array_type, undefined, null],
+      ['unknown', array_type, array_sym, null],
+      [key, 'unknown', array_sym, null],
+      [key, array_type, 'unknown', null],
+      [key, ['unknown'], array_sym, null],
+      [key, array_type, ['unknown'], null],
+
+    ].forEach(function (values) {
+      it(("completeType() should return '" + (array_type_result.length > 0 ? 'a result' : 'null')), async function () {
+        const result = sut.unitTestEndpoints.completeType(values[0] as string, values[1] as string[][], values[2] as string[][]);
+        assert.deepEqual(result, values[3]);
+      });
+    });
+  });
+
+  // TODO-kmc-convert after issue #17033 is finished we can use tests for these functions 
+  // (they are not present in \xkb-to-kmn-converter.ts yet)  
   /*
-
-    describe('Xkb-kmn: createKmnModifier ', function () {
+    describe('xkb-to-kmn-converter - createKmnModifier ', function () {
       const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
       [
         [' ', true, 'NCAPS'],
@@ -497,7 +485,7 @@ describe('XkbToKmnConverter', function () {
       });
     });
 
-    describe('Xkb-kmn: isAcceptableKeymanModifier ', function () {
+    describe('xkb-to-kmn-converter - isAcceptableKeymanModifier ', function () {
       const sut = new XkbToKmnConverter(compilerTestCallbacks, compilerTestOptions);
       [
         ['NCAPS', true],

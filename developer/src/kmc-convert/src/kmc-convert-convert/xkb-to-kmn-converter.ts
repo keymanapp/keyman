@@ -3,7 +3,7 @@
  *
  * Created by S. Schmitt on 2025-05-12
  *
- * Convert Linux xkb files to Keyman .kmn
+ * Convert Linux' xkb files to Keyman .kmn
  *
  */
 
@@ -52,7 +52,6 @@ export interface ConverterToKmnResult extends ConverterResult {
   artifacts: ConverterToKmnArtifacts;
 };
 
-// TODO-kmc-convert do we need modifierList somewhere?
 /**
  * Interface for modifier data read from the xkb_types section of the xkb file.
  * It contains a list of all used modifiers (modifierList), and a mapping of
@@ -62,6 +61,7 @@ export interface KeyType {
   /**
    * modifier keys used (e.g. Shift+Lock+Control+LevelThree )
    */
+  // TODO-kmc-convert do we need modifierList somewhere?
   modifierList: string;
   /**
    * a mapping between levelName (e.g. "level1") and modifier combination ( e.g. single  ["Shift"] or multiple ["Shift", "Shift+LevelThree"])
@@ -140,6 +140,7 @@ export class Rule {
 
     public readonly modifierKey: string,            /* third key used by C0,C1,C2,C3 rules*/
     public readonly key: string,
+
     public readonly output: Uint8Array,             /* output used by C0,C1,C2,C3 rules*/
   ) { }
 }
@@ -157,12 +158,13 @@ export class XkbToKmnConverter {
     this.options = { ...options };
   };
 
-  // match and extract [key, value] pairs  e.g. ['level_name[Level1]', 'Base']
-  // or ['level_name[Level2]', 'Shift']  or ['map[Shift]','Level2;']
+  // match and extract [key, value] pairs  e.g. ['level_name[Level1]', 'Base'],
+  // ['level_name[Level2]', 'Shift']  or ['map[Shift]','Level2;']
   public static regex_pairs = /([^={}]+)=([^;]+);/g;
 
   // TODO-kmc-convert we might not need all capturing groups
   // TODO-kmc-convert check which keys do we need? <UP>? <VOL+>?
+  // TODO-kmc-convert check if we can consolidate those 2
   // Key names are 3-4 uppercase chars and Nr (<AE01> vs <ESC>, <CAPS>, <RTSH>, etc.).
   // capturing group for key names e.g. <AB01>
   public static regex_key = /(<[A-Z0-9]{3,4}>)/gm;
@@ -195,9 +197,6 @@ export class XkbToKmnConverter {
       throw new Error('Input filename is required');
     }
 
-    console.log("          I am in run() and start reading... ", inputFilename);
-
-    //----------------then read and add all used layouts into xkb_data ( e.g. latin(basic), latin(4),de,de(deadtilde))
     const XkbReader = new XkbFileReader(this.callbacks/*, this.options*/);
 
     const binaryData = this.callbacks.loadFile(inputFilename);
@@ -217,6 +216,7 @@ export class XkbToKmnConverter {
     }
 
     // careful: group=0 => 'Group1',  group=1 => 'Group2',...
+    // Todo kmc-convert allow cmdl parameters instead of fixed 0 for group?
     const processedData = this.convert(xkb_data, inputFilename, outputFilename, 0);
 
     const kmnFileWriter = new KmnFileWriter(this.callbacks, this.options);
@@ -228,7 +228,6 @@ export class XkbToKmnConverter {
     // TODO-kmc-convert remove writeToFile
     kmnFileWriter.writeToFile(processedData);
 
-    // write to object/ConverterToKmnResult
     const outputKmn = kmnFileWriter.write(processedData);
 
     if (!processedData || !outputKmn) {
@@ -274,13 +273,13 @@ export class XkbToKmnConverter {
     // fill dataObject with filenames. If no output file name is specified, create it
     dataObject.in_filename = inputfilename;
 
-
     if (!outputFilename)
       dataObject.out_filename = path.join(path.dirname(inputfilename), (layoutGroupNames[fallbackgroup] + XkbToKmnConverter.OUTPUT_FILE_EXTENSION));
     else
       dataObject.out_filename = outputFilename;
+
     // TODO-kmc-convert use this.callbacks.reportMessage somewhere
-    // fill rules into 'rules' of dataObject
+    // fill rules into dataObject.rules
     const out = this.createRuleData(dataObject, xkb_data, fallbackgroup);
 
     if (!out) {
@@ -293,7 +292,9 @@ export class XkbToKmnConverter {
 
   /**
    * @param dataObject an object to be filled containing the name of the in/output file,
-   * an array of behaviors and an array of Rules
+   * an array of behaviors and an array of Rules. In xkb-to-kmn-converter.ts we only use C0 rules
+   * for C0 see: https://docs.google.com/document/d/12J3NGO6RxIthCpZDTR8FYSRjiMgXJDLwPY2z9xqKzJ0/edit?tab=t.0#heading=h.g7jwx3lx0ydd
+   * or /docs/internal/kmc-convert/keylayout-to-kmn/index.md
    * @param xkb_data a string containing the read and cleaned data from the xkb file
    * @param group use one group (0-3). if not specified use group0
    * @returns an object containing the name of the input file, an array of behaviors and a populated array of Rules[]
@@ -308,8 +309,6 @@ export class XkbToKmnConverter {
     }
 
     //....................... create a Rule and save to ruleObj .......................
-    //.................................................................................
-    //.................................................................................
     const rules: Rule[] = [];
 
     for (let i = 0; i < dataSet?.length; i++) {
@@ -342,6 +341,7 @@ export class XkbToKmnConverter {
 
                   /*   modifierKey*/              dataSet[i]?.xkb_behaviours?.[j]?.modifierCombination?.[k] ?? '',
                   /*   key */                     keyName,
+
                   /*   output */                  new TextEncoder().encode(output)
           );
           rules.push(ruleObj);
@@ -351,7 +351,6 @@ export class XkbToKmnConverter {
     dataObject.rules = rules;
     return dataObject;
   }
-
 
   /** create an object which reads the LEVEL definition (e.g. for TWO_LEVEL) and returns an object with
    * shiftstates per level ( e.g. level2 is achieved by pressing Shift or Lock ['Shift', 'Lock'])
@@ -368,7 +367,7 @@ export class XkbToKmnConverter {
     if (level_name === undefined || level_name === null || level_name === '') {
       return null;
     }
-
+    // we allow 8 levels() =modifier combinations) that correspond to columns in the xkb file (level1='Base'; level2= shift'; ... )
     const level1: string[] = [];
     const level2: string[] = [];
     const level3: string[] = [];
@@ -381,16 +380,16 @@ export class XkbToKmnConverter {
     const modifierObject: KeyType = { modifierList: '', maps: [] };
 
     // Characters allowed for level definitions: Uppercase letters A-Z, numbers 0-9, and the
-    // underscore _ or plus sign + . A level might thus be called 'CTRL+ALT' therefore escape the +.
+    // underscore _ or plus sign + . A level might be called 'CTRL+ALT' therefore allow the +.
     const escapedLevelName = level_name.replace(/[+]/g, '\\$&');
 
     const regex_variant = new RegExp(`"(${escapedLevelName})"\\{([^}]*)\\}`);
     const input = regex_variant.exec(type_definitions);
 
-    // get data into array while splitting at '='
+    // save data into array while splitting at '='
     // ( e.g. in level_name[Level2]= "Shift")
     if (input) {
-      /* put into 2D array of [key, value] pairs */
+      /* save into 2D array of [key, value] pairs */
       const matches = input[0]?.match(XkbToKmnConverter.regex_pairs) || [];
       const result = matches
         .map(item => {
@@ -400,16 +399,15 @@ export class XkbToKmnConverter {
           return null;
         }).filter(Boolean);
 
-      // copy data from array in modifier object
-
-      // convert to km modifiers; level 1 is always 'Base'
+      // convert/push first level's modifier to km modifiers (level 1 is always 'Base')
       level1.push(this.convertModifier('Base'));
 
-      // start with i = 1 because the first assignment is always a list of modifiers
+      // start with i = 1 because the first assignment (result[0]) is always a list of modifiers
       // (e.g.modifiers= Shift+Control+Alt+LevelThree;)
       for (let i = 1; i < result.length; i++) {
 
-        // get the modifier from a line e.g. 'map[Shift]= Level2;' -> 'Shift' then copy into variable levelX
+        // convert/push other level's modifiers to km modifiers
+        // get the modifier from a line e.g. 'map[Shift]= Level2;' -> 'Shift' then convert -> 'SHIFT' then push into variable levelX
         const XKBmodifier = result[i][0].substring(4, (result[i][0].length - 1));
 
         switch (result[i]?.[1]) {
@@ -447,8 +445,8 @@ export class XkbToKmnConverter {
         { modifierCombination: [...level5], levelName: 'level5' },
         { modifierCombination: [...level6], levelName: 'level6' },
         { modifierCombination: [...level7], levelName: 'level7' },
-        { modifierCombination: [...level8], levelName: 'level8' });
-
+        { modifierCombination: [...level8], levelName: 'level8' }
+      );
       return modifierObject;
     }
     else
@@ -456,26 +454,27 @@ export class XkbToKmnConverter {
 
   }
 
-  // ------------------------- TODO-kmc-convert TODO-kmc-convert see issue #17033 check use of caps -----------
+  // ------------------------- TODO-kmc-convert see issue #17033 check use of caps -----------
   // as in kl-kmn there is a need to check if caps is used in the file. 
   // if so a rule without modifier will use NCAPS
   // see checkIfCapsIsUsed and isAcceptableKeymanModifier
+  // also check chirality XKB uses Alt_R and Alt_L but no ALT what to do in Keyman?*/
 
   /**
-   * converts a modifier in XKB format into Keyman format (e.g. Lock -> CAPS)
-   * @param mod_XKB the modifier in XKB format
-   * @returns the modifier in Keyman format
+   * converts a modifier from XKB format into Keyman format (e.g. Lock -> CAPS)
+   * @param mod_XKB the modifier in XKB format (Lock)
+   * @returns the modifier in Keyman format (CAPS)
    */
   private convertModifier(mod_XKB: string): string {
-    /* TODO-kmc-convert XKB what about undefiined and null as input
-        // ------------------------- TODO-kmc-convert TODO-kmc-convert see issue #17034 check LevelThree -----------
-        // in XKB layout files there is a block     xkb_compatibility "(unnamed)" {...}
-        // which defines LevelThree and LevelFive. Implement this. 
-        // LevelThree is not always RALT.
-        // And what about LevelFive ???
+    // TODO-kmc-convert check XKB what about undefined and null as input
 
-        /* TODO-kmc-convert TODO-kmc-convert see issue #17033 XKB uses Alt_R and Alt_L but no ALT what to do in Keyman?*/
-    // TODO-kmc-convert see issue #17033 NCAPS <-> '' does not yet work
+    // ------------------------- TODO-kmc-convert see issue #17034 check LevelThree and LevelFive -----------
+    // in XKB layout files there is a block     xkb_compatibility "(unnamed)" {...}
+    // which defines LevelThree and LevelFive. Implement this. 
+    // LevelThree is not always RALT.
+    // And what about LevelFive ???
+
+    // convert names
     return mod_XKB
       .replaceAll('+', ' ')
       .replaceAll('Shift_L', 'LSHIFT')
@@ -485,7 +484,7 @@ export class XkbToKmnConverter {
       .replaceAll('Control_R', 'RCTRL')
       .replaceAll('Control', 'CTRL')
       .replaceAll('Lock', 'CAPS')
-      //.replaceAll('Base', 'NCAPS') //TODO-kmc-convert see issue #17033 which of the 2?
+      // .replaceAll('Base', 'NCAPS') //TODO-kmc-convert see issue #17033 which of the 2?
       .replaceAll('Base', '')
       .replaceAll('LevelThree', 'RALT')
       .replaceAll('Alt_R', 'RALT')
@@ -523,16 +522,16 @@ export class XkbToKmnConverter {
     const len5 = (outputCharacters.length === 5);
     const len6_8 = (outputCharacters.length >= 6 && outputCharacters.length <= 8);
 
-    // 'a' <-> 'A'
+    // is it uppercase/lowercase pair? ('a' <-> 'A')
     const upperLowerPair = !!(char1 && char2 && char1 !== char2 && (
       char1.toUpperCase() === char2.toUpperCase() ||
       char1.toLowerCase() === char2.toLowerCase()
     ));
 
-    // e.g. KP_5
+    // is output keypad? (e.g. KP_5)
     const isKeypadOutput = (outputCharacters[0]?.startsWith("KP_") || outputCharacters[1]?.startsWith("KP_"));
 
-    //e.g. <KP8>
+    //is it a keypad key? e.g. <KP8>
     const isKeypadKey = key.startsWith('<KP');
 
     if (len1)
@@ -606,18 +605,21 @@ export class XkbToKmnConverter {
     // first add missing elements into array_type so every level has matching symbol line
     for (let i = 0; i < array_sym.length; i++) {
 
-      // TODO-kmc-convert see issue #17032
+      // ------------------------- TODO-kmc-convert see issue #17032 -----------
       // For now we assume that the group number is always equal to the index + 1 and
       // that they are in the same order (type[groupN] corresponds to symbols[GroupN] and to name[groupN])
       // This may not be true in all cases, so we need to check if this assumption 
       // holds for all xkb files we want to convert.      
-      const idStr = (i + 1).toString();
+      //
+      // also allow cmdl parameters for group?
 
-      if (!array_type.some((subArray) => subArray[2] === idStr)) {
-        array_type.splice(i, 0, ['', 'group' + idStr, idStr, '']);
+      const idGr = (i + 1).toString();
+
+      if (!array_type.some((subArray) => subArray[2] === idGr)) {
+        array_type.splice(i, 0, ['', 'group' + idGr, idGr, '']);
       }
     }
-
+    // now we should have the exact length of symbols and type arrays
     if (array_sym.length !== array_type.length)
       return null;
 
@@ -631,7 +633,6 @@ export class XkbToKmnConverter {
         array_type[i][0] += 'type[group' + array_type[i][2] + ']="' + array_type[i][3] + '"';
       }
     }
-    //console.log("array_type ", array_type);
 
     return array_type;
   }
@@ -642,6 +643,7 @@ export class XkbToKmnConverter {
    * @param group one of the 4 possible layouts (the first if not specified)
    * @returns an array of line data each element containing an object of keyname, level name, modifiers and output
    */
+  // TODO kmc-convert check should we be able to use multiple groups?
   private collectData(xkbData: Xkb_DataObject, group = 0): Data_xkb[] {
     const dataKey: Data_xkb[] = [];
 
@@ -693,19 +695,21 @@ export class XkbToKmnConverter {
       // Todo kmc-convert 
       // check if we have apporpriate count of output characters if not we skip
       // get filtered array containing only elements with existing modifiers (modifierCombination)
-      /*const filteredModiData = { ...modi_Data, maps: modi_Data.maps.filter(item => item.modifierCombination.length > 0) };
+      /*
+        const filteredModiData = { ...modi_Data, maps: modi_Data.maps.filter(item => item.modifierCombination.length > 0) };
 
-     // Todo kmc-convert check do I use (error without return null and continue) or (warning) or (something else) here?
-    if (output_elements.length !== filteredModiData.maps.length) {
-       this.callbacks.reportMessage(ConverterMessages.Error_InvalidData(
-         {
-           key: key[0],
-           behaviours: filteredModiData.maps.length,
-           symbols: output_elements.join(',')
-         }));
-       //return null;
-       continue;
-     }*/
+        // Todo kmc-convert check do we use (error without return null and continue) or (warning) or (something else) here?
+        if (output_elements.length !== filteredModiData.maps.length) {
+          this.callbacks.reportMessage(ConverterMessages.Error_InvalidData(
+            {
+              key: key[0],
+              behaviours: filteredModiData.maps.length,
+              symbols: output_elements.join(',')
+            }));
+          //return null;
+          continue;
+        }
+      */
 
       if (keyname && level_type && modi_Data && output_elements) {
         dataKey.push({
@@ -724,10 +728,10 @@ export class XkbToKmnConverter {
    * @param  key_name used in the XKB file
    * @return the equivalent keyman Keyname
   */
-  private get_KMVirtKC_from_keyname(key_name: string): string {
+  private get_KMVirtKC_from_keyname(key_name: string): string | null {
 
     const keyMap: Record<string, string> = {
-      "<TLDE>": 'K_BKQUOTE',  /* 0*/
+      "<TLDE>": 'K_BKQUOTE',
       "<AE01>": 'K_1',
       "<AE02>": 'K_2',
       "<AE03>": 'K_3',
@@ -737,7 +741,7 @@ export class XkbToKmnConverter {
       "<AE07>": 'K_7',
       "<AE08>": 'K_8',
       "<AE09>": 'K_9',
-      "<AE10>": 'K_0',        /* 10*/
+      "<AE10>": 'K_0',
       "<AE11>": 'K_HYPHEN',
       "<AE12>": 'K_EQUAL',
       "<AD01>": 'K_Q',
@@ -747,7 +751,7 @@ export class XkbToKmnConverter {
       "<AD05>": 'K_T',
       "<AD06>": 'K_Y',
       "<AD07>": 'K_U',
-      "<AD08>": 'K_I',        /* 20*/
+      "<AD08>": 'K_I',
       "<AD09>": 'K_O',
       "<AD10>": 'K_P',
       "<AD11>": 'K_LBRKT',
@@ -758,7 +762,7 @@ export class XkbToKmnConverter {
       "<AC03>": 'K_D',
       "<AC04>": 'K_F',
       "<AC05>": 'K_G',
-      "<AC06>": 'K_H',        /* 30*/
+      "<AC06>": 'K_H',
       "<AC07>": 'K_J',
       "<AC08>": 'K_K',
       "<AC09>": 'K_L',
@@ -769,14 +773,14 @@ export class XkbToKmnConverter {
       "<AB02>": 'K_X',
       "<AB03>": 'K_C',
       "<AB04>": 'K_V',
-      "<AB05>": 'K_B',        /* 40*/
+      "<AB05>": 'K_B',
       "<AB06>": 'K_N',
       "<AB07>": 'K_M',
       "<AB08>": 'K_COMMA',
       "<AB09>": 'K_PERIOD',
       "<AB10>": 'K_SLASH',
       "<BKSL>": 'K_BKSLASH',
-      "<LSGT>": 'K_oE2', /*TODO-kmc-convert check K_RIGHTSHIFT correct? No: some other key?I think K_oE2*/
+      "<LSGT>": 'K_oE2', /*TODO-kmc-convert check K_RIGHTSHIFT correct? No: some other key? I assume K_oE2*/
       "<SPCE>": 'K_SPACE',
     };
 
@@ -812,8 +816,7 @@ export class XkbToKmnConverter {
       if (code <= 0x10FFFF && (code < 0xD800 || code > 0xDFFF)) {
         return String.fromCodePoint(code);
       }
-    }
-    else {
+    } else {
       const record = keysym.records.find((r: { names: string[]; unicode?: number; }) => r.names.includes(name));
       if (record && record.unicode) {
         return String.fromCodePoint(record.unicode);
@@ -823,10 +826,6 @@ export class XkbToKmnConverter {
     return null;
   }
 
-  // TODO-kmc-convert put all functions here that are needed for unit tests
-  // and make them private.
-  // Then create a public unitTestEndpoints object that exposes
-  // the functions needed for unit tests.
   /** @internal */
   public unitTestEndpoints = {
     convert: this.convert.bind(this),

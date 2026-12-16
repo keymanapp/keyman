@@ -15,13 +15,13 @@ import { util } from '@keymanapp/common-types';
 
 
 
-// TODO-kmc-convert do we need modifierList somewhere?
 /**
  * Interface for modifier data read from the xkb_types section of the xkb file.
  * It contains a list of all used modifiers (modifierList), and a mapping of
  * level name vs modifier combinations.
  */
 export interface KeyType {
+  // TODO-kmc-convert do we need modifierList somewhere?
   /**
    * modifier keys used (e.g. Shift+Lock+Control+LevelThree )
    */
@@ -36,24 +36,12 @@ export interface KeyType {
 }
 
 
-
-
-/**
- * @brief member function to write a character as Unicode Character or Unicode Codepoint depending on the character that is to be written
- * @param ctr : string - the character to be written
- * @param msg a msg from a previous step to which another message my be concatenated
- * @returns  an object containing the Unicode representation of the control character along with a message.
- * character may be a control character will be written as unicode (U+0004),
- *                  a non-control character will be written as itself ( 'A', '1', '፩', '😎')
- *                  null in case of an empty string or null or undefined input
- */
-
 /**
  * Interface for character along with a possible message
  */
 interface MessageCharacter {
   /**
-   * a warning message concerningthe character (e.g. 'specified string might not be a valid html entity')
+   * a warning message concerning the character (e.g. 'specified string might not be a valid html entity')
    */
   message: string;
   /**
@@ -100,16 +88,31 @@ interface RuleReview {
    */
   dk_prefix: [string, string];
   /**
-   * modifiers and keys associated with previous deadkey, deadkey or key
+   * modifiers associated with previous deadkey
    */
   prevDk_modifier: string;
+  /**
+   * key associated with previous deadkey
+   */
   prevDk_key: string;
+  /**
+   * modifiers associated with deadkey
+   */
   Dk_modifier: string;
+  /**
+   * key associated with deadkey
+   */
   Dk_key: string;
+  /**
+   * modifiers associated with key
+   */
   modifier: string;
+  /**
+   * key associated with key
+   */
   key: string;
   /**
-   * the output of a riule
+   * the output of a rule
    */
   output: string;
 };
@@ -260,16 +263,15 @@ export class UnicodeCharacterConversion {
         // create a string; if if one character of the string converts to 'undefined' we set the whole string to 'undefined'
         if (inputString.replaced_character === undefined) {
           inputString.replaced_string = undefined;
-        }
-        else if (inputString.replaced_string !== undefined) {
+        } else if (inputString.replaced_string !== undefined) {
           inputString.replaced_string = inputString.replaced_string + inputString.replaced_character;
         }
       }
       // use the rest of the string after the replaced portion and use carryOver if available
       inputString.input = inputString.carryOver + inputString.input.substring(replace_len);
-    }
-    // for all other characters we just copy the first character and remove it from inputString.input
-    else {
+    } else {
+
+      // for all other characters we just copy the first character and remove it from inputString.input
       const to_be_replaced = inputString.input[0] ?? '';
       const replace_len = [...to_be_replaced].length;
 
@@ -453,8 +455,8 @@ export class KmnFileWriter {
         }
         // TODO-kmc-convert check key 48
         // skip keyNr 48 (K_TAB) and 36 (K_ENTER)
-        //if ((keyNr === 48) || (keyNr === 36)) {
-        if ((keyNr === 36)) {
+        if ((keyNr === 48) || (keyNr === 36)) {
+        //if ((keyNr === 36)) {
           continue;
         }
 
@@ -492,8 +494,7 @@ export class KmnFileWriter {
                 + `]  >  \"`
                 + versionOutputCharacter
                 + '\"\n';
-            }
-            else {
+            } else {
               // surround all output characters with '' (e.g. + [K_A]  >  'A')
               // but don`t for U+xxxx in control character message (e.g.  c Use of a control character + [K_A]  >  U+0011 )
               if (warningTextToWrite.indexOf("control character") === -1) {
@@ -503,8 +504,7 @@ export class KmnFileWriter {
                   + `]  >  \'`
                   + versionOutputCharacter
                   + '\'\n';
-              }
-              else {
+              } else {
                 data += warningTextToWrite
                   + "+ ["
                   + (uniqueDataRules[k].modifierKey + ' ' + uniqueDataRules[k].key).trim()
@@ -570,8 +570,7 @@ export class KmnFileWriter {
                 + uniqueDataRules[k].key + ']  >  \"'
                 + versionOutputCharacter
                 + '\"\n';
-            }
-            else {
+            } else {
               // surround all output characters with '' (e.g. + [K_A]  >  'A')
               // but don`t for U+xxxx in control character message (e.g.  c Use of a control character + [K_A]  >  U+0011 )
               if (warningTextToWrite.indexOf("control character") === -1) {
@@ -922,7 +921,7 @@ export class KmnFileWriter {
 
     const keylayoutKmnConverter = new KeylayoutToKmnConverter(this.callbacks, this.options);
 
-    // ------------------------- TODO-kmc-convert TODO-kmc-convert see issue #17035 check unavailable output -----------
+    // ------------------------- TODO-kmc-convert see issue #17035 check unavailable output -----------
     // in XKB layout files there is some output that doesn`t exist in XKB.
     // e.g. in XKB there is 'oslash' but no 'Oslash' ('Oslash' might be used in layout files like in 'de' - no idea why???)
     // XKB uses 'Ooblique' instead.
@@ -936,10 +935,7 @@ export class KmnFileWriter {
         unavailableModiWarnings.compare_type = 'unav_C0_C1';
         unavailableModiWarnings.warningMessages = this.createWarningText(unavailableModiWarnings);
       }
-    }
-
-
-    else if (rule[index].ruleType === "C2") {
+    } else if (rule[index].ruleType === "C2") {
       if (!keylayoutKmnConverter.isAcceptableKeymanModifier(rule[index].modifierDeadkey)) {
         unavailableSuperiWarnings.compare_type = 'unav_C2';
         unavailableSuperiWarnings.dk_prefix = ['C', 'A'];
@@ -955,10 +951,7 @@ export class KmnFileWriter {
         unavailableModiWarnings.key = rule[index].key;
         unavailableModiWarnings.warningMessages = this.createWarningText(unavailableModiWarnings);
       }
-    }
-
-
-    else if (rule[index].ruleType === "C3") {
+    } else if (rule[index].ruleType === "C3") {
       if (!keylayoutKmnConverter.isAcceptableKeymanModifier(rule[index].modifierPrevDeadkey)) {
         unavailableSuperiWarnings.compare_type = 'unav_C3';
         unavailableSuperiWarnings.dk_prefix = ['A', 'B'];
@@ -1476,8 +1469,7 @@ export class KmnFileWriter {
         out.character = versionOutputCharacter;
 
       msg_control = "Use of a control character ";
-    }
-    else {
+    } else {
       const xmlOutputData: ReplacedOutputString = {
         input: ctr as string,
         replaced_character: '',
@@ -1510,10 +1502,6 @@ export class KmnFileWriter {
     return out;
   }
 
-  // TODO-kmc-convert put all functions here that are needed for unit tests
-  // and make them private.
-  // Then create a public unitTestEndpoints object that exposes
-  // the functions needed for unit tests.
   /** @internal */
   public unitTestEndpoints = {
     writeKmnFileHeader: this.writeKmnFileHeader.bind(this),
