@@ -7,7 +7,7 @@
  */
 
 import { ASTNode } from './tree-construction.js';
-import { DwFileVersion, DwSystemID, DW_FILE_VERSION_MAP, KMX_FILEID_COMPILED, DwFlags, DwHotKey, VKEY_NAME_MAP, U_CODE_SENTINEL, U_CODE_NUL } from './kmx-constants.js';
+import { DwFileVersion, DwSystemID, DW_FILE_VERSION_MAP, KMX_FILEID_COMPILED, DwFlags, DwHotKey, VKEY_NAME_MAP, U_CODE_SENTINEL, U_CODE_NUL, U_CODE_BEEP, ShiftFlags } from './kmx-constants.js';
 import { NodeType } from './node-type.js';
 import { VKeyName } from './kmx-constants.js'
 
@@ -238,15 +238,13 @@ export class KmxBuilder {
           lhsNode.hasSoleChildOfType(NodeType.NUL) &&
           lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE) &&
           lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChild() &&
-          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.STRING) &&
-          rhsNode.hasSoleChild() &&
-          rhsNode.hasSoleChildOfType(NodeType.STRING)) {
+          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.STRING)) {
         // e.g. nul + 'a' > 'b'
         //TODO-NG-COMPILER: check key is single character
         const keyStringNode    = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).getSoleChildOfType(NodeType.STRING);
         const keyString        = this.stripQuoteMarks(keyStringNode.getText());
         const key              = keyString.charCodeAt(0);
-        const dpOutput         = this.stripQuoteMarks(rhsNode.getTextOfType(NodeType.STRING));
+        const dpOutput         = this.processRhsNode(rhsNode);
         const dpContext        = `${U_CODE_SENTINEL}${U_CODE_NUL}`;
         this.addCompKey(key, keyStringNode.token.lineNum, 0x0, dpOutput, dpContext);
       } else if (
@@ -256,15 +254,13 @@ export class KmxBuilder {
           lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT).hasSoleChildOfType(NodeType.STRING) &&
           lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE) &&
           lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChild() &&
-          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.STRING) &&
-          rhsNode.hasSoleChild() &&
-          rhsNode.hasSoleChildOfType(NodeType.STRING)) {
+          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.STRING)) {
         // e.g. 'b' + 'a' > 'c'
         //TODO-NG-COMPILER: check key is single character
         const keyStringNode    = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).getSoleChildOfType(NodeType.STRING);
         const keyString        = this.stripQuoteMarks(keyStringNode.getText());
         const key              = keyString.charCodeAt(0);
-        const dpOutput         = this.stripQuoteMarks(rhsNode.getTextOfType(NodeType.STRING));
+        const dpOutput         = this.processRhsNode(rhsNode);
         const inputContextNode = lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT);
         const dpContext        = this.stripQuoteMarks(inputContextNode.getTextOfType(NodeType.STRING));
         this.addCompKey(key, keyStringNode.token.lineNum, 0x0, dpOutput, dpContext);
@@ -272,19 +268,81 @@ export class KmxBuilder {
           lhsNode.hasSoleChild() &&
           lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE) &&
           lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChild() &&
-          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.STRING) &&
-          rhsNode.hasSoleChild() &&
-          rhsNode.hasSoleChildOfType(NodeType.STRING)) {
+          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.STRING)) {
         // e.g. + 'a' > 'd'
         //TODO-NG-COMPILER: check key is single character
         const keyStringNode = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).getSoleChildOfType(NodeType.STRING);
         const keyString     = this.stripQuoteMarks(keyStringNode.getText());
         const key           = keyString.charCodeAt(0);
-        const dpOutput      = this.stripQuoteMarks(rhsNode.getTextOfType(NodeType.STRING));
+        const dpOutput      = this.processRhsNode(rhsNode);
         this.addCompKey(key, keyStringNode.token.lineNum, 0x0, dpOutput, '');
+      } else if (
+          lhsNode.hasSoleChild() &&
+          lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE) &&
+          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChild() &&
+          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.VIRTUAL_KEY)) {
+        // e.g. + [K_1] > beep
+        const virtualKeyNode    = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).getSoleChildOfType(NodeType.VIRTUAL_KEY);
+        const keyCodeNode       = virtualKeyNode.getSoleChildOfType(NodeType.KEY_CODE);
+        const [key, shiftFlags] = this.processVirtualKey(virtualKeyNode);
+        const dpOutput          = this.processRhsNode(rhsNode);
+        this.addCompKey(key, keyCodeNode.token.lineNum, shiftFlags, dpOutput, '');
       }
     });
     return [dpMatch, dpNoMatch];
+  }
+
+  private processRhsNode(rhsNode: ASTNode): string {
+    let dpOutput = '';
+    if (rhsNode.hasSoleChild() && rhsNode.hasSoleChildOfType(NodeType.STRING)) {
+      dpOutput = this.stripQuoteMarks(rhsNode.getTextOfType(NodeType.STRING));
+    } else if (rhsNode.hasSoleChild() && rhsNode.hasSoleChildOfType(NodeType.BEEP)) {
+      dpOutput = `${U_CODE_SENTINEL}${U_CODE_BEEP}`;
+    }
+    return dpOutput;
+  }
+
+  private processVirtualKey(virtualKeyNode: ASTNode): [number, number] {
+    const keyCodeName = virtualKeyNode.getTextOfType(NodeType.KEY_CODE);
+    const key         = this.getVKeyCode(keyCodeName);
+    let shiftFlags = 0x0;
+    //TODO-NG-COMPILER: error for invalid key code
+    if (key !== VKEY_NAME_MAP.get(VKeyName.K_$00)) {
+      const modifierNodes = virtualKeyNode.getChildrenOfType(NodeType.MODIFIER);
+      const modifiers     = modifierNodes.map((node) => node.getText());
+      //TODO-NG-COMPILER: error for invalid shift flag combinations
+      if (modifiers.some((modifier) => ['LCTRL', 'RCTRL', 'LALT', 'RALT', ].includes(modifier))) { // chiral
+        if (modifiers.includes('LCTRL')) {
+          shiftFlags |= ShiftFlags.LCTRLFLAG;
+        } else if (modifiers.includes('RCTRL')){
+          shiftFlags |= ShiftFlags.RCTRLFLAG;
+        }
+        if (modifiers.includes('LALT')) {
+          shiftFlags |= ShiftFlags.LALTFLAG;
+        } else if (modifiers.includes('RALT')){
+          shiftFlags |= ShiftFlags.RALTFLAG;
+        }
+      } else if (modifiers.some((modifier) => ['CTRL', 'ALT'].includes(modifier))) { // non-chiral
+        if (modifiers.includes('CTRL')) {
+          shiftFlags |= ShiftFlags.K_CTRLFLAG;
+        }
+        if (modifiers.includes('ALT')) {
+          shiftFlags |= ShiftFlags.K_ALTFLAG;
+        }
+      }
+      if (modifiers.includes('SHIFT')) {
+        shiftFlags |= ShiftFlags.K_SHIFTFLAG;
+      }
+      if (modifiers.includes('CAPS')) {
+        shiftFlags |= ShiftFlags.CAPITALFLAG;
+      } else if (modifiers.includes('NCAPS')){
+        shiftFlags |= ShiftFlags.NOTCAPITALFLAG;
+      }
+      // additional flags are not supported by Lexer
+      shiftFlags |= ShiftFlags.ISVIRTUALKEY
+      //TODO-NG-COMPILER: handle virtual character keys
+    }
+    return [key, shiftFlags];
   }
 
   private addCompGroup(

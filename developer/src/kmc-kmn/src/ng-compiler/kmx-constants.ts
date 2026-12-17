@@ -680,3 +680,4 @@ export enum ShiftFlags {
 
 export const U_CODE_SENTINEL = '\uFFFF';
 export const U_CODE_NUL      = '\u0004';
+export const U_CODE_BEEP     = '\u0007';
