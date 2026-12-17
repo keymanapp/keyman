@@ -89,7 +89,7 @@ function phaseSetBundleVersions() {
   # If the DSN key is specified and an entry for it exists in the Plist.
   # FirstVoices builds do not yet include the key in their app Plist (and do not integrate Sentry)
   if [ ! -z "${SENTRY_DSN_KEYMAN_IOS:-}" ]; then
-    if /usr/libexec/Plistbuddy -c "Print :KeymanSentryDSN" "$PLIST" &>/dev/null ; then
+    if /usr/libexec/Plistbuddy -c "Print :KeymanSentryDSN" "$APP_PLIST" &>/dev/null ; then
       echo "phaseSetBundleVersions: Setting KeymanSentryDSN to ${SENTRY_DSN_KEYMAN_IOS:-} for $APP_PLIST"
       /usr/libexec/Plistbuddy -c "Set :KeymanSentryDSN ${SENTRY_DSN_KEYMAN_IOS:-}" "$APP_PLIST"
     fi
