@@ -91,7 +91,8 @@ function build_app() {
               KEYMAN_VERSION=$KEYMAN_VERSION \
               KEYMAN_VERSION_WITH_TAG=$KEYMAN_VERSION_WITH_TAG \
               KEYMAN_VERSION_ENVIRONMENT=$KEYMAN_VERSION_ENVIRONMENT \
-              UPLOAD_SENTRY=$UPLOAD_SENTRY
+              UPLOAD_SENTRY=$UPLOAD_SENTRY \
+              SENTRY_DSN_KEYMAN_IOS="${SENTRY_DSN_KEYMAN_IOS:-}"
 
   if ! [[ -d "${ARCHIVE_PATH}" ]]; then
     builder_die "Build failed: directory '${ARCHIVE_PATH}' missing"
@@ -118,7 +119,8 @@ function build_app() {
                 KEYMAN_VERSION=$KEYMAN_VERSION \
                 KEYMAN_VERSION_WITH_TAG=$KEYMAN_VERSION_WITH_TAG \
                 KEYMAN_VERSION_ENVIRONMENT=$KEYMAN_VERSION_ENVIRONMENT \
-                UPLOAD_SENTRY=$UPLOAD_SENTRY
+                UPLOAD_SENTRY=$UPLOAD_SENTRY \
+                SENTRY_DSN_KEYMAN_IOS="${SENTRY_DSN_KEYMAN_IOS:-}"
   fi
 }
 

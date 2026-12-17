@@ -16,14 +16,14 @@ import os.log
  */
 public class SentryManager {
   private static var _started: Bool = false
-  
+
   // Set once Manager.shared is fully initialized and safe to reference.
   private static var engineHasInitialized: Bool = false
 
   public static var hasStarted: Bool {
     return _started
   }
-  
+
   /**
    This method should be called once Manager.shared is fully initialized and safe to reference - a precondition needed to enable engine-state logging, such as current keyboard, etc when errors occur.
    */
@@ -45,10 +45,11 @@ public class SentryManager {
     let infoDict = Bundle(for: SentryManager.self).infoDictionary
     let versionWithTag = infoDict?["KeymanVersionWithTag"] as? String ?? ""
     let environment = infoDict?["KeymanVersionEnvironment"] as? String ?? ""
+    let dsn = infoDict?["KeymanSentryDSN"] as? String ?? ""
     let versionGitTag = "release@\(versionWithTag)"
 
     let options = Sentry.Options()
-    options.dsn = "https://d14d2efb594e4345b8367dbb61ebceaf@o1005580.ingest.sentry.io/5983521"
+    options.dsn = dsn
     options.enabled = allowEnabled && sendingEnabled
     options.environment = environment
     options.releaseName = versionGitTag
@@ -99,20 +100,20 @@ public class SentryManager {
       return SentryManager.enabled
     #endif
   }
-  
+
   private static func setDebugInfo() {
     // We cannot directly use Manager.shared while it's initializing,
     // and there are logging lines during that process that can lead here!
     guard engineHasInitialized else {
       return
     }
-    
+
     let kbd = Manager.shared.currentKeyboard
     let modelId = Manager.shared.currentLexicalModelID?.id ?? ""
     let kbdId = kbd?.id ?? ""
     let langCode = kbd?.lgCode ?? ""
     let kbdCnt = "\(Storage.active.userDefaults.userKeyboards?.count ?? 0)"
-    
+
     let engineState: [String: String] = [
       "installedKeyboardCount": kbdCnt,
       "keyboardId" : kbdId,

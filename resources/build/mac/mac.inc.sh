@@ -98,6 +98,8 @@ function _mac_generate_xcode_environment_definition_script() {
   echo "export SENTRY_AUTH_TOKEN=${SENTRY_AUTH_TOKEN:-}" >> "$ENVIRONMENT_SH"
   echo "export SENTRY_URL=${SENTRY_URL:-}" >> "$ENVIRONMENT_SH"
   echo "export SENTRY_ORG=${SENTRY_ORG:-}" >> "$ENVIRONMENT_SH"
+  echo "export SENTRY_DSN_KEYMAN_IOS=${SENTRY_DSN_KEYMAN_IOS:-}" >> "$ENVIRONMENT_SH"
+  echo "export SENTRY_DSN_KEYMAN_MAC=${SENTRY_DSN_KEYMAN_MAC:-}" >> "$ENVIRONMENT_SH"
 }
 
 #
