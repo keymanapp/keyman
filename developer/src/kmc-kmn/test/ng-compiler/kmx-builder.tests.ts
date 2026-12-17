@@ -15,18 +15,21 @@ import { baselineKeyboardNames, PATH_TO_BASELINE} from './keyboard-names.js';
 import { readFile } from './token-buffer.tests.js';
 import { TokenBuffer } from '../../src/ng-compiler/token-buffer.js';
 import { Parser } from '../../src/ng-compiler/kmn-analyzer.js';
-import { DwFileVersion, DwFlags, DwSystemID, U_CODE_BEEP, U_CODE_SENTINEL } from '../../src/ng-compiler/kmx-constants.js';
+import { DwFileVersion, DwFlags, DwSystemID, ShiftFlags, U_CODE_BEEP, U_CODE_SENTINEL } from '../../src/ng-compiler/kmx-constants.js';
 import { stringToTokenBuffer } from '../../src/ng-compiler/token-buffer.js';
 import { NodeType } from '../../src/ng-compiler/node-type.js';
 import { KmxFileWriter } from '../../src/ng-compiler/kmx-file-writer.js';
 import { Token } from '../../src/ng-compiler/lexer.js';
 import { TokenType } from '../../src/ng-compiler/token-type.js';
+import { VirtualKeyRule } from '../../src/ng-compiler/kmn-analyzer.js';
 
-let tokenBuffer: TokenBuffer = null;
-let root: ASTNode            = null;
-let stores: ASTNode          = null;
-let builder: KmxBuilder      = null;
-let rhsNode: ASTNode         = null;
+let   tokenBuffer: TokenBuffer = null;
+let   root: ASTNode            = null;
+let   stores: ASTNode          = null;
+let   builder: KmxBuilder      = null;
+let   tmpNode: ASTNode         = null;
+let   rhsNode: ASTNode         = null;
+const virtualKeyRule           = new VirtualKeyRule();
 
 describe("KmxBuilder Tests", () => {
   describe("KmxBuilder", () => {
@@ -257,6 +260,60 @@ describe("KmxBuilder Tests", () => {
         assert.deepEqual(dpOutput, `${U_CODE_SENTINEL}${U_CODE_BEEP}`);
       });
     });
+    describe("KmxBuilder.processVirtualKey", () => {
+      beforeEach(() => {
+        tmpNode = new ASTNode();
+        builder = stringToKmxBuilder('');
+      });
+      it("can handle a simple virtual key", () => {
+        tokenBuffer             = stringToTokenBuffer('[K_N]');
+        virtualKeyRule.parse(tokenBuffer, tmpNode);
+        const virtualKeyNode    = tmpNode.getSoleChild();
+        const [key, shiftFlags] = builder['processVirtualKey'](virtualKeyNode);
+        assert.equal(key, 0x4E);
+        assert.equal(shiftFlags, ShiftFlags.ISVIRTUALKEY);
+      });
+      it("can handle a LCTRL virtual key", () => {
+        tokenBuffer             = stringToTokenBuffer('[LCTRL K_N]');
+        virtualKeyRule.parse(tokenBuffer, tmpNode);
+        const virtualKeyNode    = tmpNode.getSoleChild();
+        const [key, shiftFlags] = builder['processVirtualKey'](virtualKeyNode);
+        assert.equal(key, 0x4E);
+        assert.equal(shiftFlags, ShiftFlags.ISVIRTUALKEY|ShiftFlags.LCTRLFLAG);
+      });
+      it("can handle a CTRL virtual key", () => {
+        tokenBuffer             = stringToTokenBuffer('[CTRL K_N]');
+        virtualKeyRule.parse(tokenBuffer, tmpNode);
+        const virtualKeyNode    = tmpNode.getSoleChild();
+        const [key, shiftFlags] = builder['processVirtualKey'](virtualKeyNode);
+        assert.equal(key, 0x4E);
+        assert.equal(shiftFlags, ShiftFlags.ISVIRTUALKEY|ShiftFlags.K_CTRLFLAG);
+      });
+      it("can handle a LALT virtual key", () => {
+        tokenBuffer             = stringToTokenBuffer('[LALT K_N]');
+        virtualKeyRule.parse(tokenBuffer, tmpNode);
+        const virtualKeyNode    = tmpNode.getSoleChild();
+        const [key, shiftFlags] = builder['processVirtualKey'](virtualKeyNode);
+        assert.equal(key, 0x4E);
+        assert.equal(shiftFlags, ShiftFlags.ISVIRTUALKEY|ShiftFlags.LALTFLAG);
+      });
+      it("can handle a ALT virtual key", () => {
+        tokenBuffer             = stringToTokenBuffer('[ALT K_N]');
+        virtualKeyRule.parse(tokenBuffer, tmpNode);
+        const virtualKeyNode    = tmpNode.getSoleChild();
+        const [key, shiftFlags] = builder['processVirtualKey'](virtualKeyNode);
+        assert.equal(key, 0x4E);
+        assert.equal(shiftFlags, ShiftFlags.ISVIRTUALKEY|ShiftFlags.K_ALTFLAG);
+      });
+      it("can handle a two-modifier virtual key", () => {
+        tokenBuffer             = stringToTokenBuffer('[SHIFT CTRL K_N]');
+        virtualKeyRule.parse(tokenBuffer, tmpNode);
+        const virtualKeyNode    = tmpNode.getSoleChild();
+        const [key, shiftFlags] = builder['processVirtualKey'](virtualKeyNode);
+        assert.equal(key, 0x4E);
+        assert.equal(shiftFlags, ShiftFlags.ISVIRTUALKEY|ShiftFlags.K_SHIFTFLAG|ShiftFlags.K_CTRLFLAG);
+      });
+    });
     describe("KmxBuilder.buildBegins", () => {
       beforeEach(() => {
         root = new ASTNode();
@@ -396,3 +453,4 @@ export function stringToKmxBuilder(buffer: string): KmxBuilder {
   root              = parser.parse();
   return new KmxBuilder(root);
 }
+
