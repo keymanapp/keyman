@@ -1,5 +1,9 @@
 # Keyman Version History
 
+## 19.0.337 beta 2026-12-17
+
+* chore(developer): mark `build.sh` files as executable (#17127)
+
 ## 19.0.336 beta 2026-12-15
 
 * feat(windows): add cs pinyin imx dll for sigining (#17054)
