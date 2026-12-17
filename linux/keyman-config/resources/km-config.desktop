@@ -11,4 +11,4 @@ StartupNotify=true
 Categories=Settings;
 Keywords=keyman;keyboard;input;
 X-Desktop-File-Install-Version=0.21
-MimeType=application/x-kmp;x-scheme-handler/x-kmp;application/keyman;x-scheme-handler/keyman
+MimeType=application/x-kmp;application/vnd.keyman.kmp+zip;x-scheme-handler/x-kmp;application/keyman;x-scheme-handler/keyman
