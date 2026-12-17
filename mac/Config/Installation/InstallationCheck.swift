@@ -349,11 +349,11 @@ public class InstallationCheck {
     // We just requested accessibility, but it is possible that it had already been triggered earlier,
     // but it was not granted by the user. There is no way to detect this.
     // In this scenario, the System Settings will not be opened in response to the new request.
-    // To prevent it not opening at all, wait 3 seconds, and check whether the System Settings is open
+    // To prevent it not opening at all, wait 2 seconds, and check whether the System Settings is open
     // If not, then open it automatically.
     
     Task { @MainActor [inputMethodUtil] in
-      try? await Task.sleep(for: .seconds(3))
+      try? await Task.sleep(for: .seconds(2))
       
       if inputMethodUtil.isSystemSettingsOpen() {
         Logger.app.debug("handleAccessibilityRequestComplete: System Settings already open")
