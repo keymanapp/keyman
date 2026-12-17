@@ -25,9 +25,13 @@ function importEnvironment() {
     buildError "KEYMAN_ROOT is not defined.  Recommendation:  define it as a project-wide \"user-defined\" Build Setting for the \"$PROJECT_NAME\" project."
     exit 1
   else
-    # As defined within mac.inc.sh, which this script does NOT call.  (It was already called externally.)
+    # As defined within mac.inc.sh, which this script does NOT call.  (It is
+    # called externally by our build scripts, though not by in-IDE Xcode
+    # builds.)
     ENVIRONMENT_SH="$KEYMAN_ROOT/resources/build/mac/xcode-environment.inc.sh"
-    . "$ENVIRONMENT_SH"
+    if [ -f "${ENVIRONMENT_SH}" ]; then
+      . "$ENVIRONMENT_SH"
+    fi
   fi
 }
 
@@ -82,9 +86,13 @@ function phaseSetBundleVersions() {
   echo "phaseSetBundleVersions: Setting CFBundleShortVersionString to $KEYMAN_VERSION for $APP_PLIST"
   /usr/libexec/Plistbuddy -c "Set :CFBundleShortVersionString $KEYMAN_VERSION" "$APP_PLIST"
 
-  if [ ! -z "${SENTRY_DSN_KEYMAN_IOS:-}" ]; then
-    echo "phaseSetBundleVersions: Setting KeymanSentryDSN to ${SENTRY_DSN_KEYMAN_IOS:-} for $APP_PLIST"
-    /usr/libexec/Plistbuddy -c "Set :KeymanSentryDSN ${SENTRY_DSN_KEYMAN_IOS:-}" "$APP_PLIST"
+  # If the DSN key is specified and an entry for it exists in the Plist.
+  # FirstVoices builds do not yet include the key in their app Plist (and do not integrate Sentry)
+  if [! -z "${SENTRY_DSN_KEYMAN_IOS:-}" ]; then
+    if /usr/libexec/Plistbuddy -c "Print :KeymanSentryDSN" "$PLIST" &>/dev/null ; then
+      echo "phaseSetBundleVersions: Setting KeymanSentryDSN to ${SENTRY_DSN_KEYMAN_IOS:-} for $APP_PLIST"
+      /usr/libexec/Plistbuddy -c "Set :KeymanSentryDSN ${SENTRY_DSN_KEYMAN_IOS:-}" "$APP_PLIST"
+    fi
   fi
 
   /usr/libexec/Plistbuddy -c "Print" "$APP_PLIST"
