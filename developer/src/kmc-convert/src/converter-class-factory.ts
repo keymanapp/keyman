@@ -3,11 +3,13 @@
  *
  * Lists all the available converters and finds matching converter
  */
-import { KeylayoutToKmnConverter } from './keylayout-to-kmn/keylayout-to-kmn-converter.js';
+import { KeylayoutToKmnConverter } from './kmc-convert-convert/keylayout-to-kmn-converter.js';
+import { XkbToKmnConverter } from './kmc-convert-convert/xkb-to-kmn-converter.js';
 import { KvkToKvksConverter } from './kvk-to-kvks/kvk-to-kvks-converter.js';
 
 const converters = [
   KeylayoutToKmnConverter,
+  XkbToKmnConverter,
   KvkToKvksConverter,
 ];
 

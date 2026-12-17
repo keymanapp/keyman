@@ -8,8 +8,8 @@
  */
 
 import { CompilerCallbacks, CompilerOptions, Keylayout } from "@keymanapp/developer-utils";
-import { KmnFileWriter } from './kmn-file-writer.js';
-import { KeylayoutFileReader } from './keylayout-file-reader.js';
+import { KmnFileWriter } from '../kmc-convert-write/kmn-file-writer.js';
+import { KeylayoutFileReader } from '../kmc-convert-read/keylayout-file-reader.js';
 import { ConverterMessages } from '../converter-messages.js';
 import { ConverterResult, ConverterToKmnResult } from "../main.js";
 import { ConverterInterface } from "../converter-interface.js";
@@ -20,8 +20,8 @@ import { ConverterInterface } from "../converter-interface.js";
  */
 export interface ProcessedData {
 
-  keylayoutFilename: string;
-  kmnFilename: string;
+  in_filename: string;
+  out_filename: string;
   modifiers: string[][];
   rules: Rule[];
 };
@@ -55,7 +55,7 @@ export interface ActionStateOutput {
  */
 export class Rule {
   constructor(
-    public readonly ruleType: string,             /* C0, C1, C2, C3, or C4 */
+    public readonly ruleType: string,             /* C0, C1, C2 or C3 */
 
     public readonly modifierPrevDeadkey: string,  /* first key used by C3 rules*/
     public readonly prevDeadkey: string,
@@ -67,9 +67,9 @@ export class Rule {
     public idDeadkey: number,
     public uniqueDeadkey: number,
 
-    public readonly modifierKey: string,          /* third key used by C0,C1,C2,C3,C4 rules*/
+    public readonly modifierKey: string,          /* third key used by C0,C1,C2,C3 rules*/
     public readonly key: string,
-    public readonly output: Uint8Array,           /* output used by C0,C1,C2,C3,C4 rules*/
+    public readonly output: Uint8Array,           /* output used by C0,C1,C2,C3 rules*/
   ) { }
 
 }
@@ -129,15 +129,15 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
     }
     const result: ConverterToKmnResult = {
       artifacts: {
-        defaultOutput: { data: null, filename: processedData.kmnFilename },
-        kmn: { data: outputKmn, filename: processedData.kmnFilename }
+        defaultOutput: { data: null, filename: processedData.out_filename },
+        kmn: { data: outputKmn, filename: processedData?.out_filename ?? '' }
       }
     };
     return result;
   }
 
   /**
-   * @brief  member function to read filename and behaviorof a json object into a ProcessedData
+   * @brief  member function to read filename and behavior of a json object into a ProcessedData
    * @param  jsonObj containing filename, behaviorand rules of a json object
    * @return an ProcessedData containing all data ready to print out
    */
@@ -150,8 +150,8 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
 
     // dataObject for all relevant data
     const dataObject: ProcessedData = {
-      keylayoutFilename: "",
-      kmnFilename: "",
+      in_filename: "",
+      out_filename: "",
       modifiers: [],
       rules: []
     };
@@ -169,11 +169,11 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
     }
 
     // fill dataObject with filenames, behaviors and (initialized) rules
-    dataObject.keylayoutFilename = inputfilename;
+    dataObject.in_filename = inputfilename;
     if (!outputFilename)
-      dataObject.kmnFilename = inputfilename.replace(/\.keylayout$/, '.kmn');
+      dataObject.out_filename = inputfilename.replace(/\.keylayout$/, '.kmn');
     else
-      dataObject.kmnFilename = outputFilename;
+      dataObject.out_filename = outputFilename;
     dataObject.modifiers = modifierBehavior;  // ukelele uses behaviors e.g. 18 modifiersCombinations in 8 KeyMapSelect(behaviors)
     dataObject.rules = rules;
 
@@ -244,7 +244,6 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
               rules.push(ruleObj);
             }
           }
-
           else if (jsonObj.keyboard.keyMapSet[0].keyMap[i].key[j]['output'] !== undefined) {
 
             // loop modifiers
@@ -272,7 +271,6 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
                 rules.push(ruleObj);
               }
             }
-
           }
           else if (jsonObj.keyboard.keyMapSet[0].keyMap[i].key[j]['action'] !== undefined) {
 
@@ -689,10 +687,10 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
       }
       else if (modifierUppercase === 'ANYOPTION' || modifierUppercase === 'OPTION') {
         kmnModifier.push("RALT");
-      }
-      // to enable the use of other modifiers (leave upper/lowecase as in .keylayout)
-      // e.g. 'shift command' -> 'NCAPS SHIFT command'; 'wrongModifierName' -> 'wrongModifierName'
-      else {
+      } else {
+        // to enable the use of other modifiers (leave upper/lowecase as in .keylayout)
+        // e.g. 'shift command' -> 'NCAPS SHIFT command'; 'wrongModifierName' -> 'wrongModifierName'
+
         if (!this.isAcceptableKeymanModifier(modifier))
           kmnModifier.push(modifier);
       }
@@ -734,7 +732,6 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
     }
     return true;
   }
-
   /**
    * @brief  member function to map Ukelele keycodes to Windows Keycodes
    * @param  pos Ukelele (=mac) keycodes
@@ -791,7 +788,7 @@ export class KeylayoutToKmnConverter implements ConverterInterface {
       "K_M"          /* M */,
       "K_PERIOD"     /* . */,
       "K_oE2"        /* \ */,   // 48 for ANSI  correct??
-      "K_SPACE"      /* \ */
+      "K_SPACE"      /*   */
     ];
 
     if (!(pos >= 0 && pos <= 0x31) || (pos === null) || (pos === undefined)) {
