@@ -226,6 +226,42 @@ describe("Tree Construction Tests", () => {
         assert.isTrue(root.hasChildrenOfType(NodeType.VERSION));
       });
     });
+    describe("ASTNode.hasAllChildrenOfType()", () => {
+      beforeEach(() => {
+        initVariables();
+      });
+      it("can handle a null type", () => {
+        root.addChildren([copyright, version]);
+        assert.isFalse(root.hasAllChildrenOfType(null));
+      });
+      it("can handle if there are no children", () => {
+        assert.isFalse(root.hasAllChildrenOfType(NodeType.BITMAP));
+      });
+      it("can handle if there are non-matching children", () => {
+        root.addChildren([copyright, version]);
+        assert.isFalse(root.hasAllChildrenOfType(NodeType.BITMAP));
+      });
+      it("can handle muliple non-matching children", () => {
+        root.addChildren([copyright, version]);
+        assert.isFalse(root.hasAllChildrenOfType(NodeType.BITMAP));
+      });
+      it("can handle muliple matching children, but one non-matching", () => {
+        root.addChildren([bitmap, bitmap, version]);
+        assert.isFalse(root.hasAllChildrenOfType(NodeType.BITMAP));
+      });
+      it("can handle one matching children, but multiple non-matching", () => {
+        root.addChildren([bitmap, copyright, version]);
+        assert.isFalse(root.hasAllChildrenOfType(NodeType.BITMAP));
+      });
+      it("can handle one matching child", () => {
+        root.addChildren([bitmap]);
+        assert.isTrue(root.hasAllChildrenOfType(NodeType.BITMAP));
+      });
+      it("can handle multiple matching child", () => {
+        root.addChildren([bitmap, bitmap]);
+        assert.isTrue(root.hasAllChildrenOfType(NodeType.BITMAP));
+      });
+    });
     describe("ASTNode.hasSoleChild()", () => {
       beforeEach(() => {
         initVariables();

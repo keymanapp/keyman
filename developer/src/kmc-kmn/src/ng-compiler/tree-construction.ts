@@ -141,6 +141,16 @@ export class ASTNode {
   }
 
   /**
+   * Check if this node has children that are all of a given type.
+   *
+   * @param requiredType the required type
+   * @returns true if there are children and they are all of the required type
+   */
+  public hasAllChildrenOfType(requiredType: NodeType): boolean  {
+    return this.hasChildren() && (this.numberOfChildrenOfType(requiredType) == this.numberOfChildren());
+  }
+
+  /**
    * Check if this node has one and only one child.
    *
    * @returns true if there is one and only one child

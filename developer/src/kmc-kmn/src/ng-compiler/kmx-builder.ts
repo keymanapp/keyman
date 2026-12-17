@@ -294,12 +294,26 @@ export class KmxBuilder {
 
   private processRhsNode(rhsNode: ASTNode): string {
     let dpOutput = '';
-    if (rhsNode.hasSoleChild() && rhsNode.hasSoleChildOfType(NodeType.STRING)) {
-      dpOutput = this.stripQuoteMarks(rhsNode.getTextOfType(NodeType.STRING));
-    } else if (rhsNode.hasSoleChild() && rhsNode.hasSoleChildOfType(NodeType.BEEP)) {
-      dpOutput = `${U_CODE_SENTINEL}${U_CODE_BEEP}`;
+    if (rhsNode.hasSoleChild()) {
+      if (rhsNode.hasSoleChildOfType(NodeType.STRING)) {
+        dpOutput = this.stripQuoteMarks(rhsNode.getTextOfType(NodeType.STRING));
+      } else if (rhsNode.hasSoleChildOfType(NodeType.BEEP)) {
+        dpOutput = `${U_CODE_SENTINEL}${U_CODE_BEEP}`;
+      } else if (rhsNode.hasSoleChildOfType(NodeType.U_CHAR)) {
+        dpOutput = this.unicodeToChar(rhsNode.getTextOfType(NodeType.U_CHAR));
+      }
+    } else {
+      if (rhsNode.hasAllChildrenOfType(NodeType.U_CHAR)) {
+        dpOutput = rhsNode.getChildren()
+          .map(child => this.unicodeToChar(child.getText()))
+          .join('');
+      }
     }
     return dpOutput;
+  }
+
+  private unicodeToChar(code: string): string {
+    return String.fromCodePoint(parseInt(code.substring(2), 16));
   }
 
   private processVirtualKey(virtualKeyNode: ASTNode): [number, number] {
