@@ -1,5 +1,20 @@
 # Keyman Version History
 
+## 19.0.336 beta 2026-12-15
+
+* feat(windows): add cs pinyin imx dll for sigining (#17054)
+* fix(windows): add manual check arg to handlecheck (#17116)
+* chore(windows): add conditional compile arm64 calldll.cpp (#16932)
+
+## 19.0.335 beta 2026-12-14
+
+* chore(windows): rename samples to imx to prepare (#17055)
+
+## 19.0.334 beta 2026-12-11
+
+* fix(web): improve `preprocessKeyboardEvent` for `keydown` event (#17012)
+* fix(ios): remove InputBackground color-definition requirement from engine (#17093)
+
 ## 19.0.333 beta 2026-12-10
 
 * fix(web): fix tokenization-transition handling of inputs spanning multiple tokens (#17084)
