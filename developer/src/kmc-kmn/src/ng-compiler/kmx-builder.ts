@@ -27,13 +27,15 @@ export class KmxBuilder {
   private keyStringIndex         = 0;
   private readonly storeHandlers = new Map<NodeType, (storeNode: ASTNode) => void>([
     //TODO-NG-COMPILER: all the other system stores and normal stores
-    [NodeType.CAPSALWAYSOFF,  this.capsAlwaysOffHandler.bind(this) ],
-    [NodeType.CAPSONONLY,     this.capsOnOnlyHandler.bind(this)    ],
-    [NodeType.HOTKEY,         this.hotkeyHandler.bind(this)        ],
-    [NodeType.NAME,           this.nameHandler.bind(this)          ],
-    [NodeType.SHIFTFREESCAPS, this.shiftFreesCapsHandler.bind(this)],
-    [NodeType.VERSION,        this.versionHandler.bind(this)       ],
+    [NodeType.CAPSALWAYSOFF,  this.capsAlwaysOffHandler.bind(this)  ],
+    [NodeType.CAPSONONLY,     this.capsOnOnlyHandler.bind(this)     ],
+    [NodeType.HOTKEY,         this.hotkeyHandler.bind(this)         ],
+    [NodeType.MNEMONICLAYOUT, this.mnemonicLayoutHandler.bind(this) ],
+    [NodeType.NAME,           this.nameHandler.bind(this)           ],
+    [NodeType.SHIFTFREESCAPS, this.shiftFreesCapsHandler.bind(this) ],
+    [NodeType.VERSION,        this.versionHandler.bind(this)        ],
   ]);
+  //private mnemonic               = false;
 
   /**
    * Construct a KmxBuilder
@@ -107,7 +109,6 @@ export class KmxBuilder {
     //TODO-NG-COMPILER: include code to handle HOTKEY_HEADER
     //TODO-NG-COMPILER: code to handle anything but a single virtual key argument
     const hotKeyName     = storeNode.getText();
-    const source         = storeNode.getTextOfType(NodeType.SOURCE);
     const virtualKeyNode = storeNode.getSoleChildOfType(NodeType.VIRTUAL_KEY);
     if (virtualKeyNode) {
       const keyCodeName   = virtualKeyNode.getTextOfType(NodeType.KEY_CODE);
@@ -127,7 +128,15 @@ export class KmxBuilder {
         }
       }
     }
-    this.addCompStore(DwSystemID.TSS_HOTKEY, hotKeyName, this.stripQuoteMarks(source));
+    this.addCompStore(DwSystemID.TSS_HOTKEY, hotKeyName, this.model.dwHotKey.toString());
+  }
+
+  private mnemonicLayoutHandler(storeNode: ASTNode): void {
+    const mnemonicLayoutName   = storeNode.getText();
+    const mnemonicLayoutString = this.stripQuoteMarks(storeNode.getTextOfType(NodeType.STRING));
+    //TODO-NG-COMPILER: error for invalid or no value
+    //this.mnemonic = true;
+    this.addCompStore(DwSystemID.TSS_MNEMONIC, mnemonicLayoutName, mnemonicLayoutString);
   }
 
   private nameHandler(storeNode: ASTNode): void {

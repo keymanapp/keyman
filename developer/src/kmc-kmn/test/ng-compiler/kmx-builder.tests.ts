@@ -107,7 +107,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&hotkey) [K_A]');
         builder['buildStores']();
         assert.equal(builder['model'].dwHotKey, 0x41);
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', '[K_A]'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', String(0x41)));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&hotkey'), 0);
       });
@@ -115,7 +115,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&hotkey) [ALT K_A]');
         builder['buildStores']();
         assert.equal(builder['model'].dwHotKey, 0x10041); // K_A|DwHotKey.HK_ALT
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', '[ALT K_A]'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', String(0x10041)));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&hotkey'), 0)
       });
@@ -123,7 +123,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&hotkey) [CTRL K_A]');
         builder['buildStores']();
         assert.equal(builder['model'].dwHotKey, 0x20041); // K_A|DwHotKey.HK_CTRL
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', '[CTRL K_A]'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', String(0x20041)));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&hotkey'), 0);
       });
@@ -131,7 +131,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&hotkey) [SHIFT K_A]');
         builder['buildStores']();
         assert.equal(builder['model'].dwHotKey, 0x40041); // K_A|DwHotKey.HK_SHIFT
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', '[SHIFT K_A]'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', String(0x40041)));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&hotkey'), 0);
       });
@@ -139,7 +139,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&hotkey) "[K_A]"');
         builder['buildStores']();
         assert.equal(builder['model'].dwHotKey, 0x41); // K_A
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', '[K_A]'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', String(0x41)));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&hotkey'), 0);
       });
@@ -147,7 +147,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&hotkey) ""');
         builder['buildStores']();
         assert.equal(builder['model'].dwHotKey, 0x0);
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', ''));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', String(0x0)));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&hotkey'), 0)
       });
@@ -155,7 +155,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&hotkey)');
         builder['buildStores']();
         assert.equal(builder['model'].dwHotKey, 0x0);
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', ''));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', String(0x0)));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&hotkey'), 0);
       });
@@ -163,7 +163,7 @@ describe("KmxBuilder Tests", () => {
         const builder = stringToKmxBuilder('store(&hotkey) [K_XXX]');
         builder['buildStores']();
         assert.equal(builder['model'].dwHotKey, 0x0);
-        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', '[K_XXX]'));
+        assert.isTrue(compStoreMatch(builder, DwSystemID.TSS_HOTKEY, '&hotkey', String(0x0)));
         assert.equal(builder['model'].cxStoreArray, 1);
         assert.equal(builder['model'].storeNames.get('&hotkey'), 0);
       });
@@ -298,8 +298,8 @@ describe("KmxBuilder Tests", () => {
       if (!existsSync(PATH_TO_BASELINE)) {
         this.skip();
       }
-      baselineKeyboardNames().slice(0,3).forEach((name) => {
-        const buffer  = readFile(`${PATH_TO_BASELINE}${name}.kmn`);
+      baselineKeyboardNames().slice(0,4).forEach((name) => {
+        const buffer  =readFile(`${PATH_TO_BASELINE}${name}.kmn`);
         tokenBuffer   = stringToTokenBuffer(buffer);
         const parser  = new Parser(tokenBuffer);
         root          = parser.parse();
