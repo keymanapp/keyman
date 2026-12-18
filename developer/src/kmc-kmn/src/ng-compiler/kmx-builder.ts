@@ -7,7 +7,7 @@
  */
 
 import { ASTNode } from './tree-construction.js';
-import { DwFileVersion, DwSystemID, DW_FILE_VERSION_MAP, KMX_FILEID_COMPILED, DwFlags, DwHotKey, VKEY_NAME_MAP, U_CODE_SENTINEL, U_CODE_NUL, U_CODE_BEEP, ShiftFlags } from './kmx-constants.js';
+import { DwFileVersion, DwSystemID, DW_FILE_VERSION_MAP, KMX_FILEID_COMPILED, DwFlags, DwHotKey, VKEY_NAME_MAP, U_CODE_SENTINEL, U_CODE_NUL, U_CODE_BEEP, ShiftFlags, U_CODE_CONTEXT } from './kmx-constants.js';
 import { NodeType } from './node-type.js';
 import { VKeyName } from './kmx-constants.js'
 
@@ -238,8 +238,8 @@ export class KmxBuilder {
           lhsNode.hasSoleChildOfType(NodeType.NUL) &&
           lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE)) {
         // e.g. nul + 'a' > 'b'
-        const keyStrokeNode              = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE);
-        const [key, shiftFlags, lineNum] = this.processKeyStroke(keyStrokeNode);
+        const keystrokeNode              = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE);
+        const [key, shiftFlags, lineNum] = this.processKeystroke(keystrokeNode);
         const dpOutput                   = this.processRhsNode(rhsNode);
         const dpContext                  = `${U_CODE_SENTINEL}${U_CODE_NUL}`;
         this.addCompKey(key, lineNum, shiftFlags, dpOutput, dpContext);
@@ -250,8 +250,8 @@ export class KmxBuilder {
           lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT).hasSoleChildOfType(NodeType.STRING) &&
           lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE)) {
         // e.g. 'b' + 'a' > 'c'
-        const keyStrokeNode              = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE);
-        const [key, shiftFlags, lineNum] = this.processKeyStroke(keyStrokeNode);
+        const keystrokeNode              = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE);
+        const [key, shiftFlags, lineNum] = this.processKeystroke(keystrokeNode);
         const dpOutput                   = this.processRhsNode(rhsNode);
         const inputContextNode           = lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT);
         const dpContext                  = this.stripQuoteMarks(inputContextNode.getTextOfType(NodeType.STRING));
@@ -260,8 +260,8 @@ export class KmxBuilder {
           lhsNode.hasSoleChild() &&
           lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE)) {
         // e.g. + 'a' > 'd'
-        const keyStrokeNode              = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE);
-        const [key, shiftFlags, lineNum] = this.processKeyStroke(keyStrokeNode);
+        const keystrokeNode              = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE);
+        const [key, shiftFlags, lineNum] = this.processKeystroke(keystrokeNode);
         const dpOutput                   = this.processRhsNode(rhsNode);
         this.addCompKey(key, lineNum, shiftFlags, dpOutput, '');
       }
@@ -269,17 +269,17 @@ export class KmxBuilder {
     return [dpMatch, dpNoMatch];
   }
 
-  private processKeyStroke(keyStrokeNode: ASTNode):  [number, number, number] {
+  private processKeystroke(keystrokeNode: ASTNode):  [number, number, number] {
     let [key, shiftFlags, lineNum] = [0x0, 0x0, 0x0];
-    if (keyStrokeNode.hasSoleChild()) {
-      if (keyStrokeNode.hasSoleChildOfType(NodeType.STRING)) {
+    if (keystrokeNode.hasSoleChild()) {
+      if (keystrokeNode.hasSoleChildOfType(NodeType.STRING)) {
         //TODO-NG-COMPILER: check key is single character
-        const keyStringNode  = keyStrokeNode.getSoleChildOfType(NodeType.STRING);
+        const keyStringNode  = keystrokeNode.getSoleChildOfType(NodeType.STRING);
         const keyString      = this.stripQuoteMarks(keyStringNode.getText());
         key                  = keyString.charCodeAt(0);
         lineNum              = keyStringNode.token.lineNum
-      } else if (keyStrokeNode.hasSoleChildOfType(NodeType.VIRTUAL_KEY)) {
-        const virtualKeyNode = keyStrokeNode.getSoleChildOfType(NodeType.VIRTUAL_KEY);
+      } else if (keystrokeNode.hasSoleChildOfType(NodeType.VIRTUAL_KEY)) {
+        const virtualKeyNode = keystrokeNode.getSoleChildOfType(NodeType.VIRTUAL_KEY);
         [key, shiftFlags]    = this.processVirtualKey(virtualKeyNode);
         const keyCodeNode    = virtualKeyNode.getSoleChildOfType(NodeType.KEY_CODE);
         lineNum              = keyCodeNode.token.lineNum
@@ -289,23 +289,26 @@ export class KmxBuilder {
   }
 
   private processRhsNode(rhsNode: ASTNode): string {
-    let dpOutput = '';
-    if (rhsNode.hasSoleChild()) {
-      if (rhsNode.hasSoleChildOfType(NodeType.STRING)) {
-        dpOutput = this.stripQuoteMarks(rhsNode.getTextOfType(NodeType.STRING));
-      } else if (rhsNode.hasSoleChildOfType(NodeType.BEEP)) {
-        dpOutput = `${U_CODE_SENTINEL}${U_CODE_BEEP}`;
-      } else if (rhsNode.hasSoleChildOfType(NodeType.U_CHAR)) {
-        dpOutput = this.unicodeToChar(rhsNode.getTextOfType(NodeType.U_CHAR));
+    //TODO-NG-COMPILER:  if present, check CONTEXT is first child
+    return rhsNode.getChildren()
+      .map(child => this.processOutputStatement(child))
+      .join('')
+  }
+
+  private processOutputStatement(node: ASTNode): string {
+    let output = '';
+    if (node.nodeType === NodeType.CONTEXT) {
+      if (!node.hasChildren()) {
+        output = `${U_CODE_SENTINEL}${U_CODE_CONTEXT}`;
       }
-    } else {
-      if (rhsNode.hasAllChildrenOfType(NodeType.U_CHAR)) {
-        dpOutput = rhsNode.getChildren()
-          .map(child => this.unicodeToChar(child.getText()))
-          .join('');
-      }
+    } else if (node.nodeType === NodeType.STRING) {
+      output = this.stripQuoteMarks(node.getText());
+    } else if (node.nodeType === NodeType.U_CHAR) {
+      output = this.unicodeToChar(node.getText());
+    } else if (node.nodeType === NodeType.BEEP) {
+      output = `${U_CODE_SENTINEL}${U_CODE_BEEP}`;
     }
-    return dpOutput;
+    return output;
   }
 
   private unicodeToChar(code: string): string {
