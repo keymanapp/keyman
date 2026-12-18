@@ -464,6 +464,16 @@ export function determineSuggestionAlignment(
 /**
  * Given two ContextTokenizations related by context transition, this function
  * determines the tail-end range of the tokenization affected by the transition.
+ *
+ * Precondition + related assumptions:
+ * - the two contexts should relate to one another via edit, without an
+ *   intermediate context reset.
+ * - Once the first common token is found (if it exists), all tokens in common
+ *   should be found, in the same order, until the last such token is found.
+ * - No replacements or reordering should occur within the section holding the
+ *   common subsequence.
+ * - Tokens may differ both before and after the common subsequence.
+ *
  * @param userContextTokenization
  * @param variantForSuggestions
  * @returns
