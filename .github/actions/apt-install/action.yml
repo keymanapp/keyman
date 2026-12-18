@@ -12,8 +12,21 @@ runs:
     - name: Install packages
       shell: bash
       run: |
+        retry() {
+          local retries=10
+          for ((i = 0; i < retries; i++)); do
+            if "$@"; then
+              return 0
+            elif (( i + 1 == retries )); then
+              echo "Attempt $((i + 1))/${retries} failed! Exiting..."
+              return 1
+            fi
+            echo "Attempt $((i + 1))/${retries} failed! Trying again..."
+            sleep 1
+          done
+        }
         export DEBIAN_FRONTEND=noninteractive
         export DEBIAN_PRIORITY=critical
         export DEBCONF_NOWARNINGS=yes
-        sudo apt-get update
-        sudo apt-get install -q -y ${{ inputs.packages }}
+        retry sudo apt-get update
+        retry sudo apt-get install -q -y ${{ inputs.packages }}

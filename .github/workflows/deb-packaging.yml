@@ -204,6 +204,15 @@ jobs:
         # Remove .NET SDKs (frees 4.0 GB)
         sudo rm -rf /usr/share/dotnet
 
+    - name: Checkout apt-install action
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      with:
+        ref: '${{ github.event.client_payload.buildSha }}'
+        fetch-depth: 1
+        sparse-checkout: .github/actions/apt-install/action.yml
+        sparse-checkout-cone-mode: false
+        path: ${{ github.workspace }}/keyman/
+
     - name: Download Source Artifacts
       uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
       with:
@@ -218,9 +227,9 @@ jobs:
         merge-multiple: true
 
     - name: Install dependencies
-      run: |
-        sudo apt update
-        sudo DEBIAN_FRONTEND=noninteractive apt-get -q -y install autopkgtest qemu-system qemu-utils autodep8 genisoimage python3-distro-info
+      uses: ./keyman/.github/actions/apt-install
+      with:
+        packages: autopkgtest qemu-system qemu-utils autodep8 genisoimage python3-distro-info
 
     - name: Build test image
       run: |
@@ -261,13 +270,19 @@ jobs:
     if: github.event.client_payload.isTestBuild == 'false'
 
     steps:
+    - name: Checkout apt-install action
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      with:
+        ref: '${{ github.event.client_payload.buildSha }}'
+        fetch-depth: 1
+        sparse-checkout: .github/actions/apt-install/action.yml
+        sparse-checkout-cone-mode: false
+        path: ${{ github.workspace }}/keyman/
+
     - name: Install dput
-      run: |
-        export DEBIAN_FRONTEND=noninteractive
-        export DEBIAN_PRIORITY=critical
-        export DEBCONF_NOWARNINGS=yes
-        sudo apt-get update
-        sudo apt-get install -q -y dput rsync
+      uses: ./keyman/.github/actions/apt-install
+      with:
+        packages: dput rsync
 
     - name: Setup .dput.cf
       run: |

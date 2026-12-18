@@ -33,9 +33,9 @@ ba_linux_check_and_install_packages() {
   done
 
   if [[ -n "${TOINSTALL}" ]]; then
-    sudo apt-get update
+    try_multiple_times sudo apt-get update
     # shellcheck disable=SC2086
-    sudo DEBIAN_FRONTEND="noninteractive" apt-get install -qy ${TOINSTALL}
+    try_multiple_times sudo DEBIAN_FRONTEND="noninteractive" apt-get install -qy ${TOINSTALL}
   fi
   builder_echo end "check and install packages" success "Finished checking and installing packages"
 }
