@@ -317,7 +317,7 @@ export class KmxBuilder {
     let output = '';
     if (node.nodeType === NodeType.USE) {
       const groupName      = node.getTextOfType(NodeType.GROUPNAME);
-      const groupNameIndex = this.model.groupNames.get(groupName);
+      const groupNameIndex = this.model.groupNames.get(groupName) + 1; // 1-indexed
       output = `${U_CODE_SENTINEL}${U_CODE_USE}${groupNameIndex}`;
     } else if (node.nodeType === NodeType.CONTEXT) {
       if (!node.hasChildren()) {
