@@ -618,6 +618,25 @@ public class InstallationContainer : ObservableObject {
   }
   
   /**
+   * Open System Settings to Keyboard > Input Sources
+   *
+   * This is 'reliable' because it kills System Settings first if it is open, and reopens it
+   */
+  public func openSystemSettingsInputSourcesReliably() {
+    self.inputMethodUtil.openSystemSettingsPaneReliably(urlString: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?InputSources")
+  }
+
+  /**
+   * Open System Settings to the Privacy & Security > Accessibility
+   * In macOS 27 Golden Gate, this pane is renamed from Accessibility to 'Device Control and Data Access'
+   *
+   * This is 'reliable' because it kills System Settings first if it is open, and reopens it
+   */
+  public func openSystemSettingsAccessibilityReliably() {
+    self.inputMethodUtil.openSystemSettingsPaneReliably(urlString: "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility")
+  }
+
+  /**
    * used to report on some current state
    */
   public func debug() {
@@ -849,7 +868,7 @@ public class InstallationContainer : ObservableObject {
   }
   
   /**
-   * returned by the function below to indicate the result when attempting to move the config app to the trash 
+   * returned by the function below to indicate the result when attempting to move the config app to the trash
    */
   enum FinderTrashResult {
     case success

@@ -9,15 +9,6 @@
 import SwiftUI
 import AppKit
 
-/**
- * navigate directly to System Settings > Privacy & Security > Accessibility
- * For macOS 27 Golden Gate, this pane is renamed from 'Accessibility' to 'Device Control and Data Access'
- */
-func openAccessibilitySettings() {
-  if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-    NSWorkspace.shared.open(url)
-  }
-}
 
 struct GrantAccessibiltyPermissionView: View {
   @EnvironmentObject var installation: InstallationContainer
@@ -31,8 +22,6 @@ struct GrantAccessibiltyPermissionView: View {
    * granted or not. If not granted, an error message will appear. If granted, the user will be moved to the next screen.
    */
   
-  // Tracks if the user clicked "Open Settings" (Enables the "Continue" button)
-  @State var openSettingsButtonPressed: Bool = false
   // Tracks if the app is currently running the background permission check
   @State var checkingPermission: Bool = false
   // Tracks if the user clicked "Continue" but permission is still missing
@@ -40,7 +29,13 @@ struct GrantAccessibiltyPermissionView: View {
   
   var body: some View {
     VStack {
-      Text("Grant Accessibility Permission")
+      Group {
+        if #available(macOS 27, *) {
+          Text("Grant Device Control and Data Access")
+        } else {
+          Text("Grant Accessibility")
+        }
+      }
         .font(.title)
         .bold()
         .frame(maxWidth: .infinity, alignment: .center)
@@ -55,11 +50,17 @@ struct GrantAccessibiltyPermissionView: View {
             .aspectRatio(contentMode: .fit)
             .padding(.bottom, 8)
           VStack(alignment: .leading, spacing: 8) {
-            Text("Ensure Keyman.app is set to provide it with necessary control in System Settings > Privacy & Security > Accessibility.")
-              .lineSpacing(6)
-              .lineLimit(2)
-              .fixedSize(horizontal: false, vertical: true) // prevents vertical compression
-              .foregroundStyle(.secondary)
+            Group {
+              if #available(macOS 27, *) {
+                Text("Go to **System Settings > Privacy & Security > Device Control and Data Access** and provide Keyman access.")
+              } else {
+                Text("Go to **System Settings > Privacy & Security > Accessibility** and provide Keyman access.")
+              }
+            }
+            .lineSpacing(6)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true) // prevents vertical compression
+            .foregroundStyle(.secondary)
           }
         }
       }
@@ -83,39 +84,32 @@ struct GrantAccessibiltyPermissionView: View {
           Text("Access has not been granted.")
             .foregroundStyle(Color.red)
             .padding(7)
-            .background(.thinMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         
-        Button {
-          if installation.currentTask()?.taskType == .requestAccess {
+        if installation.currentTask()?.taskType == .requestAccess {
+          Button("Open System Settings") {
             installation.executeCurrentInstallationTask()
-            openSettingsButtonPressed = true
-          } else {
-            openAccessibilitySettings()
-            openSettingsButtonPressed = true
           }
-        } label: {
-          Text("Open Settings")
-            .padding(.horizontal, 16)
-            .padding(.vertical, 4)
+          .buttonStyle(.borderedProminent)
+          .keyboardShortcut(.defaultAction)
+          
+          Button("Continue") {
+          }
+          .buttonStyle(.bordered)
+          .disabled(true)
+        } else {
+          Button("Open System Settings") {
+            installation.openSystemSettingsAccessibilityReliably()
+          }
+          .buttonStyle(.bordered)
+          
+          Button("Continue") {
+            installation.executeCurrentInstallationTask()
+          }
+          .buttonStyle(.borderedProminent)
+          .keyboardShortcut(.defaultAction)
+          .matchedGeometryEffect(id: "actionButton", in: namespace)
         }
-        .buttonStyle(.borderedProminent)
-        .tint(.blue)
-        .clipShape(Capsule())
-        .matchedGeometryEffect(id: "actionButton", in: namespace)
-        
-        Button {
-          // Trigger the system task to check for accessibility permission
-          checkingPermission = true
-          installation.executeCurrentInstallationTask()
-        } label: {
-          Text("Continue")
-            .padding(.horizontal, 16)
-            .padding(.vertical, 4)
-        }
-        .disabled(!openSettingsButtonPressed)
-        .clipShape(Capsule())
       }
     }
     // Triggered when the system confirms accessibility has been granted.

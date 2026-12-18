@@ -149,6 +149,9 @@ int checkAccessibility(void) {
   } else {
     os_log([KMLogs privacyLog], "does not have Accessibility, calling requestPostEventAccess");
     [self requestPostEventAccess];
+
+    [[NSDistributedNotificationCenter defaultCenter] postNotificationName:@"com.keyman.accessibility.request.complete" object:nil userInfo:nil deliverImmediately:YES];
+
     withCompletionHandler();
   }
 }

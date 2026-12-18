@@ -319,6 +319,52 @@ public class InstallationCheck {
   }
 
   /**
+   * called when `NSNotification.Name.accessibilityRequestComplete` is received
+   */
+  /*
+  @objc func handleAccessibilityRequestComplete(_ notification: Notification) {
+    Logger.app.debug("accessibilityRequestComplete message received from input method")
+
+    // We just requested accessibility, but it is possible that it had already been triggered earlier,
+    // but it was not granted by the user.
+    // In this case, the System Settings have not been opened yet in response to the new request.
+    // So, if System Settings are not yet open, open them now.
+    
+    guard self.inputMethodUtil.isSystemSettingsOpen() else {
+      Logger.app.debug("handleAccessibilityRequestComplete: opening System Settings")
+      self.inputMethodUtil.openSystemSettingsAccessibility()
+      return
+    }
+    
+    Logger.app.debug("handleAccessibilityRequestComplete: System Settings already open")
+  }
+   */
+
+  /**
+   * called when `NSNotification.Name.accessibilityRequestComplete` is received
+   */
+  @objc func handleAccessibilityRequestComplete(_ notification: Notification) {
+    Logger.app.debug("accessibilityRequestComplete message received from input method")
+    
+    // We just requested accessibility, but it is possible that it had already been triggered earlier,
+    // but it was not granted by the user. There is no way to detect this.
+    // In this scenario, the System Settings will not be opened in response to the new request.
+    // To prevent it not opening at all, wait 2 seconds, and check whether the System Settings is open
+    // If not, then open it automatically.
+    
+    Task { @MainActor [inputMethodUtil] in
+      try? await Task.sleep(for: .seconds(2))
+      
+      if inputMethodUtil.isSystemSettingsOpen() {
+        Logger.app.debug("handleAccessibilityRequestComplete: System Settings already open")
+      } else {
+        Logger.app.debug("handleAccessibilityRequestComplete: opening System Settings")
+        inputMethodUtil.openSystemSettingsAccessibility()
+      }
+    }
+  }
+
+  /**
    * Apply the accessibility result from either the input method response or the expired timer.
    * There are three scenarios where we may be using this result:
    *  1. to evaluate the installation steps needed for a new installation
@@ -399,6 +445,13 @@ public class InstallationCheck {
       self,
       selector: #selector(self.handleAccessibilityResponse(_:)),
       name: NSNotification.Name.accessibilityStateResponse,
+      object: nil // Observe notifications from any sender
+    )
+    
+    DistributedNotificationCenter.default().addObserver(
+      self,
+      selector: #selector(self.handleAccessibilityRequestComplete(_:)),
+      name: NSNotification.Name.accessibilityRequestComplete,
       object: nil // Observe notifications from any sender
     )
   }
