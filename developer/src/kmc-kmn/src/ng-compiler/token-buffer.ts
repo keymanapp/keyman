@@ -7,7 +7,7 @@
  */
 
 import { TokenType } from "./token-type.js";
-import { Token } from "./lexer.js";
+import { Lexer, Token } from "./lexer.js";
 
 /**
  * TokenBuffer adds additional methods to the Token array produced
@@ -69,4 +69,10 @@ export class TokenBuffer {
     }
     return text;
   }
+}
+
+export function stringToTokenBuffer(buffer: string): TokenBuffer {
+  const lexer  = new Lexer(buffer);
+  const tokens = lexer.parse();
+  return new TokenBuffer(tokens);
 }

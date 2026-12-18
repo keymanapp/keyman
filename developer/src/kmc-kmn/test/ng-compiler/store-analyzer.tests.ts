@@ -13,12 +13,11 @@ import { assert } from 'chai';
 import { NodeType } from "../../src/ng-compiler/node-type.js";
 import { ASTNode } from '../../src/ng-compiler/tree-construction.js';
 import { Rule } from '../../src/ng-compiler/recursive-descent.js';
-import { stringToTokenBuffer } from './kmn-analyzer.tests.js';
 import { CapsLockHeaderRule, DeadkeyNameRule, HeaderAssignRule, HeaderNameRule, NormalStoreNameRule } from '../../src/ng-compiler/store-analyzer.js';
 import { NormalStoreAssignRule, NormalStoreRule, ResetStoreRule, SetNormalStoreRule, SetSystemStoreRule } from '../../src/ng-compiler/store-analyzer.js';
 import { StoreNameRule, SystemStoreAssignRule, SystemStoreNameForSetRule } from '../../src/ng-compiler/store-analyzer.js';
 import { SystemStoreNameRule, SystemStoreRule } from '../../src/ng-compiler/store-analyzer.js';
-import { TokenBuffer } from './token-buffer.js';
+import { stringToTokenBuffer, TokenBuffer } from '../../src/ng-compiler/token-buffer.js';
 
 let tokenBuffer: TokenBuffer = null;
 let root: ASTNode = null;
@@ -77,8 +76,8 @@ describe("KMN Store Analyser Tests", () => {
       const casedkeysNode = root.getSoleChildOfType(NodeType.CASEDKEYS)
       assert.isNotNull(casedkeysNode);
       const children = casedkeysNode.getChildrenOfType(NodeType.VIRTUAL_KEY);
-      assert.equal(children[0].getSoleChild().getText(), 'K_A');
-      assert.equal(children[1].getSoleChild().getText(), 'K_B');
+      assert.equal(children[0].getSoleChildOfType(NodeType.KEY_CODE).getText(), 'K_A');
+      assert.equal(children[1].getSoleChildOfType(NodeType.KEY_CODE).getText(), 'K_B');
     });
     it("can parse correctly (casedkeys virtual key range)", () => {
       tokenBuffer = stringToTokenBuffer('store(&casedkeys) [K_A]..[K_C]');
@@ -88,8 +87,8 @@ describe("KMN Store Analyser Tests", () => {
       assert.isNotNull(casedkeysNode);
       const rangeNode = casedkeysNode.getSoleChildOfType(NodeType.RANGE);
       const children  = rangeNode.getChildrenOfType(NodeType.VIRTUAL_KEY);
-      assert.equal(children[0].getSoleChild().getText(), 'K_A');
-      assert.equal(children[1].getSoleChild().getText(), 'K_C');
+      assert.equal(children[0].getSoleChildOfType(NodeType.KEY_CODE).getText(), 'K_A');
+      assert.equal(children[1].getSoleChildOfType(NodeType.KEY_CODE).getText(), 'K_C');
     });
     it("can parse correctly (casedkeys character range)", () => {
       tokenBuffer = stringToTokenBuffer('store(&casedkeys) "a".."c"');
@@ -109,6 +108,63 @@ describe("KMN Store Analyser Tests", () => {
       const hotkeyNode = root.getSoleChildOfType(NodeType.HOTKEY)
       assert.isNotNull(hotkeyNode);
       assert.isNotNull(hotkeyNode.getSoleChildOfType(NodeType.VIRTUAL_KEY));
+    });
+    it("can parse correctly (hotkey, virtual key wrapped in double-quoted string)", () => {
+      tokenBuffer = stringToTokenBuffer('store(&hotkey) "[K_A]"');
+      const systemStoreAssign: Rule = new SystemStoreAssignRule();
+      assert.isTrue(systemStoreAssign.parse(tokenBuffer, root));
+      const hotkeyNode = root.getSoleChildOfType(NodeType.HOTKEY)
+      assert.isNotNull(hotkeyNode);
+      const virtualKeyNode = hotkeyNode.getSoleChildOfType(NodeType.VIRTUAL_KEY);
+      assert.isNotNull(virtualKeyNode);
+      const keyCodeNode = virtualKeyNode.getSoleChildOfType(NodeType.KEY_CODE)
+      assert.isNotNull(keyCodeNode);
+      assert.deepEqual(keyCodeNode.token.text, 'K_A');
+      assert.equal(keyCodeNode.token.charNum, 18);
+      const stringNode = hotkeyNode.getSoleChildOfType(NodeType.STRING);
+      assert.isNotNull(stringNode);
+      assert.deepEqual(stringNode.token.text, '"[K_A]"');
+      assert.equal(stringNode.token.charNum, 16);
+    });
+    it("can parse correctly (hotkey, virtual key wrapped in single-quoted string)", () => {
+      tokenBuffer = stringToTokenBuffer("store(&hotkey) '[K_A]'");
+      const systemStoreAssign: Rule = new SystemStoreAssignRule();
+      assert.isTrue(systemStoreAssign.parse(tokenBuffer, root));
+      const hotkeyNode = root.getSoleChildOfType(NodeType.HOTKEY)
+      assert.isNotNull(hotkeyNode);
+      const virtualKeyNode = hotkeyNode.getSoleChildOfType(NodeType.VIRTUAL_KEY);
+      assert.isNotNull(virtualKeyNode);
+      const keyCodeNode = virtualKeyNode.getSoleChildOfType(NodeType.KEY_CODE)
+      assert.isNotNull(keyCodeNode);
+      assert.deepEqual(keyCodeNode.token.text, 'K_A');
+      assert.equal(keyCodeNode.token.charNum, 18);
+      const stringNode = hotkeyNode.getSoleChildOfType(NodeType.STRING);
+      assert.isNotNull(stringNode);
+      assert.deepEqual(stringNode.token.text, "'[K_A]'");
+      assert.equal(stringNode.token.charNum, 16);
+    });
+    it("can parse correctly (hotkey, virtual key with modifiers wrapped in a string)", () => {
+      tokenBuffer = stringToTokenBuffer("store(&hotkey) '[CTRL ALT K_A]'");
+      const systemStoreAssign: Rule = new SystemStoreAssignRule();
+      assert.isTrue(systemStoreAssign.parse(tokenBuffer, root));
+      const hotkeyNode = root.getSoleChildOfType(NodeType.HOTKEY)
+      assert.isNotNull(hotkeyNode);
+      const virtualKeyNode = hotkeyNode.getSoleChildOfType(NodeType.VIRTUAL_KEY);
+      assert.isNotNull(virtualKeyNode);
+      const keyCodeNode = virtualKeyNode.getSoleChildOfType(NodeType.KEY_CODE)
+      assert.isNotNull(keyCodeNode);
+      assert.deepEqual(keyCodeNode.token.text, 'K_A');
+      assert.equal(keyCodeNode.token.charNum, 27);
+      const modifierNodes = virtualKeyNode.getChildrenOfType(NodeType.MODIFIER);
+      assert.equal(modifierNodes.length, 2);
+      assert.deepEqual(modifierNodes[0].token.text, 'CTRL')
+      assert.equal(modifierNodes[0].token.charNum, 18);
+      assert.deepEqual(modifierNodes[1].token.text, 'ALT')
+      assert.equal(modifierNodes[1].token.charNum, 23);
+      const stringNode = hotkeyNode.getSoleChildOfType(NodeType.STRING);
+      assert.isNotNull(stringNode);
+      assert.deepEqual(stringNode.token.text, "'[CTRL ALT K_A]'");
+      assert.equal(stringNode.token.charNum, 16);
     });
     it("can parse correctly (no text)", () => {
       tokenBuffer = stringToTokenBuffer('store(&bitmap)');
@@ -440,7 +496,7 @@ describe("KMN Store Analyser Tests", () => {
     });
   });
   describe("SystemStoreNameForSetRule Tests", () => {
-    it("can construct a SSystemStoreNameForSetRule", () => {
+    it("can construct a SystemStoreNameForSetRule", () => {
       tokenBuffer = stringToTokenBuffer('');
       const systemStoreNameForSet: Rule = new SystemStoreNameForSetRule();
       assert.isNotNull(systemStoreNameForSet);
