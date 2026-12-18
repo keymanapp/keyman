@@ -464,6 +464,16 @@ export function determineSuggestionAlignment(
 /**
  * Given two ContextTokenizations related by context transition, this function
  * determines the tail-end range of the tokenization affected by the transition.
+ *
+ * Precondition + related assumptions:
+ * - the two contexts should relate to one another via edit, without an
+ *   intermediate context reset.
+ * - Once the first common token is found (if it exists), all tokens in common
+ *   should be found, in the same order, until the last such token is found.
+ * - No replacements or reordering should occur within the section holding the
+ *   common subsequence.
+ * - Tokens may differ both before and after the common subsequence.
+ *
  * @param userContextTokenization
  * @param variantForSuggestions
  * @returns
@@ -504,42 +514,73 @@ export function determineSuggestionRange(
       : tokenSet.reduce((prev, curr) => prev + curr.searchModule.codepointLength, 0);
   }
 
-  const tokenSetA = userContextTokenization.slice();
-  const tokenSetB = variantForSuggestions.slice();
+  const tokenListA = userContextTokenization.slice();
+  const tokenListB = variantForSuggestions.slice();
 
-  let aHeadIndexInB = tokenSetB.findIndex((t) => t && tokenSetA[0] && t.spaceId == tokenSetA[0].spaceId);
-  let bHeadIndexInA = tokenSetA.findIndex((t) => t && tokenSetB[0] && t.spaceId == tokenSetB[0].spaceId);
+  // Determine the first & last common element of both lists + common element count.
+  // Ensure that the range meets preconditions as well as reasonably possible.
 
-  if(aHeadIndexInB == -1 && bHeadIndexInA == -1) {
-    // Both are full replacements.
-    return {
-      tokensToRemove: tokenSetA,
-      tokensToPredict: tokenSetB,
-      deleteLeft: deleteLeftCalc(tokenSetA, tokenSetB.length)
+  // Scan #1 - set up O(1) lookup of list A elements
+  const tokenSetA = new Set(tokenListA.map((t) => t.spaceId));
+
+  // Scan #2 - determine important list B indices + common count.
+  let bCommonHeadIndex = Number.MAX_SAFE_INTEGER;
+  let bCommonTailIndex = -1;
+  let bCommonCount = 0;
+
+  for(let i = 0; i < tokenListB.length; i++) {
+    const hasMatch = tokenSetA.has(tokenListB[i].spaceId);
+    if(!hasMatch) {
+      continue;
     }
-  } else if(aHeadIndexInB != 0 && bHeadIndexInA != 0) {
-    throw new Error("Leading edge of context should not differ in both tokenizations.");
+
+    bCommonHeadIndex = Math.min(bCommonHeadIndex, i);
+    bCommonTailIndex = Math.max(bCommonTailIndex, i);
+
+    bCommonCount++;
   }
 
-  let tailOffset = 0;
-  let tokenA = tokenSetA[bHeadIndexInA + tailOffset];
-  let tokenB = tokenSetB[aHeadIndexInB + tailOffset];
-  while(tokenA && tokenB && tokenA.spaceId == tokenB.spaceId) {
-    tailOffset++;
-    tokenA = tokenSetA[bHeadIndexInA + tailOffset];
-    tokenB = tokenSetB[aHeadIndexInB + tailOffset];
+  // If there is absolutely nothing in common between the two contexts, delete /
+  // replace everything.
+  if(bCommonCount == 0) {
+    return {
+      tokensToRemove: tokenListA,
+      tokensToPredict: tokenListB,
+      deleteLeft: deleteLeftCalc(tokenListA, tokenListB.length)
+    }
   }
 
-  const tokensToRemove: ContextToken[] = tokenSetA.slice(bHeadIndexInA + tailOffset);
-  const tokensToPredict: ContextToken[] = tokenSetB.slice(aHeadIndexInB + tailOffset);
+  // Scan #3 - find the matching indices in A & validate the common subsequence.
+  const aCommonHeadIndex = tokenListA.findIndex((t) => tokenListB[bCommonHeadIndex].spaceId == t.spaceId);
+  if(aCommonHeadIndex == -1) {
+    throw new Error("Could not find common head index despite prior match");
+  }
+
+  let aCommonCount = 1;
+  const commonSequenceLength = bCommonTailIndex - bCommonHeadIndex + 1;
+  for(let offset = 1; offset < commonSequenceLength; offset++) {
+    const aIndex = aCommonHeadIndex + offset;
+    const bIndex = bCommonHeadIndex + offset;
+
+    if(tokenListA[aIndex].spaceId != tokenListB[bIndex].spaceId) {
+      throw new Error("Invalid token mismatch during common token subsequence section");
+    } else {
+      aCommonCount++;
+    }
+  }
+
+  const aCommonTailIndex = bCommonTailIndex - bCommonHeadIndex + aCommonHeadIndex;
+
+  const tokensToRemove: ContextToken[] = tokenListA.slice(aCommonTailIndex + 1);
+  const tokensToPredict: ContextToken[] = tokenListB.slice(bCommonTailIndex + 1);
 
   // Can occur when backspacing to the end of a previous word.
   if(tokensToPredict.length == 0) {
-    if(tokenSetA.length == 0 || tokenSetB.length == 0) {
+    if(tokenListA.length == 0 || tokenListB.length == 0) {
       throw new Error("Invalid state - a tokenization is missing expected tokens");
     }
-    tokensToRemove.unshift(tokenSetA[bHeadIndexInA + tailOffset - 1]);
-    tokensToPredict.unshift(tokenSetB[aHeadIndexInB + tailOffset - 1]);
+    tokensToRemove.unshift(tokenListA[aCommonTailIndex]);
+    tokensToPredict.unshift(tokenListB[bCommonTailIndex]);
   }
 
   return {
