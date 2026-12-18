@@ -388,6 +388,8 @@ export function determineContextTransition(
  */
 export function determineSuggestionAlignment(
   transition: ContextTransition,
+  // The current one being examined.  In 19.0, this is the only tokenization,
+  // but the idea is that it could be ANY tokenization resulting from the inputs.
   tokenization: ContextTokenization,
   lexicalModel: LexicalModel
 ): {
@@ -397,6 +399,9 @@ export function determineSuggestionAlignment(
   predictionContext: Context,
   /**
    * The total number of characters to delete from the token to be corrected.
+   *
+   * If the token to be corrected is newly added and did not previously exist,
+   * this will be set to 0.
    */
   correctionDeleteLeft: number
   /**
@@ -404,60 +409,77 @@ export function determineSuggestionAlignment(
    */
   committedDeleteLeft: number
 } {
-  const transitionEdits = tokenization.transitionEdits;
-  const context = transition.base.context;
-  const postContext = transition.final.context;
-  const inputTransform = transition.inputDistribution[0].sample;
-  let deleteLeft: number;
+  const rangeResults = determineSuggestionRange(transition.base.displayTokenization.tokens, tokenization.tokens);
+  let headDeleteLeft = rangeResults.tokensToRemove[0]?.searchModule.codepointLength ?? 0;
+  let tailDeleteLeft = rangeResults.tokensToRemove.slice(1).reduce((accum, curr) => accum + curr.searchModule.codepointLength, 0);
 
-  // If the context now has more tokens, the token we'll be 'predicting' didn't originally exist.
-  const wordbreak = determineModelWordbreaker(lexicalModel);
+  /*
+   * Key points:
+   * - Suggestions alter the DISPLAY tokenization to match the results of suggestions made.
+   * - This function aims to determine how the selected tokenization maps against that display tokenization.
+   */
 
-  // Is the token under construction newly-constructed / is there no pre-existing root?
-  if(tokenization.taillessTrueKeystroke && transitionEdits?.addedNewTokens) {
-    return {
-      // If the new token is due to whitespace or due to a different input type
-      // that would likely imply a tokenization boundary, infer 'new word' mode.
-      // Apply any part of the context change that is not considered to be up
-      // for correction.
-      predictionContext: models.applyTransform(tokenization.taillessTrueKeystroke, context),
-      // As the word/token being corrected/predicted didn't originally exist,
-      // there's no part of it to 'replace'.  (Suggestions are applied to the
-      // pre-transform state.)
-      correctionDeleteLeft: 0,
-      committedDeleteLeft: 0
-    };
-    // If the tokenized context length is shorter... sounds like a backspace (or similar).
-  } else if (transitionEdits?.removedOldTokens || TransformUtils.isBackspace(inputTransform)) {
-    /* Ooh, we've dropped context here.  Almost certainly from a backspace or
-     * similar effect.  Even if we drop multiple tokens... well, we know exactly
-     * how many chars were actually deleted - `inputTransform.deleteLeft`. Since
-     * we replace a word being corrected/predicted, we take length of the
-     * remaining context's tail token in addition to however far was deleted to
-     * reach that state.
-     */
-    return {
-      predictionContext: models.applyTransform({...inputTransform, insert: ''}, context),
-      // Pre-apply delete-lefts, but do not include any inserted portion.
-      correctionDeleteLeft: KMWString.length(wordbreak(postContext)) - KMWString.length(inputTransform.insert),
-      committedDeleteLeft: inputTransform.deleteLeft
-    };
+  const firstRemovedToken = rangeResults.tokensToRemove[0];
+  const firstPredictToken = rangeResults.tokensToPredict[0];
+  const lastPredictToken = rangeResults.tokensToPredict[rangeResults.tokensToPredict.length - 1];
+
+  /*
+   * For future epic/boundary-correction...  determineSuggestionAlignment no longer exists.
+   * determineSuggestionRange sure does, though.
+   *
+   * Therefore, it is safe (within this function) to assume that only one tokenization exists.
+   */
+
+  /*
+   * For base epic/autocorrect...
+   *
+   * Suggestions should preserve all effects but those to the final token when multiple tokens are affected.
+   * - should probably also remove any deleted parts of the final original remaining token if affected.
+   *
+   * If context is removed past the start of the prior end token, the removal should take hold.
+   */
+
+  const predictionHeadUnchanged = firstRemovedToken?.searchModule.hasCommonAncestor(firstPredictToken.searchModule) ?? false;
+  const predictionTailUnchanged = predictionHeadUnchanged && rangeResults.tokensToPredict.length == 1;
+
+  let correctionDeleteLeft = 0;
+  const trueInput = transition.inputDistribution[0];
+  let committedDeleteLeft = 0;
+
+  if(predictionTailUnchanged) {
+    correctionDeleteLeft = firstRemovedToken.searchModule.codepointLength;
+    committedDeleteLeft = headDeleteLeft + tailDeleteLeft - correctionDeleteLeft;
+  } else if(predictionHeadUnchanged) {
+    // We have applied edits to the leading token, but new tokens were created.
+    const tailInsertions = rangeResults.tokensToPredict.slice(1).reduce((accum, curr) => accum + curr.searchModule.codepointLength, 0);
+    const headInsertions = KMWString.length(trueInput.sample.insert) - tailInsertions;
+
+    const preInsertHeadLength = firstPredictToken.searchModule.codepointLength - headInsertions;
+    const originalHeadLength = firstRemovedToken.searchModule.codepointLength;
+
+    // Make sure we're getting the right part of things here.
+    // Examine token permutations that could cause messiness here.
+    //
+    // '  ', '' => ' ', '' (already implemented)
+    // 'ba', ' ', '' => 'b' (not yet implemented)
+    // ... any other forms?
+    committedDeleteLeft = originalHeadLength - preInsertHeadLength + tailDeleteLeft;
   } else {
-    // Suggestions are applied to the pre-input context, so get the token's original length.
-    // We're on the same token, so just delete its text for the replacement op.
-    deleteLeft = KMWString.length(wordbreak(context));
+    committedDeleteLeft = headDeleteLeft + tailDeleteLeft;
   }
 
-  // Did the wordbreaker (or similar) append a blank token before the caret?  If so,
-  // preserve that by preventing corrections from triggering left-deletion.
-  if(tokenization.tail.isEmptyToken) {
-    deleteLeft = 0;
+  let predictionContext: Context;
+  if(predictionTailUnchanged) {
+    predictionContext = models.applyTransform({insert: '', deleteLeft: trueInput.sample.deleteLeft}, transition.base.context);
+  } else {
+    predictionContext = models.applyTransform({insert: '', deleteLeft: lastPredictToken.searchModule.codepointLength}, transition.final.context);
   }
 
   return {
-    predictionContext: context,
-    correctionDeleteLeft: deleteLeft,
-    committedDeleteLeft: 0
+    // predictionContext: models.applyTransform({insert: '', deleteLeft: totalDeleteLeft}, context),
+    predictionContext,
+    correctionDeleteLeft,
+    committedDeleteLeft
   };
 }
 

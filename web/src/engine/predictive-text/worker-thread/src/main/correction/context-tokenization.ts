@@ -177,10 +177,7 @@ export class ContextTokenization {
    */
   readonly transitionEdits?: {
     addedNewTokens: boolean,
-    removedOldTokens: boolean,
-    // NOTE:  slated for removal in an upcoming PR.  Exists in this form to
-    // facilitate factorization of the changes into smaller bodies of work.
-    editedTokenCount: number
+    removedOldTokens: boolean
   };
 
   /**
@@ -211,10 +208,15 @@ export class ContextTokenization {
       }
       this.tokens = [].concat(tokens);
       if(tokenizationPath) {
+        let addedNewTokens = false;
+        // If we provide input to a completely new token, we've clearly added a new token.
+        addedNewTokens ||= tokenizationPath?.inputs[0].sample.has(1);
+        // If there is more than one input transform, and any but the first provides an insert...
+        addedNewTokens ||= tokenizationPath?.inputs[0].sample.size > 1 && !![...tokenizationPath?.inputs[0].sample.values()].find((input, index) => index > 0 && input.insert.length > 0);
+
         this.transitionEdits = {
-          addedNewTokens: tokenizationPath?.inputs[0].sample.has(1) ?? false,
-          removedOldTokens: (tokenizationPath?.alignment.removedTokenCount ?? 0) > 0,
-          editedTokenCount: tokenizationPath?.inputs[0].sample.size
+          addedNewTokens,
+          removedOldTokens: (tokenizationPath?.alignment.removedTokenCount ?? 0) > 0
         }
       }
       this.taillessTrueKeystroke = taillessTrueKeystroke;
@@ -525,7 +527,7 @@ export class ContextTokenization {
     // accordingly.
     const tailIndex = 0 - (stackedDeletes.length - 1) + (editBoundary.omitsEmptyToken ? -1 : 0);
     // Mutates stackedInserts, stackedDeletes.
-    const baseRemovedTokenCount = Math.max(0, stackedDeletes.length - stackedInserts.length);
+    const baseRemovedTokenCount = Math.max(0, stackedDeletes.length - 1);
     const transformMap = assembleTransforms(stackedInserts, stackedDeletes, tailIndex);
     if(transform.id !== undefined) {
       transformMap.forEach((v) => v.id = transform.id);
