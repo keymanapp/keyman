@@ -14,6 +14,9 @@ struct PackageConfirmationView: View {
   let installHelper: PackageInstallHelper
   let completion: (Bool) -> Void
   
+  // to navigate our way around the webview
+  @StateObject private var readmeNavigator = WebNavigator()
+
   var body: some View {
     VStack(spacing: 16) {
       if let installationPrompt = installHelper.packageInstallationType?.prompt {
@@ -29,7 +32,7 @@ struct PackageConfirmationView: View {
       }
       
       if let readmeFileUrl = installHelper.packageToInstall?.readmeFileUrl {
-        PackageContentWebView(packageFileUrl: readmeFileUrl)
+        PackageContentWebView(packageFileUrl: readmeFileUrl, navigator: readmeNavigator)
           .cornerRadius(8)
           .padding(6)
           .overlay(

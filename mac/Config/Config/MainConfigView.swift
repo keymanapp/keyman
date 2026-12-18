@@ -34,6 +34,9 @@ struct MainConfigView: View {
   // to track all the IDs so we can detect when a new one is added and expand it
   @State private var knownPackageIDs: Set<UUID> = []
   
+  // to navigate our way around the webview
+  @StateObject private var helpNavigator = WebNavigator()
+  
   private var packageNameToDelete: String {
     guard let uuid = idToDelete else { return "this item" }
     guard let package = settings.findInstalledPackage(with: uuid) else { return "this item" }
@@ -131,7 +134,7 @@ struct MainConfigView: View {
           knownPackageIDs = Set(newIDs)
         }
         .clipShape(RoundedRectangle(cornerRadius: 8))
-       // confirmation dialog for deleting a package
+        // confirmation dialog for deleting a package
         .confirmationDialog(
           "Are you sure you want to delete the Keyman package '\(packageNameToDelete)'?",
           isPresented: Binding(
@@ -144,7 +147,7 @@ struct MainConfigView: View {
             if let uuid = idToDelete {
               Logger.app.info("deleting package.id: \(uuid)")
               LogUtil.infoBreadcrumb("deleting package.id: \(uuid)", category: .app)
-
+              
               withAnimation(.easeInOut(duration: 0.3)) {
                 expandedPackageID = nil
                 settings.removeInstalledPackage(with: uuid)
@@ -180,9 +183,9 @@ struct MainConfigView: View {
         // alert to indicate failed package installation
         
         .alert("Package Installation Failed", isPresented: $isShowingDropKmpAlert) {
-            Button("OK", role: .cancel) { }
+          Button("OK", role: .cancel) { }
         } message: {
-            Text(alertMessage)
+          Text(alertMessage)
         }
         
         // package installation confirmation, displays readme contents for package
@@ -192,7 +195,7 @@ struct MainConfigView: View {
             
             // close PackageConfirmationView sheet before updating list
             packageInstallHelper = nil
-
+            
             if accepted {
               Logger.app.info("installing validated package: \(helper.packageName ?? "unknown package", privacy: .public)")
               LogUtil.infoBreadcrumb("installing validated package: \(helper.packageName ?? "unknown package")", category: .app)
@@ -217,11 +220,38 @@ struct MainConfigView: View {
       .tag(0)
       
       if let url = packageSelectedForHelpUrl {
-        PackageContentWebView(packageFileUrl: url)
-          .padding()
-          .tabItem { Text("Help") }
-          .tag(1)
-      } else {
+        VStack(spacing: 0) {
+          HStack {
+            Button { helpNavigator.goBack() } label: { Image(systemName: "chevron.left") }
+              .disabled(!helpNavigator.canGoBack).help("Back")
+              .keyboardShortcut("[", modifiers: .command)
+            Button { helpNavigator.goForward() } label: { Image(systemName: "chevron.right") }
+              .disabled(!helpNavigator.canGoForward).help("Next")
+              .keyboardShortcut("]", modifiers: .command)
+            Button { helpNavigator.goHome() } label: { Image(systemName: "house") }
+              .help("Home")
+            
+            Spacer()
+
+            Button {
+                selectedTab = 0
+              } label: {
+                Label("Done", systemImage: "xmark.circle")
+              }
+              .help("Return to Keyboards")
+              .keyboardShortcut(.cancelAction)   // esc closes help
+          }
+          .font(.title2)
+          .imageScale(.large)
+          .buttonStyle(.borderless)
+          .padding(.bottom, 6)
+          PackageContentWebView(packageFileUrl: url, navigator: helpNavigator)
+            .id(url)   // new WKWebView to empty history when the package changes
+        }
+        .padding()
+        .tabItem { Text("Help") }
+        .tag(1)
+      }      else {
         Text("Help not available.")
           .font(.title)
           .tabItem { Text("Help") }
@@ -240,9 +270,9 @@ struct MainConfigView: View {
         Logger.app.info("ignoring opened kmp file '\(url.lastPathComponent, privacy: .public)', installation already in progress")
         return
       }
-
+      
       NSApp.activate(ignoringOtherApps: true)
-
+      
       Logger.app.info("opened kmp file: \(url.lastPathComponent, privacy: .public)")
       selectedTab = 0   // show the Keyboards tab so the confirmation sheet and new row are visible
       _ = beginKmpInstall(url: url)
