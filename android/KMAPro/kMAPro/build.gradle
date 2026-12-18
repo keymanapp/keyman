@@ -35,6 +35,8 @@ android {
         minSdkVersion 21
         targetSdkVersion 36
 
+        manifestPlaceholders.sentryDsn = System.getenv("SENTRY_DSN_KEYMAN_ANDROID")
+
         //println "===DUMPING PROPERTIES==="
         //dumpProperties(project) // Use this to dump all external properties for debugging TeamCity integration
         //println "===END DUMP==="

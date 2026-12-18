@@ -1,3 +1,7 @@
+# Local configuration files
+/resources/config/sentry-dsns.inc.sh
+
+# Windows build artifacts
 /windows/bin/
 /windows/build/
 /windows/debug/
@@ -41,9 +45,6 @@
 /windows/src/buildtools/inst/copydebug.mak
 /windows/src/desktop/inst/desktop_resources.res
 /windows/src/desktop/inst/desktopui.wxs
-
-# local defines for build, usually used for certificates and passwords
-/windows/src/UserDefines.mak
 
 # messages -- we now include these as they are currently not autogen
 # /global/delphi/cust/messagedefaults.pas
