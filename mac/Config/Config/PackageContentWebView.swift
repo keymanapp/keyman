@@ -26,6 +26,7 @@ public struct PackageContentWebView: NSViewRepresentable {
     Logger.app.info("makeNSView, creating new webview")
     let webView = WKWebView()
     webView.navigationDelegate = context.coordinator
+    navigator.homeUrl = packageFileUrl
     navigator.attach(webView)
     return webView
   }

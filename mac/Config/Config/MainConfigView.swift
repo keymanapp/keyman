@@ -11,6 +11,8 @@ import KeymanSettings
 import OSLog
 import Sentry
 
+enum ConfigPage { case keyboards, help }
+
 struct MainConfigView: View {
   
   @EnvironmentObject var settings: SettingsContainer
@@ -19,7 +21,7 @@ struct MainConfigView: View {
   // used to identify the expanded KeymanPackage id
   // both single and multi package views share the same state variable so only a single disclosure group is expanded at once
   @State private var expandedPackageID: UUID? = nil
-  @State private var selectedTab = 0
+  @State private var selectedPage: ConfigPage = .keyboards
   @State private var packageSelectedForHelpUrl: URL? = nil
   
   // for drag and drop package installation
@@ -49,11 +51,12 @@ struct MainConfigView: View {
   }
 
   /**
-   * Assigns packageSelectedForHelpUrl the url argument and changes the selected tab to the help tab
+   * Assigns packageSelectedForHelpUrl the url argument and changes the selected page to the help page
    */
-  public func showHelpTab(for url: URL) {
+  public func showHelpPage(for url: URL) {
     packageSelectedForHelpUrl = url
-    selectedTab = 1
+    helpNavigator.homeUrl = url
+    selectedPage = .help
   }
   
   /**
@@ -76,188 +79,11 @@ struct MainConfigView: View {
   }
   
   var body: some View {
-    TabView (selection: $selectedTab) {
-      VStack(spacing: 0) {
-        // uncomment this Button to force sentry error (must edit scheme and disable 'Debug executable' to test)
-        /*
-         Button("Capture Sentry Error") {
-         let testError = NSError(domain: "SentryTest", code: 404, userInfo: [NSLocalizedDescriptionKey: "Testing Sentry from Keyman Config on Mac"])
-         SentrySDK.capture(error: testError)
-         }
-         .padding()
-         .buttonStyle(.borderedProminent)
-         .tint(.red)
-         */
-        // the add keyboard button
-        LabelButtonView(
-          action: { isShowingAddKeyboardSheet = true },
-          label: "Add Keyboard",
-          systemImage: "plus",
-          font: .title3
-        )
-        .clipShape(.capsule)
-        .padding(.top, 14)
-        .padding(.bottom, 20)
-        .padding(.horizontal)
-        // binds the visibility state to the sheet builder
-        .sheet(isPresented: $isShowingAddKeyboardSheet) {
-          AddKeyboardView()
-          // disable escape key for closing view to avoid issues with canceling downloads
-            .interactiveDismissDisabled(true)
-            .frame(minWidth: 800, minHeight: 600)
-        }
-        
-        ScrollView {
-          LazyVStack(alignment: .leading, spacing: 8) {
-            // the view  for single keyboard packages
-            PackageRowView(packages: settings.singleKeyboardPackages, isSingleKeyboardPackage: true, expandedPackageID: $expandedPackageID,
-                           idToDelete: $idToDelete, showHelpTab: { url in
-              showHelpTab(for: url)})
-            
-            // the view  for multi keyboard packages
-            PackageRowView(packages: settings.multiKeyboardPackages, isSingleKeyboardPackage: false, expandedPackageID: $expandedPackageID,
-                           idToDelete: $idToDelete, showHelpTab: { url in
-              showHelpTab(for: url)})
-          }
-        }
-        // initialize the set of known packages
-        .onAppear {
-          knownPackageIDs = Set(allPackageIDs)
-        }
-        .onChange(of: allPackageIDs) { newIDs in
-          if !knownPackageIDs.isEmpty,
-             let newID = newIDs.first(where: { !knownPackageIDs.contains($0) }) {
-            withAnimation(.easeInOut(duration: 0.25)) {
-              expandedPackageID = newID
-            }
-          }
-          knownPackageIDs = Set(newIDs)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-        // confirmation dialog for deleting a package
-        .confirmationDialog(
-          "Are you sure you want to delete the Keyman package '\(packageNameToDelete)'?",
-          isPresented: Binding(
-            get: { idToDelete != nil },
-            set: { if !$0 { idToDelete = nil } }
-          ),
-          titleVisibility: .visible
-        ) {
-          Button("Delete", role: .destructive) {
-            if let uuid = idToDelete {
-              Logger.app.info("deleting package.id: \(uuid)")
-              LogUtil.infoBreadcrumb("deleting package.id: \(uuid)", category: .app)
-              
-              withAnimation(.easeInOut(duration: 0.3)) {
-                expandedPackageID = nil
-                settings.removeInstalledPackage(with: uuid)
-              }
-            }
-            idToDelete = nil // dismiss safely
-          }
-          
-          Button("Cancel", role: .cancel) {
-            idToDelete = nil
-          }
-        }
-        
-        // drag and drop
-        
-        // highlight border with accent color when hovering over view
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.accentColor, lineWidth: 2).opacity(isHovering ? 1 : 0))
-        .animation(.easeInOut(duration: 0.2), value: isHovering)
-        // accepts URL drops
-        .dropDestination(for: URL.self) { urls, _ in
-          // reject drop if it is more than one file
-          guard let droppedFileUrl = urls.first, urls.count < 2 else {
-            let error = DropKmpError.exceededFileDropLimit
-            self.alertMessage = error.localizedDescription
-            self.isShowingDropKmpAlert = true
-            return false // the drop failed
-          }
-          return beginKmpInstall(url: droppedFileUrl)
-        } isTargeted: { hovering in
-          isHovering = hovering
-        }
-        
-        // alert to indicate failed package installation
-        
-        .alert("Package Installation Failed", isPresented: $isShowingDropKmpAlert) {
-          Button("OK", role: .cancel) { }
-        } message: {
-          Text(alertMessage)
-        }
-        
-        // package installation confirmation, displays readme contents for package
-        
-        .sheet(item: $packageInstallHelper) { helper in
-          PackageConfirmationView(installHelper: helper) { accepted in
-            
-            // close PackageConfirmationView sheet before updating list
-            packageInstallHelper = nil
-            
-            if accepted {
-              Logger.app.info("installing validated package: \(helper.packageName ?? "unknown package", privacy: .public)")
-              LogUtil.infoBreadcrumb("installing validated package: \(helper.packageName ?? "unknown package")", category: .app)
-              do {
-                try settings.installPackage()
-              } catch {
-                self.alertMessage = error.localizedDescription
-                self.isShowingDropKmpAlert = true
-                Logger.app.error("failed to install package: \(helper.packageName ?? "unknown package", privacy: .public), error: \(error as NSError, privacy: .public)")
-                LogUtil.errorBreadcrumb("failed to install package: \(helper.packageName ?? "unknown package"), error: \(error)", category: .app)
-              }
-            } else {
-              settings.userCanceledPackageInstallation()
-            }
-          }
-          // disable escape key for closing view to avoid issues with canceling downloads
-          .interactiveDismissDisabled(true)
-        }
-      }
-      .padding([.leading, .trailing, .bottom])
-      .tabItem { Text("Keyboards") }
-      .tag(0)
-      
-      if let url = packageSelectedForHelpUrl {
-        VStack(spacing: 0) {
-          HStack {
-            Button { helpNavigator.goBack() } label: { Image(systemName: "chevron.left") }
-              .disabled(!helpNavigator.canGoBack).help("Back")
-              .keyboardShortcut("[", modifiers: .command)
-            Button { helpNavigator.goForward() } label: { Image(systemName: "chevron.right") }
-              .disabled(!helpNavigator.canGoForward).help("Next")
-              .keyboardShortcut("]", modifiers: .command)
-            Button { helpNavigator.goHome() } label: { Image(systemName: "house") }
-              .help("Home")
-            
-            Spacer()
-
-            Button {
-                selectedTab = 0
-              } label: {
-                Label("Done", systemImage: "xmark.circle")
-              }
-              .help("Return to Keyboards")
-              .keyboardShortcut(.cancelAction)   // esc closes help
-          }
-          .font(.title2)
-          .imageScale(.large)
-          .buttonStyle(.borderless)
-          .padding(.bottom, 6)
-          PackageContentWebView(packageFileUrl: url, navigator: helpNavigator)
-            .id(url)   // new WKWebView to empty history when the package changes
-        }
-        .padding()
-        .tabItem { Text("Help") }
-        .tag(1)
-      }      else {
-        Text("Help not available.")
-          .font(.title)
-          .tabItem { Text("Help") }
-          .tag(1)
-      }
+    ZStack {
+      keyboardsPage.opacity(selectedPage == .keyboards ? 1 : 0).allowsHitTesting(selectedPage == .keyboards)
+      helpPage.opacity(selectedPage == .help ? 1 : 0).allowsHitTesting(selectedPage == .help)
     }
+    .animation(.easeInOut(duration: 0.2), value: selectedPage)
     .background(canvasColor.ignoresSafeArea())
     .onOpenURL { url in
       // only handle files
@@ -274,9 +100,186 @@ struct MainConfigView: View {
       NSApp.activate(ignoringOtherApps: true)
       
       Logger.app.info("opened kmp file: \(url.lastPathComponent, privacy: .public)")
-      selectedTab = 0   // show the Keyboards tab so the confirmation sheet and new row are visible
+      selectedPage = .keyboards   // show the Keyboards page so the confirmation sheet and new row are visible
       _ = beginKmpInstall(url: url)
     }
+  }
+  
+  private var keyboardsPage: some View {
+    VStack(spacing: 0) {
+      // uncomment this Button to force sentry error (must edit scheme and disable 'Debug executable' to test)
+      /*
+       Button("Capture Sentry Error") {
+       let testError = NSError(domain: "SentryTest", code: 404, userInfo: [NSLocalizedDescriptionKey: "Testing Sentry from Keyman Config on Mac"])
+       SentrySDK.capture(error: testError)
+       }
+       .padding()
+       .buttonStyle(.borderedProminent)
+       .tint(.red)
+       */
+      // the add keyboard button
+      LabelButtonView(
+        action: { isShowingAddKeyboardSheet = true },
+        label: "Add Keyboard",
+        systemImage: "plus",
+        font: .title3
+      )
+      .clipShape(.capsule)
+      .padding(.bottom, 20)
+      .padding(.horizontal)
+      // binds the visibility state to the sheet builder
+      .sheet(isPresented: $isShowingAddKeyboardSheet) {
+        AddKeyboardView()
+        // disable escape key for closing view to avoid issues with canceling downloads
+          .interactiveDismissDisabled(true)
+          .frame(minWidth: 800, minHeight: 600)
+      }
+      
+      ScrollView {
+        LazyVStack(alignment: .leading, spacing: 8) {
+          // the view  for single keyboard packages
+          PackageRowView(packages: settings.singleKeyboardPackages, isSingleKeyboardPackage: true, expandedPackageID: $expandedPackageID,
+                         idToDelete: $idToDelete, showHelpTab: { url in
+            showHelpPage(for: url)})
+          
+          // the view  for multi keyboard packages
+          PackageRowView(packages: settings.multiKeyboardPackages, isSingleKeyboardPackage: false, expandedPackageID: $expandedPackageID,
+                         idToDelete: $idToDelete, showHelpTab: { url in
+            showHelpPage(for: url)})
+        }
+      }
+      // initialize the set of known packages
+      .onAppear {
+        knownPackageIDs = Set(allPackageIDs)
+      }
+      .onChange(of: allPackageIDs) { newIDs in
+        if !knownPackageIDs.isEmpty,
+           let newID = newIDs.first(where: { !knownPackageIDs.contains($0) }) {
+          withAnimation(.easeInOut(duration: 0.25)) {
+            expandedPackageID = newID
+          }
+        }
+        knownPackageIDs = Set(newIDs)
+      }
+      .clipShape(RoundedRectangle(cornerRadius: 8))
+      // confirmation dialog for deleting a package
+      .confirmationDialog(
+        "Are you sure you want to delete the Keyman package '\(packageNameToDelete)'?",
+        isPresented: Binding(
+          get: { idToDelete != nil },
+          set: { if !$0 { idToDelete = nil } }
+        ),
+        titleVisibility: .visible
+      ) {
+        Button("Delete", role: .destructive) {
+          if let uuid = idToDelete {
+            Logger.app.info("deleting package.id: \(uuid)")
+            LogUtil.infoBreadcrumb("deleting package.id: \(uuid)", category: .app)
+            
+            withAnimation(.easeInOut(duration: 0.3)) {
+              expandedPackageID = nil
+              settings.removeInstalledPackage(with: uuid)
+            }
+          }
+          idToDelete = nil // dismiss safely
+        }
+        
+        Button("Cancel", role: .cancel) {
+          idToDelete = nil
+        }
+      }
+      
+      // drag and drop
+      
+      // highlight border with accent color when hovering over view
+      .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.accentColor, lineWidth: 2).opacity(isHovering ? 1 : 0))
+      .animation(.easeInOut(duration: 0.2), value: isHovering)
+      // accepts URL drops
+      .dropDestination(for: URL.self) { urls, _ in
+        // reject drop if it is more than one file
+        guard let droppedFileUrl = urls.first, urls.count < 2 else {
+          let error = DropKmpError.exceededFileDropLimit
+          self.alertMessage = error.localizedDescription
+          self.isShowingDropKmpAlert = true
+          return false // the drop failed
+        }
+        return beginKmpInstall(url: droppedFileUrl)
+      } isTargeted: { hovering in
+        isHovering = hovering
+      }
+      
+      // alert to indicate failed package installation
+      
+      .alert("Package Installation Failed", isPresented: $isShowingDropKmpAlert) {
+        Button("OK", role: .cancel) { }
+      } message: {
+        Text(alertMessage)
+      }
+      
+      // package installation confirmation, displays readme contents for package
+      
+      .sheet(item: $packageInstallHelper) { helper in
+        PackageConfirmationView(installHelper: helper) { accepted in
+          
+          // close PackageConfirmationView sheet before updating list
+          packageInstallHelper = nil
+          
+          if accepted {
+            Logger.app.info("installing validated package: \(helper.packageName ?? "unknown package", privacy: .public)")
+            LogUtil.infoBreadcrumb("installing validated package: \(helper.packageName ?? "unknown package")", category: .app)
+            do {
+              try settings.installPackage()
+            } catch {
+              self.alertMessage = error.localizedDescription
+              self.isShowingDropKmpAlert = true
+              Logger.app.error("failed to install package: \(helper.packageName ?? "unknown package", privacy: .public), error: \(error as NSError, privacy: .public)")
+              LogUtil.errorBreadcrumb("failed to install package: \(helper.packageName ?? "unknown package"), error: \(error)", category: .app)
+            }
+          } else {
+            settings.userCanceledPackageInstallation()
+          }
+        }
+        // disable escape key for closing view to avoid issues with canceling downloads
+        .interactiveDismissDisabled(true)
+      }
+    }
+    .padding([.leading, .trailing, .bottom])
+  }
+  
+  @ViewBuilder
+  private var helpPage: some View {
+    VStack(spacing: 0) {
+      HStack(spacing: 12) {
+        Button { helpNavigator.goBack() } label: { Image(systemName: "chevron.left") }
+          .disabled(!helpNavigator.canGoBack).help("Back")
+          .keyboardShortcut("[", modifiers: .command)
+        Button { helpNavigator.goForward() } label: { Image(systemName: "chevron.right") }
+          .disabled(!helpNavigator.canGoForward).help("Next")
+          .keyboardShortcut("]", modifiers: .command)
+        Button { helpNavigator.goHome() } label: { Image(systemName: "house") }
+          .help("Home")
+
+        Spacer()
+
+        Button("Done") {
+          selectedPage = .keyboards
+          packageSelectedForHelpUrl = nil
+          helpNavigator.homeUrl = nil
+        }
+        .help("Return to Keyboards")
+        .keyboardShortcut(.defaultAction)
+      }
+      .padding(.bottom, 12)
+   
+      if let url = packageSelectedForHelpUrl {
+        PackageContentWebView(packageFileUrl: url, navigator: helpNavigator)
+          .id(url)
+      } else {
+        Text("Help not available.").font(.title)
+        Spacer()
+      }
+    }
+    .padding()
   }
 }
 
