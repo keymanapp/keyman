@@ -246,15 +246,13 @@ export class KmxBuilder {
       } else if (
           lhsNode.numberOfChildren() === 2 &&
           lhsNode.hasSoleChildOfType(NodeType.INPUT_CONTEXT) &&
-          lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT).hasSoleChild() &&
-          lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT).hasSoleChildOfType(NodeType.STRING) &&
           lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE)) {
         // e.g. 'b' + 'a' > 'c'
         const keystrokeNode              = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE);
         const [key, shiftFlags, lineNum] = this.processKeystroke(keystrokeNode);
         const dpOutput                   = this.processRhsNode(rhsNode);
         const inputContextNode           = lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT);
-        const dpContext                  = this.stripQuoteMarks(inputContextNode.getTextOfType(NodeType.STRING));
+        const dpContext                  = this.processInputContext(inputContextNode);
         this.addCompKey(key, lineNum, shiftFlags, dpOutput, dpContext);
       } else if (
           lhsNode.hasSoleChild() &&
@@ -267,6 +265,22 @@ export class KmxBuilder {
       }
     });
     return [dpMatch, dpNoMatch];
+  }
+
+  private processInputContext(inputContextNode: ASTNode): string {
+    return inputContextNode.getChildren()
+      .map(child => this.processInputElement(child))
+      .join('')
+  }
+
+  private processInputElement(node: ASTNode): string {
+    let inputElement = '';
+    if (node.nodeType === NodeType.STRING) {
+      inputElement = this.stripQuoteMarks(node.getText());
+    } else if (node.nodeType === NodeType.U_CHAR) {
+      inputElement = this.unicodeToChar(node.getText());
+    }
+    return inputElement;
   }
 
   private processKeystroke(keystrokeNode: ASTNode):  [number, number, number] {
@@ -295,17 +309,17 @@ export class KmxBuilder {
       .join('')
   }
 
-  private processOutputStatement(node: ASTNode): string {
+  private processOutputStatement(outputStatementNode: ASTNode): string {
     let output = '';
-    if (node.nodeType === NodeType.CONTEXT) {
-      if (!node.hasChildren()) {
+    if (outputStatementNode.nodeType === NodeType.CONTEXT) {
+      if (!outputStatementNode.hasChildren()) {
         output = `${U_CODE_SENTINEL}${U_CODE_CONTEXT}`;
       }
-    } else if (node.nodeType === NodeType.STRING) {
-      output = this.stripQuoteMarks(node.getText());
-    } else if (node.nodeType === NodeType.U_CHAR) {
-      output = this.unicodeToChar(node.getText());
-    } else if (node.nodeType === NodeType.BEEP) {
+    } else if (outputStatementNode.nodeType === NodeType.STRING) {
+      output = this.stripQuoteMarks(outputStatementNode.getText());
+    } else if (outputStatementNode.nodeType === NodeType.U_CHAR) {
+      output = this.unicodeToChar(outputStatementNode.getText());
+    } else if (outputStatementNode.nodeType === NodeType.BEEP) {
       output = `${U_CODE_SENTINEL}${U_CODE_BEEP}`;
     }
     return output;
