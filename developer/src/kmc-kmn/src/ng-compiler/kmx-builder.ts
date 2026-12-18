@@ -236,60 +236,56 @@ export class KmxBuilder {
       } else if (
           lhsNode.numberOfChildren() === 2 &&
           lhsNode.hasSoleChildOfType(NodeType.NUL) &&
-          lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE) &&
-          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChild() &&
-          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.STRING)) {
+          lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE)) {
         // e.g. nul + 'a' > 'b'
-        //TODO-NG-COMPILER: check key is single character
-        const keyStringNode    = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).getSoleChildOfType(NodeType.STRING);
-        const keyString        = this.stripQuoteMarks(keyStringNode.getText());
-        const key              = keyString.charCodeAt(0);
-        const dpOutput         = this.processRhsNode(rhsNode);
-        const dpContext        = `${U_CODE_SENTINEL}${U_CODE_NUL}`;
-        this.addCompKey(key, keyStringNode.token.lineNum, 0x0, dpOutput, dpContext);
+        const keyStrokeNode              = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE);
+        const [key, shiftFlags, lineNum] = this.processKeyStroke(keyStrokeNode);
+        const dpOutput                   = this.processRhsNode(rhsNode);
+        const dpContext                  = `${U_CODE_SENTINEL}${U_CODE_NUL}`;
+        this.addCompKey(key, lineNum, shiftFlags, dpOutput, dpContext);
       } else if (
           lhsNode.numberOfChildren() === 2 &&
           lhsNode.hasSoleChildOfType(NodeType.INPUT_CONTEXT) &&
           lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT).hasSoleChild() &&
           lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT).hasSoleChildOfType(NodeType.STRING) &&
-          lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE) &&
-          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChild() &&
-          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.STRING)) {
+          lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE)) {
         // e.g. 'b' + 'a' > 'c'
-        //TODO-NG-COMPILER: check key is single character
-        const keyStringNode    = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).getSoleChildOfType(NodeType.STRING);
-        const keyString        = this.stripQuoteMarks(keyStringNode.getText());
-        const key              = keyString.charCodeAt(0);
-        const dpOutput         = this.processRhsNode(rhsNode);
-        const inputContextNode = lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT);
-        const dpContext        = this.stripQuoteMarks(inputContextNode.getTextOfType(NodeType.STRING));
-        this.addCompKey(key, keyStringNode.token.lineNum, 0x0, dpOutput, dpContext);
+        const keyStrokeNode              = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE);
+        const [key, shiftFlags, lineNum] = this.processKeyStroke(keyStrokeNode);
+        const dpOutput                   = this.processRhsNode(rhsNode);
+        const inputContextNode           = lhsNode.getSoleChildOfType(NodeType.INPUT_CONTEXT);
+        const dpContext                  = this.stripQuoteMarks(inputContextNode.getTextOfType(NodeType.STRING));
+        this.addCompKey(key, lineNum, shiftFlags, dpOutput, dpContext);
       } else if (
           lhsNode.hasSoleChild() &&
-          lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE) &&
-          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChild() &&
-          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.STRING)) {
+          lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE)) {
         // e.g. + 'a' > 'd'
-        //TODO-NG-COMPILER: check key is single character
-        const keyStringNode = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).getSoleChildOfType(NodeType.STRING);
-        const keyString     = this.stripQuoteMarks(keyStringNode.getText());
-        const key           = keyString.charCodeAt(0);
-        const dpOutput      = this.processRhsNode(rhsNode);
-        this.addCompKey(key, keyStringNode.token.lineNum, 0x0, dpOutput, '');
-      } else if (
-          lhsNode.hasSoleChild() &&
-          lhsNode.hasSoleChildOfType(NodeType.KEYSTROKE) &&
-          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChild() &&
-          lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).hasSoleChildOfType(NodeType.VIRTUAL_KEY)) {
-        // e.g. + [K_1] > beep
-        const virtualKeyNode    = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE).getSoleChildOfType(NodeType.VIRTUAL_KEY);
-        const keyCodeNode       = virtualKeyNode.getSoleChildOfType(NodeType.KEY_CODE);
-        const [key, shiftFlags] = this.processVirtualKey(virtualKeyNode);
-        const dpOutput          = this.processRhsNode(rhsNode);
-        this.addCompKey(key, keyCodeNode.token.lineNum, shiftFlags, dpOutput, '');
+        const keyStrokeNode              = lhsNode.getSoleChildOfType(NodeType.KEYSTROKE);
+        const [key, shiftFlags, lineNum] = this.processKeyStroke(keyStrokeNode);
+        const dpOutput                   = this.processRhsNode(rhsNode);
+        this.addCompKey(key, lineNum, shiftFlags, dpOutput, '');
       }
     });
     return [dpMatch, dpNoMatch];
+  }
+
+  private processKeyStroke(keyStrokeNode: ASTNode):  [number, number, number] {
+    let [key, shiftFlags, lineNum] = [0x0, 0x0, 0x0];
+    if (keyStrokeNode.hasSoleChild()) {
+      if (keyStrokeNode.hasSoleChildOfType(NodeType.STRING)) {
+        //TODO-NG-COMPILER: check key is single character
+        const keyStringNode  = keyStrokeNode.getSoleChildOfType(NodeType.STRING);
+        const keyString      = this.stripQuoteMarks(keyStringNode.getText());
+        key                  = keyString.charCodeAt(0);
+        lineNum              = keyStringNode.token.lineNum
+      } else if (keyStrokeNode.hasSoleChildOfType(NodeType.VIRTUAL_KEY)) {
+        const virtualKeyNode = keyStrokeNode.getSoleChildOfType(NodeType.VIRTUAL_KEY);
+        [key, shiftFlags]    = this.processVirtualKey(virtualKeyNode);
+        const keyCodeNode    = virtualKeyNode.getSoleChildOfType(NodeType.KEY_CODE);
+        lineNum              = keyCodeNode.token.lineNum
+      }
+    }
+    return [key, shiftFlags, lineNum];
   }
 
   private processRhsNode(rhsNode: ASTNode): string {
