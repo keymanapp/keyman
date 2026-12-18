@@ -116,11 +116,11 @@ export class KmxBuilder {
       //TODO-NG-COMPILER: error for invalid key code
       if (this.model.dwHotKey !== VKEY_NAME_MAP.get(VKeyName.K_$00)) {
         const modifierNodes = virtualKeyNode.getChildrenOfType(NodeType.MODIFIER);
-        const modifiers     = modifierNodes.map((node) => node.getText());
-        if (modifiers.some((modifier) => ['ALT', 'LALT', 'RALT'].includes(modifier))) {
+        const modifiers     = modifierNodes.map(node => node.getText());
+        if (modifiers.some(modifier => ['ALT', 'LALT', 'RALT'].includes(modifier))) {
           this.model.dwHotKey |= DwHotKey.HK_ALT;
         }
-        if (modifiers.some((modifier) => ['CTRL', 'LCTRL', 'RCTRL'].includes(modifier))) {
+        if (modifiers.some(modifier => ['CTRL', 'LCTRL', 'RCTRL'].includes(modifier))) {
           this.model.dwHotKey |= DwHotKey.HK_CTRL;
         }
         if (modifiers.includes('SHIFT')) {
@@ -175,8 +175,7 @@ export class KmxBuilder {
         this.storeStringIndex
       ));
       if (dpName.length > 0 && dwSystemID !== DwSystemID.TSS_DEBUG_LINE) {
-        this.model.storeNames.set(dpName.toLowerCase(), this.storeNameIndex);
-        this.storeNameIndex += 1;
+        this.model.storeNames.set(dpName.toLowerCase(), this.storeNameIndex++);
       }
       this.storeStringIndex += 2; // dpName, dpString
     }
@@ -202,7 +201,12 @@ export class KmxBuilder {
   }
 
   private buildGroups(debug: boolean=true) {
-    this.root.getChildrenOfType(NodeType.GROUP).forEach(groupNode => {
+    const groupNodes = this.root.getChildrenOfType(NodeType.GROUP);
+    groupNodes.forEach(groupNode => {
+      const dpName = groupNode.getTextOfType(NodeType.GROUPNAME);
+      this.model.groupNames.set(dpName, this.groupNameIndex++);
+    });
+    groupNodes.forEach(groupNode => {
       const groupName            = groupNode.getTextOfType(NodeType.GROUPNAME);
       const fUsingKeys           = groupNode.getSoleChildOfType(NodeType.USING_KEYS) ? 0x1 : 0x0;
       const startKeyIndex        = this.keyIndex;
@@ -336,7 +340,7 @@ export class KmxBuilder {
     //TODO-NG-COMPILER: error for invalid key code
     if (key !== VKEY_NAME_MAP.get(VKeyName.K_$00)) {
       const modifierNodes = virtualKeyNode.getChildrenOfType(NodeType.MODIFIER);
-      const modifiers     = modifierNodes.map((node) => node.getText());
+      const modifiers     = modifierNodes.map(node => node.getText());
       //TODO-NG-COMPILER: error for invalid shift flag combinations
       if (modifiers.some((modifier) => ['LCTRL', 'RCTRL', 'LALT', 'RALT', ].includes(modifier))) { // chiral
         if (modifiers.includes('LCTRL')) {
@@ -385,35 +389,28 @@ export class KmxBuilder {
     //TODO: error if dpName, dpMatch, dpNoMatch are null or undefined
     //TODO: error if dpName zero length
     //TODO-NG-COMPILER: error for duplicate group name
-    if (!this.model.groupNames.has(dpName)) {
-      const dpNameIndex = this.groupStringIndex;
-      this.groupStringIndex += 1;
-      this.model.compGroupStrings.push(dpName);
-      let dpMatchIndex   = 0;
-      let dpNoMatchIndex = 0;
-      if (dpMatch.length > 0) {
-        this.model.compGroupStrings.push(dpMatch);
-        dpMatchIndex = this.groupStringIndex;
-        this.groupStringIndex += 1;
-      }
-      if (dpNoMatch.length > 0) {
-        this.model.compGroupStrings.push(dpNoMatch);
-        dpNoMatchIndex = this.groupStringIndex;
-        this.groupStringIndex += 1;
-      }
-      this.model.compGroups.push(new CompGroup(
-        dpNameIndex,
-        dpKeyArray,
-        dpMatchIndex,
-        dpNoMatchIndex,
-        cxKeyArray,
-        fUsingKeys
-      ));
-      this.model.groupNames.set(dpName, this.groupNameIndex);
-      if (debug) {
-        this.addCompStore(DwSystemID.TSS_DEBUG_LINE, `G${this.groupNameIndex} ${dpName}`, `${lineNum}`);
-      }
-      this.groupNameIndex += 1;
+    const dpNameIndex = this.groupStringIndex++;
+    this.model.compGroupStrings.push(dpName);
+    let dpMatchIndex   = 0;
+    let dpNoMatchIndex = 0;
+    if (dpMatch.length > 0) {
+      this.model.compGroupStrings.push(dpMatch);
+      dpMatchIndex = this.groupStringIndex++;
+    }
+    if (dpNoMatch.length > 0) {
+      this.model.compGroupStrings.push(dpNoMatch);
+      dpNoMatchIndex = this.groupStringIndex++;
+    }
+    this.model.compGroups.push(new CompGroup(
+      dpNameIndex,
+      dpKeyArray,
+      dpMatchIndex,
+      dpNoMatchIndex,
+      cxKeyArray,
+      fUsingKeys
+    ));
+    if (debug) {
+      this.addCompStore(DwSystemID.TSS_DEBUG_LINE, `G${this.model.groupNames.get(dpName)} ${dpName}`, `${lineNum}`);
     }
   }
 
@@ -426,11 +423,9 @@ export class KmxBuilder {
   ) {
     //TODO: error if dpOutput, dpContext are null or undefined
     this.model.compKeyStrings.push(dpOutput);
-    const dpOutputIndex  = this.keyStringIndex;
-    this.keyStringIndex += 1;
+    const dpOutputIndex  = this.keyStringIndex++;
     this.model.compKeyStrings.push(dpContext);
-    const dpContextIndex = this.keyStringIndex;
-    this.keyStringIndex += 1;
+    const dpContextIndex = this.keyStringIndex++;
     this.model.compKeys.push(new CompKey(
       key,
       line,
@@ -438,7 +433,7 @@ export class KmxBuilder {
       dpOutputIndex,
       dpContextIndex
     ));
-    this.keyIndex += 1;
+    this.keyIndex++;
   }
 
   private buildBegins(debug: boolean=true) {
