@@ -7,7 +7,7 @@
  */
 
 import { ASTNode } from './tree-construction.js';
-import { DwFileVersion, DwSystemID, DW_FILE_VERSION_MAP, KMX_FILEID_COMPILED, DwFlags, DwHotKey, VKEY_NAME_MAP, U_CODE_SENTINEL, U_CODE_NUL, U_CODE_BEEP, ShiftFlags, U_CODE_CONTEXT } from './kmx-constants.js';
+import { DwFileVersion, DwSystemID, DW_FILE_VERSION_MAP, KMX_FILEID_COMPILED, DwFlags, DwHotKey, VKEY_NAME_MAP, U_CODE_SENTINEL, U_CODE_NUL, U_CODE_BEEP, ShiftFlags, U_CODE_CONTEXT, U_CODE_USE } from './kmx-constants.js';
 import { NodeType } from './node-type.js';
 import { VKeyName } from './kmx-constants.js'
 
@@ -313,17 +313,21 @@ export class KmxBuilder {
       .join('')
   }
 
-  private processOutputStatement(outputStatementNode: ASTNode): string {
+  private processOutputStatement(node: ASTNode): string {
     let output = '';
-    if (outputStatementNode.nodeType === NodeType.CONTEXT) {
-      if (!outputStatementNode.hasChildren()) {
+    if (node.nodeType === NodeType.USE) {
+      const groupName      = node.getTextOfType(NodeType.GROUPNAME);
+      const groupNameIndex = this.model.groupNames.get(groupName);
+      output = `${U_CODE_SENTINEL}${U_CODE_USE}${groupNameIndex}`;
+    } else if (node.nodeType === NodeType.CONTEXT) {
+      if (!node.hasChildren()) {
         output = `${U_CODE_SENTINEL}${U_CODE_CONTEXT}`;
       }
-    } else if (outputStatementNode.nodeType === NodeType.STRING) {
-      output = this.stripQuoteMarks(outputStatementNode.getText());
-    } else if (outputStatementNode.nodeType === NodeType.U_CHAR) {
-      output = this.unicodeToChar(outputStatementNode.getText());
-    } else if (outputStatementNode.nodeType === NodeType.BEEP) {
+    } else if (node.nodeType === NodeType.STRING) {
+      output = this.stripQuoteMarks(node.getText());
+    } else if (node.nodeType === NodeType.U_CHAR) {
+      output = this.unicodeToChar(node.getText());
+    } else if (node.nodeType === NodeType.BEEP) {
       output = `${U_CODE_SENTINEL}${U_CODE_BEEP}`;
     }
     return output;
