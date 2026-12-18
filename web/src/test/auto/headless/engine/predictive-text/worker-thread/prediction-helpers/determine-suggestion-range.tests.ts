@@ -290,4 +290,108 @@ describe('determineSuggestionRange', () => {
       tokensToAppend
     );
   });
+
+  describe('context window slide handling ops', () => {
+    it('matches a case where first token differs between sequences', () => {
+      const originalQuickBrownTokenization = buildQuickBrownFixture().baseTokenization;
+      const originalTokenCount = originalQuickBrownTokenization.tokens.length;
+      const rawHeadText = ['he'];
+      const rawTailText = ['dogs', ' ', 'and', ' ', 'the', ' ', 'sleeping', ' ', 'cat'];
+      const tokensToAppend = rawTailText.map((t) => ContextToken.fromRawText(plainModel, t, false));
+      const tokensToPrepend = rawHeadText.map((t) => ContextToken.fromRawText(plainModel, t, false));
+
+      const dogsAndCatTokenization = new ContextTokenization(
+        tokensToPrepend // 'the' => 'he'
+          .concat(originalQuickBrownTokenization.tokens.slice(1, originalTokenCount - 1))
+          .concat(tokensToAppend),
+        null,
+        null
+      )
+
+      const analysis = determineSuggestionRange(originalQuickBrownTokenization.tokens, dogsAndCatTokenization.tokens);
+
+      assert.sameOrderedMembers(
+        analysis.tokensToRemove,
+        [originalQuickBrownTokenization.tail]
+      );
+      assert.sameOrderedMembers(
+        analysis.tokensToPredict,
+        tokensToAppend
+      );
+    });
+
+    it('matches a case where first three tokens differ between sequences', () => {
+      const originalQuickBrownTokenization = buildQuickBrownFixture().baseTokenization;
+      const originalTokenCount = originalQuickBrownTokenization.tokens.length;
+      const rawHeadText = ['ick'];
+      const rawTailText = ['dogs', ' ', 'and', ' ', 'the', ' ', 'sleeping', ' ', 'cat'];
+      const tokensToAppend = rawTailText.map((t) => ContextToken.fromRawText(plainModel, t, false));
+      const tokensToPrepend = rawHeadText.map((t) => ContextToken.fromRawText(plainModel, t, false));
+
+      const dogsAndCatTokenization = new ContextTokenization(
+        tokensToPrepend // 'the', ' ', 'quick' => 'ick'
+          .concat(originalQuickBrownTokenization.tokens.slice(3, originalTokenCount - 1))
+          .concat(tokensToAppend),
+        null,
+        null
+      )
+
+      const analysis = determineSuggestionRange(originalQuickBrownTokenization.tokens, dogsAndCatTokenization.tokens);
+
+      assert.sameOrderedMembers(
+        analysis.tokensToRemove,
+        [originalQuickBrownTokenization.tail]
+      );
+      assert.sameOrderedMembers(
+        analysis.tokensToPredict,
+        tokensToAppend
+      );
+    });
+
+    it('rejects a case where the assumed common subsequences change the order of tokens', () => {
+      const originalQuickBrownTokenization = buildQuickBrownFixture().baseTokenization;
+      const originalTokenCount = originalQuickBrownTokenization.tokens.length;
+      const rawHeadText = ['he'];
+      const rawTailText = ['dogs', ' ', 'and', ' ', 'the', ' ', 'sleeping', ' ', 'cat'];
+      const tokensToAppend = rawTailText.map((t) => ContextToken.fromRawText(plainModel, t, false));
+      const tokensToPrepend = rawHeadText.map((t) => ContextToken.fromRawText(plainModel, t, false));
+
+      const dogsAndCatTokenization = new ContextTokenization(
+        tokensToPrepend // 'the' => 'he'
+          .concat(originalQuickBrownTokenization.tokens.slice(1, 3))
+          // invalid ordering - the common subsequence should maintain the same order!
+          .concat(originalQuickBrownTokenization.tokens.slice(5, 7))
+          .concat(originalQuickBrownTokenization.tokens.slice(3, 5))
+          .concat(originalQuickBrownTokenization.tokens.slice(7, originalTokenCount - 1))
+          .concat(tokensToAppend),
+        null,
+        null
+      )
+
+      assert.throws(() => determineSuggestionRange(originalQuickBrownTokenization.tokens, dogsAndCatTokenization.tokens));
+    });
+
+
+    it('rejects a case where the assumed common subsequences have an intermediate token replaced', () => {
+      const originalQuickBrownTokenization = buildQuickBrownFixture().baseTokenization;
+      const originalTokenCount = originalQuickBrownTokenization.tokens.length;
+      const rawHeadText = ['he'];
+      const rawTailText = ['dogs', ' ', 'and', ' ', 'the', ' ', 'sleeping', ' ', 'cat'];
+      const tokensToAppend = rawTailText.map((t) => ContextToken.fromRawText(plainModel, t, false));
+      const tokensToPrepend = rawHeadText.map((t) => ContextToken.fromRawText(plainModel, t, false));
+
+      const dogsAndCatTokenization = new ContextTokenization(
+        tokensToPrepend // 'the' => 'he'
+          .concat(originalQuickBrownTokenization.tokens.slice(1, 5))
+          // invalid scenario - an intermediate token was replaced!
+          .concat(ContextToken.fromRawText(plainModel, "replacement", false))
+          .concat(originalQuickBrownTokenization.tokens.slice(6, originalTokenCount - 1))
+          .concat(tokensToAppend),
+        null,
+        null
+      )
+
+      assert.throws(() => determineSuggestionRange(originalQuickBrownTokenization.tokens, dogsAndCatTokenization.tokens));
+    });
+  });
 });
