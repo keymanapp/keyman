@@ -55,7 +55,6 @@ struct MainConfigView: View {
    */
   public func showHelpPage(for url: URL) {
     packageSelectedForHelpUrl = url
-    helpNavigator.homeUrl = url
     selectedPage = .help
   }
   
@@ -86,7 +85,7 @@ struct MainConfigView: View {
       helpPage
         .opacity(selectedPage == .help ? 1 : 0)
         .allowsHitTesting(selectedPage == .help)
-        .disabled(selectedPage != .help)  
+        .disabled(selectedPage != .help)
     }
     .animation(.easeInOut(duration: 0.2), value: selectedPage)
     .background(canvasColor.ignoresSafeArea())
