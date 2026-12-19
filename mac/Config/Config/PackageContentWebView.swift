@@ -11,18 +11,23 @@ import Foundation
 import SwiftUI
 import WebKit
 import KeymanSettings
+import Combine
+import OSLog
 
 public struct PackageContentWebView: NSViewRepresentable {
   
   let packageFileUrl: URL
-  
-  // create the AppKit view instance
+  @ObservedObject var navigator: WebNavigator
+
+  /**
+   * create the WebKit view instance and attach the navigator object
+   */
   public func makeNSView(context: Context) -> WKWebView {
+    Logger.app.info("makeNSView, creating new webview")
     let webView = WKWebView()
-    
-    // Connect the delegate to catch link clicks
     webView.navigationDelegate = context.coordinator
-    
+    navigator.homeUrl = packageFileUrl
+    navigator.attach(webView)
     return webView
   }
   
@@ -34,13 +39,14 @@ public struct PackageContentWebView: NSViewRepresentable {
     // package we are displaying content for
     context.coordinator.parent = self
     
-    let request = URLRequest(url: packageFileUrl)
-    
-    // only load the request if it's not already loading/loaded to prevent infinite loops
-    if nsView.url != packageFileUrl {
-      if let fileUrl = request.url {
-        nsView.loadFileURL(fileUrl, allowingReadAccessTo: fileUrl.deletingLastPathComponent())
-      }
+    // initialize home for the navigator
+    navigator.homeUrl = packageFileUrl
+
+    // only reload when the package changes, not on every navigation
+    if context.coordinator.loadedHomeUrl != packageFileUrl {
+      context.coordinator.loadedHomeUrl = packageFileUrl
+      nsView.loadFileURL(packageFileUrl,
+                         allowingReadAccessTo: packageFileUrl.deletingLastPathComponent())
     }
   }
   
@@ -54,6 +60,7 @@ public struct PackageContentWebView: NSViewRepresentable {
   @MainActor
   public class Coordinator: NSObject, WKNavigationDelegate {
     var parent: PackageContentWebView
+    var loadedHomeUrl: URL?
     
     init(_ parent: PackageContentWebView) {
       self.parent = parent
@@ -118,5 +125,33 @@ public struct PackageContentWebView: NSViewRepresentable {
       // Open the external link in the default browser
       NSWorkspace.shared.open(externalUrl)
     }
+  }
+}
+
+@MainActor
+final class WebNavigator: ObservableObject {
+  @Published var canGoBack = false
+  @Published var canGoForward = false
+  weak var webView: WKWebView?
+  var homeUrl: URL?
+  private var observers: [NSKeyValueObservation] = []
+  
+  func attach(_ webView: WKWebView) {
+    self.webView = webView
+    observers = [
+      webView.observe(\.canGoBack, options: [.initial, .new]) { [weak self] view, _ in
+        Task { @MainActor in self?.canGoBack = view.canGoBack }
+      },
+      webView.observe(\.canGoForward, options: [.initial, .new]) { [weak self] view, _ in
+        Task { @MainActor in self?.canGoForward = view.canGoForward }
+      }
+    ]
+  }
+  
+  func goBack()    { webView?.goBack() }
+  func goForward() { webView?.goForward() }
+  func goHome() {
+    guard let url = homeUrl else { return }
+    webView?.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
   }
 }
