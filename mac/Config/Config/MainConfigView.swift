@@ -80,8 +80,13 @@ struct MainConfigView: View {
   
   var body: some View {
     ZStack {
-      keyboardsPage.opacity(selectedPage == .keyboards ? 1 : 0).allowsHitTesting(selectedPage == .keyboards)
-      helpPage.opacity(selectedPage == .help ? 1 : 0).allowsHitTesting(selectedPage == .help)
+      keyboardsPage
+        .opacity(selectedPage == .keyboards ? 1 : 0)
+        .allowsHitTesting(selectedPage == .keyboards)
+      helpPage
+        .opacity(selectedPage == .help ? 1 : 0)
+        .allowsHitTesting(selectedPage == .help)
+        .disabled(selectedPage != .help)  
     }
     .animation(.easeInOut(duration: 0.2), value: selectedPage)
     .background(canvasColor.ignoresSafeArea())
@@ -254,7 +259,7 @@ struct MainConfigView: View {
           .disabled(!helpNavigator.canGoBack).help("Back")
           .keyboardShortcut("[", modifiers: .command)
         Button { helpNavigator.goForward() } label: { Image(systemName: "chevron.right") }
-          .disabled(!helpNavigator.canGoForward).help("Next")
+          .disabled(!helpNavigator.canGoForward).help("Forward")
           .keyboardShortcut("]", modifiers: .command)
         Button { helpNavigator.goHome() } label: { Image(systemName: "house") }
           .help("Home")

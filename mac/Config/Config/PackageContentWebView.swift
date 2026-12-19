@@ -23,7 +23,7 @@ public struct PackageContentWebView: NSViewRepresentable {
    * create the WebKit view instance and attach the navigator object
    */
   public func makeNSView(context: Context) -> WKWebView {
-    Logger.app.info("makeNSView, creating new webview")
+    Logger.app.debug("makeNSView, creating new webview")
     let webView = WKWebView()
     webView.navigationDelegate = context.coordinator
     navigator.homeUrl = packageFileUrl
@@ -83,7 +83,7 @@ public struct PackageContentWebView: NSViewRepresentable {
       
       // if not user-activated, pass through, e.g. for redirects
       guard navigationAction.navigationType == .linkActivated else {
-        print("url not user activated \(url.path())")
+        Logger.app.info("url not user activated \(url.path(), privacy: .public)")
         decisionHandler(.allow)
         return
       }
