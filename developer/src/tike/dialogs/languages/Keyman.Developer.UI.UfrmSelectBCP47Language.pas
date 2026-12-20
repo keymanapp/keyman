@@ -237,39 +237,24 @@ begin
     FCustomLanguageName := False;
     EnableControls;
   end;
-  cmdOK.Enabled := tag.IsValid(False, msg);
-  if cmdOK.Enabled then
-  begin
-    cmdOK.Enabled :=
-      (tag.ExtLang = '') and
-      (tag.Extension = '') and
-      (tag.PrivateUse = '') and
-      (tag.Grandfathered = '') and
-      (tag.LangTag_PrivateUse = '');
-    if not cmdOK.Enabled then
-      msg := '''' + tag.Tag + ''' must contain only Language-Script-Region-Variant'
-    else if Length(tag.Language) > 3 then
-    begin
-      cmdOK.Enabled := False;
-      msg := '''' + tag.Tag + ''' language component must be no longer than 3 letters';
-    end;
-  end;
+  cmdOK.Enabled := tag.IsValid(True, msg);
   if not cmdOK.Enabled
     then lblValidateCode.Caption := msg
     else lblValidateCode.Caption := 'This is a valid BCP 47 tag';
 end;
 
 procedure TfrmSelectBCP47Language.SetLanguageID(const Value: string);
-var
-  variantTag: string;
 begin
   tag.Tag := Value;
-  variantTag := tag.Variant;
   cbLanguageTag.Text := tag.Language;
   cbRegionTag.Text := tag.Region;
   cbScriptTag.Text := tag.Script;
-  editVariantTag.Text := variantTag;
-  tag.Variant := variantTag;
+  editVariantTag.OnChange := nil;
+  try
+    editVariantTag.Text := tag.Variant;
+  finally
+    editVariantTag.OnChange := editVariantTagChange;
+  end;
   RefreshLanguageName;
   FCustomLanguageName := editLanguageName.Text <> LookupLanguageName;
   EnableControls;
