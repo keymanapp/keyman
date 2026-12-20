@@ -171,21 +171,21 @@ begin
   begin
     NewTag := TBCP47Tag.Create(Tag);
     try
-      // For our constrained use of tags, we allow only Language-Script-Region.
+      // For our constrained use of tags, we allow only Language-Script-Region-Variant.
       // We only allow 2 or 3 character IDs.
       Result :=
         SameText(NewTag.Language, Language) and
         (NewTag.ExtLang = '') and
         SameText(NewTag.Script, Script) and
         SameText(NewTag.Region, Region) and
-        (NewTag.Variant = '') and
+        SameText(NewTag.Variant, Variant) and
         (NewTag.Extension = '') and
         (NewTag.PrivateUse = '') and
         (NewTag.Grandfathered = '') and
         (NewTag.LangTag_PrivateUse = '');
 
       if not Result then
-        msg := '''' + Tag + ''' must contain only Language-Script-Region'
+        msg := '''' + Tag + ''' must contain only Language-Script-Region-Variant'
       else
       begin
         Result := Length(NewTag.Language) <= 3;

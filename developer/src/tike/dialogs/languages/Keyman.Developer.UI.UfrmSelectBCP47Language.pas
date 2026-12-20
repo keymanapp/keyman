@@ -30,9 +30,11 @@ type
     lblLanguageTag: TLabel;
     lblScriptTag: TLabel;
     lblRegionTag: TLabel;
+    lblVariantTag: TLabel;
     cbLanguageTag: TComboBox;
     cbScriptTag: TComboBox;
     cbRegionTag: TComboBox;
+    editVariantTag: TEdit;
     lblBCP47Code: TLabel;
     editBCP47Code: TEdit;
     lblValidateCode: TLabel;
@@ -47,6 +49,7 @@ type
     procedure FormCreate(Sender: TObject);
     procedure cbScriptTagChange(Sender: TObject);
     procedure cbRegionTagChange(Sender: TObject);
+    procedure editVariantTagChange(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure lblLinkToW3CLinkClick(Sender: TObject; const Link: string;
       LinkType: TSysLinkType);
@@ -183,6 +186,7 @@ begin
     cbScriptTag.Text := '';
     tag.Script := '';
   end;
+  tag.Variant := editVariantTag.Text;
   FCustomLanguageName := False; // Always reset when entering a language tag.
   RefreshLanguageName;
   EnableControls;
@@ -192,6 +196,13 @@ procedure TfrmSelectBCP47Language.cbRegionTagChange(Sender: TObject);
 begin
   inherited;
   tag.Region := cbRegionTag.Text;
+  RefreshLanguageName;
+end;
+
+procedure TfrmSelectBCP47Language.editVariantTagChange(Sender: TObject);
+begin
+  inherited;
+  tag.Variant := editVariantTag.Text;
   RefreshLanguageName;
 end;
 
@@ -238,6 +249,12 @@ begin
   cbLanguageTag.Text := tag.Language;
   cbRegionTag.Text := tag.Region;
   cbScriptTag.Text := tag.Script;
+  editVariantTag.OnChange := nil;
+  try
+    editVariantTag.Text := tag.Variant;
+  finally
+    editVariantTag.OnChange := editVariantTagChange;
+  end;
   RefreshLanguageName;
   FCustomLanguageName := editLanguageName.Text <> LookupLanguageName;
   EnableControls;
