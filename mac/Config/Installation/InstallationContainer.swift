@@ -33,6 +33,9 @@ public class InstallationContainer : ObservableObject {
   // used to determine whether the installation window should be displayed with error
   @Published var invalidInputMethod: Bool = false
 
+  // address for downloading Keyman for mac
+  public let keymanWebSiteUrl = "https://keyman.com/mac"
+  
   public var installationPhase: InstallationPhase {
     return self.installationCheck.installationPhase
   }
