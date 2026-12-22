@@ -11,6 +11,8 @@ import Combine
 import KeymanSettings
 import Carbon
 import OSLog
+import ApplicationServices
+import AppKit
 
 // in-app notifications sent
 public extension Notification.Name {
@@ -24,15 +26,51 @@ public extension Notification.Name {
   static let inputMethodEnabled = Notification.Name("input.method.enabled")
 }
 
+enum UninstallState: String, CaseIterable, Identifiable {
+  case idle
+  case permissionDenied
+  case permissionDeniedPreviously
+  case canceled
+  case complete
+  case dismissed
+
+  var id: Self { self }
+  
+  var label: LocalizedStringKey {
+    switch self {
+    case .idle:
+      return ""
+    case .permissionDenied:
+      return "Permission to uninstall denied"
+    case .permissionDeniedPreviously:
+      return "Permission to uninstall denied"
+    case .canceled:
+      return "Uninstall canceled"
+    case .complete:
+      return "Uninstall complete"
+    case .dismissed:
+      return ""
+    }
+  }
+}
+
 private let installationArgument = "installation"
 
 @MainActor // run on the main actor since data is published directly to the UI
 public class InstallationContainer : ObservableObject {
-  // used to determine whether the installation window should be displayed
+  // should the installation window be displayed
   @Published var installInProgress: Bool = false
-  // used to determine whether the installation window should be displayed with error
+  // should the installation window be displayed with error
   @Published var invalidInputMethod: Bool = false
-
+  
+  // have made request to enable input method
+  @Published var awaitingInputMethodEnabledConfirmation: Bool
+  
+  // the current state of uninstallation
+  @Published var uninstallState: UninstallState
+  // set when uninstall is happening, used to enabled buttons
+  @Published private(set) var uninstallInProgress = false
+  
   public var installationPhase: InstallationPhase {
     return self.installationCheck.installationPhase
   }
@@ -42,14 +80,27 @@ public class InstallationContainer : ObservableObject {
   }
 
   fileprivate let installationCheck: InstallationCheck
+  fileprivate let packageRepository: PackageRepo
   fileprivate let defaultsRepository: DefaultsRepo
   fileprivate let inputMethodUtil: InputMethodUtil
   
   public init() {
     let isLaunchedByInstaller = InstallationContainer.isLaunchedByInstaller()
-    
+ 
+    // create the package repository, gaining access to the app group container directory
+    do {
+      try self.packageRepository = PackageRepository()
+      Logger.app.log("Found documents group container")
+    } catch KeymanPathError.groupContainerNotFound {
+      Logger.app.error("Document group container not found")
+      fatalError("Document group container not found.")
+    } catch {
+      Logger.app.error("Unable to access documents in group container, error \(error as NSError, privacy: .public)")
+      fatalError("Unable to access documents in group container.")
+    }
+
     let defaultsRepo: DefaultsRepository
-    // create the settings repository, gaining access to the app group UserDefaults
+    // create the defaults repository, gaining access to the app group UserDefaults
     do {
       defaultsRepo = try DefaultsRepository(suiteName: InputMethodUtil.groupId)
       Logger.app.log("found group container")
@@ -79,6 +130,25 @@ public class InstallationContainer : ObservableObject {
     }
     self.installInProgress = installationPhase.isActiveInstallation
 
+    self.uninstallState = .idle
+
+    self.awaitingInputMethodEnabledConfirmation = false
+    
+    // if the request to enable the input method has been sent and we are still awaiting confirmation
+    // set this publish boolean so we can bind to it from the SwiftUI and enable controls appropriately
+    let awaitingEnabledConfirmation = self.currentTask()?.taskType == .confirmEnabled
+    
+    // If we are already awaiting confirmation, then it may be because the app was restarted during
+    // the installation process. Check whether the input method is now enabled.
+    if awaitingEnabledConfirmation {
+      self.awaitingInputMethodEnabledConfirmation = true
+      
+      if self.confirmInputMethodEnabled() {
+        self.awaitingInputMethodEnabledConfirmation = false
+      }
+    }
+    
+    //
     self.registerObservers()
 
     // If we can now confirm that the user restarted (the final task), then the installation
@@ -156,7 +226,8 @@ public class InstallationContainer : ObservableObject {
       self,
       selector: #selector(self.handleInputSourcesChanged(_:)),
       name: notificationName,
-      object: nil // Observe notifications from any sender
+      object: nil, // Observe notifications from any sender
+      suspensionBehavior: .deliverImmediately
     )
   }
 
@@ -291,6 +362,24 @@ public class InstallationContainer : ObservableObject {
   }
   
   /**
+   * If the current task is confirmEnabled, mark it as complete if the input method is enabled.
+   */
+  func confirmInputMethodEnabled() -> Bool {
+    var enabled = false
+    
+    guard let task = self.currentTask() else { return false }
+    guard self.installationState != nil else { return false }
+    
+    if task.taskType == .confirmEnabled &&  self.isKeymanInputMethodEnabled() {
+      // the confirmEnabled task can now be marked as completed
+      self.updateTaskAsCompleted(taskType: .confirmEnabled)
+      enabled = true
+    }
+    
+    return enabled
+  }
+  
+  /**
    * Check whether waiting to confirm that the user restarted.
    */
   func confirmRestartRequired() -> Bool {
@@ -372,9 +461,15 @@ public class InstallationContainer : ObservableObject {
     case .prepareNewRepair:
       completedTask = true
     case .enableInputMethod:
-      completedTask = self.enableKeymanInputMethod()
+      if self.registerAndEnableKeymanInputMethod() {
+        completedTask = true
+        self.awaitingInputMethodEnabledConfirmation = true
+      }
     case .confirmEnabled:
-      completedTask = true
+      completedTask = self.isKeymanInputMethodEnabled()
+      if !completedTask {
+        self.relaunchConfigurationApp()
+      }
     case .requestAccess:
       completedTask = self.requestAccessibility()
     case .confirmAccess:
@@ -569,7 +664,7 @@ public class InstallationContainer : ObservableObject {
    * ask the system to enable the Keyman input method
    * register it first, just to be safe
    */
-  public func enableKeymanInputMethod() -> Bool {
+  public func registerAndEnableKeymanInputMethod() -> Bool {
     var success = self.inputMethodUtil.registerKeymanInputMethod()
     if success {
       success = self.inputMethodUtil.enableKeymanInputMethod()
@@ -600,6 +695,26 @@ public class InstallationContainer : ObservableObject {
   }
 
   /**
+   * Restart the configuration app so that it will be able to query whether the
+   * input method is enabled and receive an accurate response.
+   */
+  public func relaunchConfigurationApp() {
+    Logger.app.debug("relaunchConfigurationApp")
+    let url = Bundle.main.bundleURL
+    
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+    process.arguments = ["-n", url.path]
+    
+    do {
+      try process.run()
+      NSApp.terminate(nil)
+    } catch {
+      Logger.app.error("failed to relaunch app: \(error)")
+    }
+  }
+
+  /**
    * kill the Keyman Input Method process
    */
   public func killKeymanInputMethod() -> Bool {
@@ -611,5 +726,268 @@ public class InstallationContainer : ObservableObject {
    */
   public func disableKeymanInputMethod() -> Bool {
     return self.inputMethodUtil.disableKeymanInputMethod()
+  }
+  
+  /**
+   * Completely uninstall Keyman -- as much as possible, anyway.
+   * We cannot remove the Keyman permission from Settings > Privacy & Security > Accessibility
+   */
+  @MainActor
+  public func uninstall() {
+    Logger.app.debug("uninstall")
+    guard !uninstallInProgress else { return }   // blocks double-click
+    
+    uninstallInProgress = true
+    self.moveConfigAppToTrashAndCleanup()
+  }
+
+  /**
+   * Cancel the uninstall and pause to notify user before dismissing dialog
+   * Variable delay amount provided because we don't really need much when the user
+   * has directly clicked the cancel button on the Uninstall window, but a longer
+   * delay is helpful if the cancel happened in response to a security check.
+   */
+  func cancelUninstallWithDelay(delayInSeconds: Double) {
+    Logger.app.debug("user canceled uninstall")
+    self.uninstallState = .canceled
+    DispatchQueue.main.asyncAfter(deadline: .now() + delayInSeconds) { [weak self] in
+      if self?.uninstallState == .canceled {
+        self?.uninstallState = .dismissed
+      }
+    }
+  }
+  
+  /**
+   * Cancel the uninstall and pause to notify user that it was due
+   * to permission being denied, then dismiss dialog
+   */
+  func uninstallPermissionDenied() {
+    Logger.app.debug("uninstallPermissionDenied")
+    self.uninstallState = .permissionDenied
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+      if self?.uninstallState == .permissionDenied {
+        self?.uninstallState = .dismissed
+      }
+    }
+  }
+  
+  /**
+   * Notify that permission was already denied before this request occurred
+   */
+  func uninstallPermissionDeniedPreviously() {
+    Logger.app.debug("uninstallPermissionDeniedPreviously")
+    self.uninstallState = .permissionDeniedPreviously
+  }
+
+  /**
+   * Reset the state of uninstall to idle after canceled uninstall
+   */
+  func resetUninstallState(){
+    self.uninstallState = .idle
+  }
+  
+  /**
+   * Pause to notify the user that the uninstall was a success before terminating the app.
+   */
+  private func terminateConfigAppAfterDelay() {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+      NSApp.terminate(nil)
+    }
+  }
+  
+  /**
+   * Move the config app to the trash, and if it succeeds, then clean up everything else.
+   * In the default case (provided the user has not moved the config app to a user-owned directory),
+   * trashing the config app will prompt the user for permission. We must be sure to not
+   * uninstall any Keyman elements until that permission is provided.
+   */
+  @MainActor
+  private func moveConfigAppToTrashAndCleanup() {
+    let configAppUrl = Bundle.main.bundleURL
+    
+    Logger.app.debug("moveConfigAppToTrashAndCleanup, configAppUrl: \(configAppUrl)")
+    
+    Task { @MainActor in
+      defer { self.uninstallInProgress = false }
+
+      // Try NSWorkspace first; succeeds silently if the user owns the app bundle.
+      if (try? await NSWorkspace.shared.recycle([configAppUrl])) == nil {
+        // if the ability to access Finder was denied earlier provide a specific notification
+        guard self.checkFinderAutomationPermission() != .denied else {
+          Logger.app.error("moveToTrashUsingFinder denied Finder automation permission earlier")
+          self.uninstallPermissionDeniedPreviously()
+          return
+        }
+        
+        // Fall back to Finder for root-owned .pkg installs, which triggers the macOS password/Touch ID prompt.
+        let result: FinderTrashResult = await self.moveToTrashUsingFinder(url: configAppUrl)
+        
+        switch result {
+        case .success:
+          // proceed to cleanup below
+          break
+          
+        case .userCanceled:
+          Logger.app.debug("moveToTrashUsingFinder canceled by user via Finder")
+          self.cancelUninstallWithDelay(delayInSeconds: 1.2)
+          return
+          
+        case .permissionDenied:
+          Logger.app.error("moveToTrashUsingFinder denied Finder automation permission")
+          self.uninstallPermissionDenied()
+          return
+          
+        case .failed(let message):
+          Logger.app.error("moveToTrashUsingFinder failed via Finder: \(message)")
+          self.cancelUninstallWithDelay(delayInSeconds: 1.2)
+          return
+        }
+      }
+      
+      self.performCleanupAndQuit()
+    }
+  }
+  
+  /**
+   * returned by the function below to indicate the result when attempting to move the config app to the trash 
+   */
+  enum FinderTrashResult {
+    case success
+    case userCanceled      // User clicked Cancel on Finder's password/confirmation prompt (-128)
+    case permissionDenied  // User denied "Control Finder" TCC prompt (-1743)
+    case failed(String)    // Any other error
+  }
+  
+  /**
+   * Execute AppleScript that instructs Finder to trash the app and determine
+   * whether it was trashed successfully, canceled or denied permissions to talk to Finder.
+   */
+  func moveToTrashUsingFinder(url: URL) async -> FinderTrashResult {
+    let escapedPath = url.path
+      .replacingOccurrences(of: "\\", with: "\\\\")
+      .replacingOccurrences(of: "\"", with: "\\\"")
+    
+    let source = """
+      tell application "Finder"
+          delete POSIX file "\(escapedPath)"
+      end tell
+      """
+    
+    // run AppleScript off the main actor so it doesn't block UI updates while waiting for the prompt
+    return await Task.detached(priority: .userInitiated) {
+      var errorDict: NSDictionary?
+      guard let script = NSAppleScript(source: source) else {
+        return .failed("Could not initialize AppleScript.")
+      }
+      
+      script.executeAndReturnError(&errorDict)
+      
+      if let error = errorDict,
+         let errorNumber = error[NSAppleScript.errorNumber] as? Int {
+        switch errorNumber {
+        case -128:
+          // User clicked Cancel on the Finder authentication/trash dialog
+          return .userCanceled
+        case -1743:
+          // User clicked "Don't Allow" on the Automation TCC prompt
+          return .permissionDenied
+        default:
+          let message = error[NSAppleScript.errorMessage] as? String ?? "Unknown error (\(errorNumber))"
+          return .failed(message)
+        }
+      }
+      
+      // In some cases, the Finder operation may be canceled by the user without returning an error.
+      // If the app still exists, then assume that the user canceled even though errorDict was nil.
+      if FileManager.default.fileExists(atPath: url.path) {
+        return .userCanceled
+      }
+      
+      return .success
+    }.value
+  }
+  
+  /**
+   * Now that it is confirmed that the config app can be trashed, remove all the other
+   * Keyman components and settings.
+   */
+  @MainActor
+  private func performCleanupAndQuit() {
+    
+    Logger.app.debug("performCleanupAndQuit")
+    
+    // disable and unregister the input method
+    _ = self.disableKeymanInputMethod()
+    
+    // remove the Input Method bundle first so launchd does not find respawn it
+    self.inputMethodUtil.deleteKeymanInputMethod()
+    
+    // terminate the input method
+    _ = self.inputMethodUtil.killKeymanInputMethod()
+    
+    // remove all UserDefaults for group and app
+    self.defaultsRepository.clearDefaults()
+    
+    // remove all Keyman data from disk
+    self.packageRepository.deleteGroupContainer()
+    
+    // update published state to show checkmark, then quit
+    self.uninstallState = .complete
+    self.terminateConfigAppAfterDelay()
+  }
+  
+  /**
+   * returned by the function below to indicate whether the config app
+   * has access to control the Finder via AppleEvents
+   */
+  enum FinderAutomationStatus {
+      case authorized
+      case denied
+      case notDetermined
+  }
+
+  /**
+   * Before attempting to send an AppleScript, check and see if the user denied access for
+   * the config app to control the Finder.
+   * The is important to check beforehand so we can tell the user to add the access
+   * instead of silently failing to trash the config app.
+   */
+  func checkFinderAutomationPermission() -> FinderAutomationStatus {
+    let finderBundleID = "com.apple.finder"
+    var targetDesc = AEAddressDesc()
+    
+    // Create an Apple Event target descriptor for Finder
+    let createStatus = finderBundleID.withCString { cString in
+      AECreateDesc(
+        DescType(typeApplicationBundleID),
+        cString,
+        strlen(cString),
+        &targetDesc
+      )
+    }
+    
+    guard createStatus == noErr else {
+      return .notDetermined
+    }
+    defer { AEDisposeDesc(&targetDesc) }
+    
+    // askUserIfNeeded = false ensures no prompt is triggered during the check
+    let status = AEDeterminePermissionToAutomateTarget(
+      &targetDesc,
+      typeWildCard,
+      typeWildCard,
+      false
+    )
+    
+    switch status {
+    case noErr:
+      return .authorized
+    case OSStatus(errAEEventNotPermitted): // -1743
+      return .denied
+    case -1744: // errAEEventWouldRequireUserPrompt
+      return .notDetermined
+    default:
+      return .notDetermined
+    }
   }
 }

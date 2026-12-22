@@ -1,5 +1,9 @@
 # Keyman Version History
 
+## 19.0.338 beta 2026-12-18
+
+* maint(ios): move Sentry DSN into environment (#17122)
+
 ## 19.0.337 beta 2026-12-17
 
 * chore(developer): mark `build.sh` files as executable (#17127)

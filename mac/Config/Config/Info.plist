@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Keyman Configuration needs permission to ask Finder to move the application to the Trash.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
