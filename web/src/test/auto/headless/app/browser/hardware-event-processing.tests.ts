@@ -130,9 +130,9 @@ describe("app/browser: hardware event processing", () => {
           DUMMY_DEVICE
         );
 
-        assert.equal(processedEvent.Lcode, KeyCodes.K_CONTROL);
-        assert.equal(processedEvent.Lstates, ModifierKeyConstants.NOTSCROLLFLAG | ModifierKeyConstants.NUMLOCKFLAG | ModifierKeyConstants.NOTCAPITALFLAG);
-        assert.equal(processedEvent.Lmodifiers, ModifierKeyConstants.K_CTRLFLAG);
+        assert.equal(processedEvent.Lcode, KeyCodes.K_CONTROL, 'keyCode');
+        assert.equal(processedEvent.Lstates, ModifierKeyConstants.NOTSCROLLFLAG | ModifierKeyConstants.NUMLOCKFLAG | ModifierKeyConstants.NOTCAPITALFLAG, 'state');
+        assert.equal(processedEvent.Lmodifiers, ModifierKeyConstants.K_CTRLFLAG, 'modifiers');
       });
 
       it('left-ctrl keyup non-chiral (Firefox on Linux)', () => {
@@ -247,9 +247,193 @@ describe("app/browser: hardware event processing", () => {
           DUMMY_DEVICE
         );
 
-        assert.equal(processedEvent.Lcode, KeyCodes.K_SLASH);
-        assert.equal(processedEvent.Lstates, ModifierKeyConstants.NOTSCROLLFLAG | ModifierKeyConstants.NUMLOCKFLAG | ModifierKeyConstants.NOTCAPITALFLAG);
-        assert.equal(processedEvent.Lmodifiers, ModifierKeyConstants.K_CTRLFLAG | ModifierKeyConstants.K_SHIFTFLAG);
+        assert.equal(processedEvent.Lcode, KeyCodes.K_SLASH, 'keyCode');
+        assert.equal(processedEvent.Lstates, ModifierKeyConstants.NOTSCROLLFLAG | ModifierKeyConstants.NUMLOCKFLAG | ModifierKeyConstants.NOTCAPITALFLAG, 'state');
+        assert.equal(processedEvent.Lmodifiers, ModifierKeyConstants.K_CTRLFLAG | ModifierKeyConstants.K_SHIFTFLAG, 'modifiers');
+      });
+
+      it('AltGr E keydown on European keyboard on Linux', () => {
+        const processedEvent = preprocessKeyboardEvent(
+          {
+            type: 'keydown',
+            keyCode: KeyCodes.K_E,
+            key: '€',
+            code: 'KeyE',
+            altKey: false,
+            ctrlKey: false,
+            metaKey: false,
+            shiftKey: false,
+            isComposing: false,
+            location: 0,
+            getModifierState: (key: string) => {
+              switch (key) {
+                case 'AltGraph':
+                case 'NumLock':
+                  return true;
+                default:
+                  return false;
+              }
+            }
+          } as any as KeyboardEvent, {
+            activeKeyboard: new JSKeyboard({ KM: 0 }),
+            modStateFlags: ModifierKeyConstants.NOTSCROLLFLAG | ModifierKeyConstants.NUMLOCKFLAG | ModifierKeyConstants.NOTCAPITALFLAG | ModifierKeyConstants.RALTFLAG,
+            baseLayout: 'us'
+          },
+          DUMMY_DEVICE
+        );
+
+        assert.equal(processedEvent.Lcode, KeyCodes.K_E, 'keyCode');
+        assert.equal(processedEvent.Lstates, ModifierKeyConstants.NOTSCROLLFLAG | ModifierKeyConstants.NUMLOCKFLAG | ModifierKeyConstants.NOTCAPITALFLAG, 'state');
+        assert.equal(processedEvent.Lmodifiers, ModifierKeyConstants.K_ALTFLAG, 'modifiers');
+      });
+
+      it('AltGr (LCtrl+RAlt) Q keydown on Windows', () => {
+        const processedEvent = preprocessKeyboardEvent(
+          {
+            type: 'keydown',
+            keyCode: KeyCodes.K_Q,
+            key: '@',
+            code: 'KeyQ',
+            altKey: true,
+            ctrlKey: true,
+            metaKey: false,
+            shiftKey: false,
+            isComposing: false,
+            location: 0,
+            getModifierState: (key: string) => {
+              switch (key) {
+                case 'Control':
+                case 'Alt':
+                case 'AltGraph':
+                case 'NumLock':
+                  return true;
+                default:
+                  return false;
+              }
+            }
+          } as any as KeyboardEvent, {
+            activeKeyboard: new JSKeyboard({ KM: 0 }),
+            modStateFlags: ModifierKeyConstants.NOTSCROLLFLAG | ModifierKeyConstants.NUMLOCKFLAG | ModifierKeyConstants.NOTCAPITALFLAG
+              | ModifierKeyConstants.LCTRLFLAG | ModifierKeyConstants.RALTFLAG,
+            baseLayout: 'us'
+          },
+          DUMMY_DEVICE
+        );
+
+        assert.equal(processedEvent.Lcode, KeyCodes.K_Q, 'keyCode');
+        assert.equal(processedEvent.Lstates, ModifierKeyConstants.NOTSCROLLFLAG | ModifierKeyConstants.NUMLOCKFLAG | ModifierKeyConstants.NOTCAPITALFLAG, 'state');
+        // Synthetic Ctrl flag removed, leaving Alt from AltGr
+        assert.equal(processedEvent.Lmodifiers, ModifierKeyConstants.K_ALTFLAG, 'modifiers');
+      });
+
+      it('AltGr keydown (keyCode 225 on Linux) normalizes to K_ALT', () => {
+        const processedEvent = preprocessKeyboardEvent(
+          {
+            type: 'keydown',
+            keyCode: 225,
+            key: 'AltGr',
+            code: 'AltRight',
+            altKey: false,
+            ctrlKey: false,
+            metaKey: false,
+            shiftKey: false,
+            isComposing: false,
+            location: 2,
+            getModifierState: (key: string) => {
+              switch (key) {
+                case 'Alt':
+                case 'AltGraph':
+                  return true;
+                default:
+                  return false;
+              }
+            }
+          } as any as KeyboardEvent, {
+            activeKeyboard: new JSKeyboard({KM: 0, KMBM: Codes.modifierBitmasks.CHIRAL}),
+            modStateFlags: 0,
+            baseLayout: 'us'
+          },
+          DUMMY_DEVICE
+        );
+
+        assert.equal(processedEvent.Lcode, KeyCodes.K_ALT, 'keyCode normalized to K_ALT');
+        assert.equal(processedEvent.Lmodifiers, ModifierKeyConstants.RALTFLAG, 'right alt modifier preserved');
+        assert.equal(processedEvent.LmodifierChange, true, 'modifier changed');
+        assert.isTrue(processedEvent.isModifier, 'isModifier recognizes K_ALT');
+      });
+
+      it('AltGr keyup (keyCode 225 on Linux) resets modifier state', () => {
+        const keyboardState = {
+          activeKeyboard: new JSKeyboard({ KM: 0 }),
+          modStateFlags: ModifierKeyConstants.RALTFLAG,
+          baseLayout: 'us'
+        };
+
+        const processedEvent = preprocessKeyboardEvent(
+          {
+            type: 'keyup',
+            keyCode: 225,
+            key: 'AltGr',
+            code: 'AltRight',
+            altKey: false,
+            ctrlKey: false,
+            metaKey: false,
+            shiftKey: false,
+            isComposing: false,
+            location: 2,
+            getModifierState: (key: string) => {
+              return false;
+            }
+          } as any as KeyboardEvent,
+          keyboardState,
+          DUMMY_DEVICE
+        );
+
+        assert.equal(processedEvent.Lcode, KeyCodes.K_ALT, 'keyCode normalized to K_ALT');
+        assert.equal(processedEvent.LmodifierChange, true, 'modifier changed');
+        assert.isTrue(processedEvent.isModifier, 'isModifier recognizes K_ALT');
+        assert.equal(keyboardState.modStateFlags & ModifierKeyConstants.RALTFLAG, 0, 'RALTFLAG cleared');
+      });
+
+      it('Linux AltGr with separately held Ctrl preserves Ctrl', () => {
+        // Native Linux AltGraph reports independently of Ctrl. When the user holds
+        // Left Ctrl and AltGr together, Ctrl must not be stripped by the Windows
+        // AltGr cleanup (which only applies to keyboards that emulate AltGr).
+        const processedEvent = preprocessKeyboardEvent(
+          {
+            type: 'keydown',
+            keyCode: KeyCodes.K_F,
+            key: 'f',
+            code: 'KeyF',
+            altKey: false,
+            ctrlKey: true,
+            metaKey: false,
+            shiftKey: false,
+            isComposing: false,
+            location: 0,
+            getModifierState: (key: string) => {
+              switch (key) {
+                case 'Control':
+                case 'AltGraph':
+                case 'NumLock':
+                  return true;
+                default:
+                  return false;
+              }
+            }
+          } as any as KeyboardEvent, {
+            // Non-chiral keyboard on Linux: native AltGraph preserves a separately held Ctrl key.
+            activeKeyboard: new JSKeyboard({ KM: 0 }),
+            modStateFlags: ModifierKeyConstants.NOTSCROLLFLAG | ModifierKeyConstants.NUMLOCKFLAG | ModifierKeyConstants.NOTCAPITALFLAG
+              | ModifierKeyConstants.LCTRLFLAG | ModifierKeyConstants.RALTFLAG,
+            baseLayout: 'us'
+          },
+          DUMMY_DEVICE
+        );
+
+        assert.equal(processedEvent.Lcode, KeyCodes.K_F, 'keyCode');
+        // Both Ctrl and Alt preserved on Linux with native AltGraph
+        assert.equal(processedEvent.Lmodifiers, ModifierKeyConstants.K_CTRLFLAG | ModifierKeyConstants.K_ALTFLAG, 'modifiers');
       });
 
     });

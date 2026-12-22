@@ -77,6 +77,14 @@ export function preprocessKeyboardEvent(e: KeyboardEvent, keyboardState: Keyboar
   let ctrlEvent = false, altEvent = false;
 
   const keyCodes = Codes.keyCodes;
+
+  // Normalize AltGr key code (225 on Linux) to K_ALT so modifier detection works
+  // consistently
+  const isLinuxAltGr = Lcode === 225;
+  if (isLinuxAltGr) {
+    Lcode = keyCodes['K_ALT'];
+  }
+
   switch(Lcode) {
     case keyCodes['K_CTRL']:      // The 3 shorter "K_*CTRL" entries exist in some legacy keyboards.
     case keyCodes['K_LCTRL']:
@@ -128,7 +136,7 @@ export function preprocessKeyboardEvent(e: KeyboardEvent, keyboardState: Keyboar
         : ModifierKeyConstants.LCTRLFLAG;
     }
   }
-  if (e.getModifierState("Alt") || altEvent) {
+  if (e.getModifierState('Alt') || e.getModifierState('AltGraph') || altEvent) {
     if (altEvent) { // Condition 1
       if (e.type != 'keyup') {
         curModState |= (e.location == DOM_KEY_LOCATION.LEFT
@@ -168,8 +176,12 @@ export function preprocessKeyboardEvent(e: KeyboardEvent, keyboardState: Keyboar
     // We just released AltGr - make sure it's all released.
     curModState &= ~ altGrMask;
   }
+
   // Perform basic filtering for Windows-based ALT_GR emulation on European keyboards.
-  if((curModState & ModifierKeyConstants.RALTFLAG) != 0) {
+  // (Windows emulates AltGr as RALT + synthetic LCTRL. On Linux, AltGr is
+  // reported via AltGraph only, so any LCTRL present is a real keypress.)
+  const windowsAltGrEmulation = e.altKey && !isLinuxAltGr;
+  if (windowsAltGrEmulation && (curModState & ModifierKeyConstants.RALTFLAG) != 0) {
     curModState &= ~ModifierKeyConstants.LCTRLFLAG;
   }
 
