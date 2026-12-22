@@ -1,5 +1,10 @@
 # Keyman Version History
 
+## 19.0.339 beta 2026-12-22
+
+* feat(mac): support uninstall in Keyman config app (#17098)
+* fix(linux): retry installing dependencies (#17124)
+
 ## 19.0.338 beta 2026-12-18
 
 * maint(ios): move Sentry DSN into environment (#17122)
