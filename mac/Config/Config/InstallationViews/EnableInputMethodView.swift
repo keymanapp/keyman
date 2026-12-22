@@ -24,7 +24,6 @@ struct EnableInputMethodView: View {
   
   let namespace: Namespace.ID
   let onContinue: () -> Void
-  @State var enableButtonPressed : Bool = false
 
   // tracks whether the user has enabled the input method in the System Settings
   @State var inputMethodEnabled: Bool = false
@@ -72,9 +71,8 @@ struct EnableInputMethodView: View {
         }
         
         Button {
-          if !enableButtonPressed {
+          if !installation.awaitingInputMethodEnabledConfirmation {
             installation.executeCurrentInstallationTask()
-            enableButtonPressed = true
           } else {
             openKeyboardSettingsInputSourcesPane()
           }
@@ -88,7 +86,7 @@ struct EnableInputMethodView: View {
         .clipShape(Capsule())
         .matchedGeometryEffect(id: "actionButton", in: namespace)
         NavigationButton(action: .advance, onContinue: onContinue)
-          .disabled(!enableButtonPressed)
+          .disabled(!installation.awaitingInputMethodEnabledConfirmation)
       }
     }
     // triggered when notified by the system that the input sources changed
