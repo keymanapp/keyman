@@ -185,9 +185,6 @@ do_update_engine_metadata ( ) {
 
 do_build_app ( ) {
   ### Build Keyman.app (Input Method) ###
-  builder_heading "Building help"
-  build_help_html mac Keyman4MacIM/Keyman4MacIM/Help
-
   builder_heading "Building Keyman.app"
 
   # no provisioning with codesigning suppressed
@@ -199,7 +196,10 @@ do_build_app ( ) {
 }
 
 do_build_config_app ( ) {
-  ### Build Keyman Configuration.app (Configuration app) ###
+ ### Build Keyman Configuration.app (Configuration app) ###
+  builder_heading "Building help"
+  build_help_html mac Config/Config/Help.bundle/Contents/Resources
+
   builder_heading "Building Keyman Configuration.app"
   #xcodebuild -resolvePackageDependencies -workspace Keyman.xcworkspace -scheme Config
   xcodebuild -resolvePackageDependencies -workspace $KEYMAN_WORKSPACE_PATH -scheme Config

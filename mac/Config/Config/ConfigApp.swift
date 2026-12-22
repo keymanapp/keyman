@@ -90,9 +90,25 @@ struct ConfigApp: App {
             }
           }
       }
+      // replace the default Help item which looks for an Apple Help Book
+      CommandGroup(replacing: .help) {
+        Button("Keyman Help") {
+          openWindow(id: "help")
+          NSApp.activate(ignoringOtherApps: true)
+        }
+        .keyboardShortcut("?", modifiers: .command)
+      }
     }
+
+    Window("Keyman Help", id: "help") {
+      KeymanHelpView()
+        .frame(minWidth: 600, minHeight: 400)
+    }
+    .defaultSize(width: 800, height: 600)
+    // help window receives no opened files
+    .handlesExternalEvents(matching: [])
     
-    // for testing purposes
+// for testing purposes
 //    Window("Install Test", id: "install-debug") {
 //      InstallDebugView()
 //        .environmentObject(installation)
