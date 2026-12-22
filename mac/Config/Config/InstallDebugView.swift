@@ -48,7 +48,7 @@ struct InstallDebugView: View {
           Text(verbatim: "Register Keyman")
         }
         Button {
-          _ = installation.enableKeymanInputMethod()
+          _ = installation.registerAndEnableKeymanInputMethod()
         } label: {
           Text(verbatim: "Enable Keyman")
         }
