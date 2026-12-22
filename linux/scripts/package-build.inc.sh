@@ -1,6 +1,9 @@
 # shellcheck shell=bash
 # Keyman is copyright (C) SIL Global. MIT License.
 
+# shellcheck source=../../resources/build/utils.inc.sh
+. "${KEYMAN_ROOT}/resources/build/utils.inc.sh"
+
 function checkPrerequisites() {
   # Check the tier
   if [[ -z "${KEYMAN_TIER:=}" ]]; then
@@ -60,14 +63,14 @@ function checkAndInstallRequirements()
   done
 
   if [[ -n "${TOINSTALL}" ]]; then
-    wait_for_apt_deb && sudo apt-get update
+    wait_for_apt_deb && try_multiple_times sudo apt-get update
     # shellcheck disable=SC2086
-    wait_for_apt_deb && sudo DEBIAN_FRONTEND="noninteractive" \
+    wait_for_apt_deb && try_multiple_times sudo DEBIAN_FRONTEND="noninteractive" \
       apt-get -qy install ${TOINSTALL}
   fi
 
-  sudo mk-build-deps debian/control
-  wait_for_apt_deb && sudo DEBIAN_FRONTEND="noninteractive" \
+  try_multiple_times sudo mk-build-deps debian/control
+  wait_for_apt_deb && try_multiple_times sudo DEBIAN_FRONTEND="noninteractive" \
     apt-get -qy --allow-downgrades install ./keyman-build-deps_*.deb
   rm -f keyman-build-deps_*
 }

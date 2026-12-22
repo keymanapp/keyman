@@ -12,7 +12,7 @@ THIS_SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
 . "${THIS_SCRIPT%/*}/../../resources/build/builder-basic.inc.sh"
 ## END STANDARD BUILD SCRIPT INCLUDE
 
-# shellcheck disable=SC2154
+# shellcheck source=../../linux/scripts/package-build.inc.sh
 . "${KEYMAN_ROOT}/linux/scripts/package-build.inc.sh"
 
 create_tarball() {

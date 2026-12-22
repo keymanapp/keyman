@@ -15,6 +15,8 @@
 #  * then ci_publish_npm publishes to the public registry
 #  * else ci_publish_npm creates a local tarball which can be used to test
 #
+# shellcheck disable=SC1091
+#
 ## START STANDARD BUILD SCRIPT INCLUDE
 # adjust relative paths as necessary
 THIS_SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
@@ -24,6 +26,7 @@ THIS_SCRIPT="$(readlink -f "${BASH_SOURCE[0]}")"
 . "$KEYMAN_ROOT/resources/build/ci/ci-publish.inc.sh"
 . "$KEYMAN_ROOT/resources/build/ci/npm-packages.inc.sh"
 . "$KEYMAN_ROOT/resources/build/minimum-versions.inc.sh"
+. "$KEYMAN_ROOT/resources/build/utils.inc.sh"
 . "$KEYMAN_ROOT/resources/locate_emscripten.inc.sh"
 
 builder_describe \
@@ -118,8 +121,8 @@ function install_meson() {
   builder_heading "Installing meson"
 
   builder_echo "Starting apt-get update + install meson"
-  sudo apt-get update
-  sudo apt-get install meson
+  try_multiple_times sudo apt-get update
+  try_multiple_times sudo apt-get install meson
   echo "meson version:"
   meson -v
 }

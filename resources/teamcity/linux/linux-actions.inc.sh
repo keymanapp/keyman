@@ -5,7 +5,7 @@
 linux_install_dependencies_action() {
   builder_echo start "install dependencies" "Installing dependencies"
 
-  # shellcheck disable=SC2154
+  # shellcheck source=../../../linux/scripts/package-build.inc.sh
   . "${KEYMAN_ROOT}/linux/scripts/package-build.inc.sh"
   checkAndInstallRequirements
   builder_echo end "install dependencies" success "Finished installing dependencies"

@@ -100,42 +100,31 @@ write_download_info() {
 # ### Parameters
 #   1: $@         command-line arguments
 try_multiple_times ( ) {
-  _try_multiple_times 0 "$@"
-}
-
-# $1  The current retry count
-# $2+ (everything else) the command to retry should it fail
-_try_multiple_times ( ) {
+  local retryCount wait_length
   local RETRY_MAX=5
 
   # Configuration:  wait between 10 sec and 120 sec.
-
   # in seconds.
   local RETRY_MAX_WAIT_RANGE=111
   # in seconds
   local RETRY_MIN_WAIT=10
 
-  local retryCount=$1
-  shift
-
-  if (( "$retryCount" == "$RETRY_MAX" )); then
-    builder_die "Retry limit of $RETRY_MAX attempts reached."
-  fi
-
-  retryCount=$(( $retryCount + 1 ))
-
-  if (( $retryCount != 1 )); then
-    local wait_length=$(( RANDOM % RETRY_MAX_WAIT_RANGE + RETRY_MIN_WAIT ))
-    builder_echo "Delaying $wait_length seconds before attempt $retryCount: \`$@\`"
-    sleep $wait_length
-  fi
-
-  local code=0
-  "$@" || code=$?
-  if (( $code != 0 )); then
-    builder_echo "Command failed with error $code"
-    _try_multiple_times $retryCount "$@"
-  fi
+  for ((retryCount = 0; retryCount < RETRY_MAX; retryCount++)); do
+    local code=0
+    "$@" || code=$?
+    if (( code == 0 )); then
+      return 0
+    else
+      builder_echo "Command failed with error ${code}"
+    fi
+    if (( retryCount + 1 == RETRY_MAX )); then
+      builder_die "Retry limit of $RETRY_MAX attempts reached."
+      return 1
+    fi
+    wait_length=$(( RANDOM % RETRY_MAX_WAIT_RANGE + RETRY_MIN_WAIT ))
+    builder_echo "Delaying ${wait_length} seconds before attempt ${retryCount}: $*"
+    sleep ${wait_length}
+  done
 }
 
 #
