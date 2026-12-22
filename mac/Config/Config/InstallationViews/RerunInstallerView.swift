@@ -37,7 +37,9 @@ struct RerunInstallerView: View {
               .padding(.bottom, 16)
           Spacer()
         }
-        Text("Your Keyman input method is either missing or outdated. Run the Keyman installer to install a new version.")
+
+        // create the message by passing the website URL to the localized string
+        Text(.installNeededMessage(websiteUrl: installation.keymanWebSiteUrl))
           .multilineTextAlignment(.leading)
           .foregroundStyle(.secondary)
       }
