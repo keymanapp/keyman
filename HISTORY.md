@@ -1,5 +1,9 @@
 # Keyman Version History
 
+## 19.0.340 beta 2026-12-23
+
+* fix(linux): open .kmp files with their registered media type (#17142)
+
 ## 19.0.339 beta 2026-12-22
 
 * feat(mac): support uninstall in Keyman config app (#17098)
