@@ -47,6 +47,7 @@ function do_build_x86() {
   vs_msbuild imsample.sln //t:Build "//p:Platform=Win32"
   cp "$WIN32_TARGET" "$DEVELOPER_PROGRAM/imx"
   builder_if_release_build_level cp "$WIN32_TARGET_PATH/imsample.pdb" "$DEVELOPER_DEBUGPATH"
+  echo "$WIN32_TARGET_PATH/imsample.pdb" "$DEVELOPER_DEBUGPATH"
 }
 
 function do_build_x64() {
@@ -68,19 +69,19 @@ function do_build_arm64() {
 function do_publish_x86() {
   wrap-signcode //d "Keyman IMX Sample" "$DEVELOPER_PROGRAM/imx/imsample.dll"
   wrap-symstore "$DEVELOPER_PROGRAM/imx/imsample.dll" //t keyman-developer
-  wrap-symstore "$DEVELOPER_DEBUGPATH/imx/imsample.pdb" //t keyman-developer
+  wrap-symstore "$DEVELOPER_DEBUGPATH/imsample.pdb" //t keyman-developer
 }
 
 function do_publish_x64() {
   wrap-signcode //d "Keyman IMX x64 Sample" "$DEVELOPER_PROGRAM/imx/imsample.x64.dll"
   wrap-symstore "$DEVELOPER_PROGRAM/imx/imsample.x64.dll" //t keyman-developer
-  wrap-symstore "$DEVELOPER_DEBUGPATH/imx/imsample.x64.pdb" //t keyman-developer
+  wrap-symstore "$DEVELOPER_DEBUGPATH/imsample.x64.pdb" //t keyman-developer
 }
 
 function do_publish_arm64() {
   wrap-signcode //d "Keyman IMX arm64 Sample" "$DEVELOPER_PROGRAM/imx/imsample.arm64.dll"
   wrap-symstore "$DEVELOPER_PROGRAM/imx/imsample.arm64.dll" //t keyman-developer
-  wrap-symstore "$DEVELOPER_DEBUGPATH/imx/imsample.arm64.pdb" //t keyman-developer
+  wrap-symstore "$DEVELOPER_DEBUGPATH/imsample.arm64.pdb" //t keyman-developer
 }
 
 builder_run_action clean:x86        do_clean_x86
