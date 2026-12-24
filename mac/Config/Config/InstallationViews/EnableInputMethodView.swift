@@ -8,16 +8,6 @@
 
 import SwiftUI
 
-/**
- * Navigate directly to System Settings > Keyboard > Input Sources > Edit...
- * From that location, the user would still need to click the '+' symbol, search for Keyman and click the Add button
- */
-func openKeyboardSettingsInputSourcesPane() {
-  if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?InputSources") {
-    NSWorkspace.shared.open(url)
-  }
-}
-
 struct EnableInputMethodView: View {
   @EnvironmentObject var installation: InstallationContainer
   @Environment(\.openWindow) private var openWindow
@@ -27,7 +17,7 @@ struct EnableInputMethodView: View {
 
   // tracks whether the user has enabled the input method in the System Settings
   @State var inputMethodEnabled: Bool = false
-
+  
   var body: some View {
     VStack {
       Text("Enable Keyman")
@@ -48,7 +38,13 @@ struct EnableInputMethodView: View {
               .frame(maxHeight: 200)
             Spacer()
           }
-          Text("To use Keyman, enable the Keyman input method in System Settings.")
+          Group {
+            if installation.awaitingInputMethodEnabledConfirmation {
+              Text("To use Keyman, enable the Keyman input method in System Settings.")
+            } else {
+              Text("To use Keyman, enable the Keyman input method in System Settings.")
+            }
+          }
             .lineSpacing(6)
             .foregroundStyle(.secondary)
         }
@@ -69,17 +65,25 @@ struct EnableInputMethodView: View {
               .combined(with: .opacity)
             )
         }
-        
-        Button {
-          if !installation.awaitingInputMethodEnabledConfirmation {
-            installation.executeCurrentInstallationTask()
+
+        Group {
+          if installation.awaitingInputMethodEnabledConfirmation {
+            Button {
+              installation.openSystemSettingsInputSourcesReliably()
+            } label: {
+              Text("Open System Settings")
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
+            }
           } else {
-            openKeyboardSettingsInputSourcesPane()
+            Button {
+              installation.executeCurrentInstallationTask()
+            } label: {
+              Text("Enable")
+                .padding(.horizontal, 16)
+                .padding(.vertical, 4)
+            }
           }
-        } label: {
-          Text("Enable")
-            .padding(.horizontal, 16)
-            .padding(.vertical, 4)
         }
         .buttonStyle(.borderedProminent)
         .tint(.blue)

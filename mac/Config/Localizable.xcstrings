@@ -66,13 +66,19 @@
     "enabled" : {
 
     },
-    "Ensure Keyman.app is set to provide it with necessary control in System Settings > Privacy & Security > Accessibility." : {
-
-    },
     "Fonts:" : {
 
     },
-    "Grant Accessibility Permission" : {
+    "Go to **System Settings > Privacy & Security > Accessibility** and provide Keyman access." : {
+
+    },
+    "Go to **System Settings > Privacy & Security > Device Control and Data Access** and provide Keyman access." : {
+
+    },
+    "Grant Accessibility" : {
+
+    },
+    "Grant Device Control and Data Access" : {
 
     },
     "Help" : {
@@ -114,9 +120,6 @@
 
     },
     "One or more Keyman components or permissions require your attention. Complete the following steps to restore your Keyman installation." : {
-
-    },
-    "Open Settings" : {
 
     },
     "Open System Settings" : {
