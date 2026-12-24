@@ -22,7 +22,7 @@ struct AboutPanelView: View {
         VStack(alignment: .leading, spacing: 6) {
           Text("Keyman Configuration")
             .font(.system(size: 32, weight: .semibold))
-          Text("Version \(ConfigAppUtil.configAppVersion())")
+          Text("Version \(ConfigAppUtil.versionWithTag)")
             .font(.system(size: 13))
             .foregroundStyle(.secondary)
           
