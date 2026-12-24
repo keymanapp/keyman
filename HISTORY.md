@@ -1,5 +1,9 @@
 # Keyman Version History
 
+## 19.0.341 beta 2026-12-24
+
+* fix(windows): wrap-systore for pdb correct path (#17141)
+
 ## 19.0.340 beta 2026-12-23
 
 * fix(linux): open .kmp files with their registered media type (#17142)
