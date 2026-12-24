@@ -23,6 +23,9 @@
     "Author:" : {
 
     },
+    "Back" : {
+
+    },
     "Cancel" : {
 
     },
@@ -54,6 +57,9 @@
     "Delete" : {
 
     },
+    "Done" : {
+
+    },
     "Downloading File..." : {
 
     },
@@ -72,13 +78,16 @@
     "Fonts:" : {
 
     },
+    "Forward" : {
+
+    },
     "Grant Accessibility Permission" : {
 
     },
-    "Help" : {
+    "Help not available." : {
 
     },
-    "Help not available." : {
+    "Home" : {
 
     },
     "Input method has been enabled" : {
@@ -153,6 +162,9 @@
 
     },
     "Restart..." : {
+
+    },
+    "Return to Keyboards" : {
 
     },
     "Run Keyman installer" : {
