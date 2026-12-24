@@ -39,6 +39,10 @@ else
   GRADLE_DAEMON=
 fi
 
+if [[ -f "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh" ]]; then
+  . "$KEYMAN_ROOT/resources/config/sentry-dsns.inc.sh"
+fi
+
 # Locations for bundled keyboard and lexical model
 
 KEYBOARD_PACKAGE_ID="sil_euro_latin"
