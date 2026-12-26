@@ -1,4 +1,7 @@
 import { _GetEventKeyCode } from "./hardwareEventKeyboard.js";
+import { KeyEventFullResultCallback } from 'keyman/engine/main';
+import { KeyEvent } from 'keyman/engine/keyboard';
+import { ModifierKeyConstants } from '@keymanapp/common-types';
 
 class Hotkey {
   code: number;
@@ -74,21 +77,27 @@ export class HotkeyManager {
 
     // Removed testing of e.shiftKey==null  I3363 (Build 301)
     const _Lmodifiers =
-      (e.shiftKey ? 0x10 : 0) |
-      (e.ctrlKey ? 0x20 : 0) |
-      (e.altKey ? 0x40 : 0);
+      (e.shiftKey ? ModifierKeyConstants.K_SHIFTFLAG : 0) |
+      (e.ctrlKey ? ModifierKeyConstants.K_CTRLFLAG : 0) |
+      (e.altKey ? ModifierKeyConstants.K_ALTFLAG : 0);
 
     for(let i=0; i<this.hotkeys.length; i++) {
       if(this.hotkeys[i].matches(_Lcode, _Lmodifiers)) {
         this.hotkeys[i].handler();
         e.returnValue = false;
-        if(e && e.preventDefault) {
-          e.preventDefault();
-        }
+        e?.preventDefault();
         e.cancelBubble = true;
+        e.stopImmediatePropagation();
         return false;
       }
     }
     return true;
+  }
+
+  public _ProcessKeyEvent = (event: KeyEvent, callback: KeyEventFullResultCallback): void => {
+    const source = event.source;
+    if (source instanceof KeyboardEvent) {
+      this._Process(source);
+    }
   }
 }
