@@ -15,17 +15,18 @@ Instead, our goal is to remove plausible deniability: to force a choice between 
 
 The policy's guidelines are roughly as follows:
 
-> It's fine to use LLMs to answer questions, analyze, distill, refine, check, suggest, review. But not to **create**.
+> It's fine to use LLMs to answer your own questions, analyze, distill, refine, check, suggest, review. But not to **create**.
 
 > LLMs work best when used as a tool to write *better*, not *faster*.
 
 ## Rules
-### Legend
-- ✅ Allowed.
-- ❌ Banned.
-- ⚠️ Allowed with caveats. Must disclose that an LLM was used.
-- ℹ️ Adds additional detail to the policy. These bullets are normative.
-- 🔨 Violating this clause counts as a violation of the Code of Conduct.
+> [!NOTE]
+> Legend:
+> - ✅ Allowed.
+> - ❌ Banned.
+> - ⚠️ Allowed with caveats. Must disclose that an LLM was used.
+> - ℹ️ Adds additional detail to the policy. These bullets are normative.
+> - 🔨 Violating this clause counts as a violation of the Code of Conduct.
 
 ### Summary
 - ✅ Allowed: Private use.
@@ -54,22 +55,22 @@ The following are allowed.
 
 ### ❌ Banned
 The following are banned.
-- Comments from a personal user account that are originally created by an LLM.
+- <a name="comments-from-personal-account"></a>Comments from a personal user account that are originally created by an LLM.
     - ℹ️ This also applies to issue bodies and PR descriptions.
     - ℹ️ This also applies to voice/video content originally created or scripted by an LLM.
     - ℹ️ This does not apply if the LLM content is clearly quoted and marked; you can post that.
          However, the content of the comment must stand on its own even without the LLM content; it's not a substitute for your own words.
-    - ℹ️ See also "machine-translation" in ⚠️ below.
-    - ℹ️ See also "Scope" in the appendix below.
+    - ℹ️ See also ["machine-translation"](#machine-translation) in ⚠️ below.
+    - ℹ️ See also ["Scope"](#scope) in the appendix below.
 - Documentation that is originally created by an LLM.
     - ℹ️ This includes non-trivial source comments, such as doc-comments, safety comments, or multiple paragraphs of non-doc-comments.
     - ℹ️ This includes compiler diagnostics.
          LLMs are conditionally allowed to assist with the *logic* surrounding a diagnostic (see "Experiment: LLM-created code changes" below),
          but they must not be used to create the message itself.
-    - ℹ️ This does not include "trivial" changes (see ⚠️ below).
+    - ℹ️ This does not include "trivial" changes (see [⚠️](#%EF%B8%8F-allowed-with-caveats) below).
 - Policies or processes that are written such that an LLM is required to execute them.
     - Documentation must be authored for humans primarily, and LLM documentation may only summarize it, not add new detail.
-- Treating an LLM review as a sufficient condition to merge or reject a change. (see ⚠️ below).
+- Treating an LLM review as a sufficient condition to merge or reject a change. (see [⚠️](#%EF%B8%8F-allowed-with-caveats) below).
 
 ### ⚠️ Allowed with caveats
 These uses are allowed on a case-by-case basis, under the rules below.
@@ -78,7 +79,7 @@ since you haven't yet established trust with your reviewers.
 
 All uses under "⚠️ Allowed with caveats" **must** disclose that an LLM was used.
 
-- Using machine-translation (e.g. Google Translate) from your native language without posting your original message is allowed but discouraged.
+- <a name="machine-translation></a>Using machine-translation (e.g. Google Translate) from your native language without posting your original message is allowed but discouraged.
   Doing so can introduce new miscommunications that weren't there originally, and prevents someone who speaks the language from providing a better translation.
     - ℹ️ Posting both your original message and the translated version is always ok, but you must still disclose that machine-translation was used.
 - "Trivial" code or prose changes.
@@ -89,7 +90,7 @@ All uses under "⚠️ Allowed with caveats" **must** disclose that an LLM was u
     - ℹ️ Be cautious about PRs that consist solely of trivial changes.
 - Using an LLM to discover bugs, as long as you personally verify the bug.
     - ℹ️ This also includes reviewers who use LLMs to discover flaws in unmerged code.
-    - ℹ️ See also "Comments from a personal user account" under ❌ above.
+    - ℹ️ See also ["Comments from a personal user account"](#comments-from-personal-account) under ❌ above.
 - LLM reviews, if enabled, **must** be advisory-only, and should be performed _after_ a human review.
     - ℹ️ An LLM review does not substitute for self-review. Authors are expected to review their own code before posting and after each change.
 
@@ -102,7 +103,7 @@ It was copied and adapted on 14 July 2026.
 
 ### Scope
 
-This policy applies to repositories in the `keymanapp` org.
+This policy applies to repositories in the [`keymanapp` org](https://github.com/keymanapp).
 
 ### Motivation and guiding principles
 
@@ -175,7 +176,7 @@ the origin sets the initial style, and that style is very hard to change once it
 For more background about analogous reasoning, see ["What Colour are your bits?"](https://ansuz.sooke.bc.ca/entry/23).
 
 This policy makes no distinction between LLM output that comes from a chat interface and output that comes from editor auto-completion.
-In most cases the output is "trivial" (see above under ⚠️), but regardless, it is not treated specially by this policy.
+In most cases the output is "trivial" (see above under [⚠️](#%EF%B8%8F-allowed-with-caveats)), but regardless, it is not treated specially by this policy.
 
 ### Conditions for modification or dissolution
 This policy is not set in stone, and we can evolve it as we gain more experience working with LLMs.
